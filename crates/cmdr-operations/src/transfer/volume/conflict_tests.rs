@@ -49,7 +49,7 @@ async fn dir_overwrite_must_merge_not_replace_even_with_recursive_delete() {
         &dest_recursive,
         cmdr_fs::app_path!("/photos"),
         true,
-        DestinationType::AskAgain,
+        DestinationNow::Holds { is_directory: true },
         &Arc::new(engine.new_operation_state(std::time::Duration::from_millis(0))),
     )
     .await
@@ -504,7 +504,7 @@ async fn file_overwrite_keeps_the_original_and_writes_at_its_name() {
         &dest_dyn,
         cmdr_fs::app_path!("/notes.txt"),
         false,
-        DestinationType::AskAgain,
+        DestinationNow::Holds { is_directory: false },
         &Arc::new(engine.new_operation_state(std::time::Duration::from_millis(0))),
     )
     .await
@@ -548,7 +548,7 @@ async fn file_overwrite_on_a_whole_publishing_destination_writes_in_place() {
         &dest_dyn,
         cmdr_fs::app_path!("/notes.txt"),
         false,
-        DestinationType::AskAgain,
+        DestinationNow::Holds { is_directory: false },
         &Arc::new(engine.new_operation_state(std::time::Duration::from_millis(0))),
     )
     .await

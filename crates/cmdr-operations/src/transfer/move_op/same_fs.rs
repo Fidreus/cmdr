@@ -21,7 +21,7 @@ use super::super::super::ledger::WrittenFile;
 use super::super::super::not_sure::list_local;
 use super::{MoveSource, MoveTransaction, merge_move_directory, move_resolved_into_place, rename_onto_free_name};
 
-use crate::conflict::{ApplyToAll, ClashOutcome, IncomingItem, note_clash_skip, resolve_conflict};
+use crate::conflict::{ApplyToAll, ClashOutcome, IncomingItem, Onto, note_clash_skip, resolve_conflict};
 use crate::durability::flush_touched_directories;
 use crate::endings::{ItemEnding, NotLanded, Stayed};
 use crate::error_classification::IoResultExt;
@@ -378,7 +378,7 @@ pub(super) fn move_with_rename(
                             let landing = state.scope().host().announce(&resolved.path);
                             // Landing on the original dest name replaced a pre-existing
                             // file; a rename-aside (different name) did not.
-                            item_overwrote = resolved.path == dest_path;
+                            item_overwrote = resolved.onto == Onto::Replaced;
                             landed_path = resolved.path.clone();
                             let unlocked = locked.unlock(source);
                             move_resolved_into_place(

@@ -40,7 +40,7 @@ use super::read_as::stamp_original;
 use super::rename_onto_free_name;
 use super::source_sweep::{LandedOriginal, SourceSweep, delete_sources_after_move};
 
-use crate::conflict::{ApplyToAll, ClashOutcome, IncomingItem, note_clash_skip, resolve_conflict};
+use crate::conflict::{ApplyToAll, ClashOutcome, IncomingItem, Onto, note_clash_skip, resolve_conflict};
 use crate::durability::flush_created_destinations;
 use crate::endings::NotLanded;
 use crate::error_classification::classify_io_error;
@@ -639,7 +639,7 @@ pub(in crate::transfer) fn move_with_staging(
                     )? {
                         ClashOutcome::Land(resolved) => {
                             // Phase 4 deletes the source, so an Overwrite onto what might BE it refuses.
-                            if resolved.path == final_path {
+                            if resolved.onto == Onto::Replaced {
                                 refuse_if_cant_tell(source, &final_path)?;
                             }
                             // Lands at the final name; registered so the Downloads watcher suppresses it.
@@ -656,14 +656,19 @@ pub(in crate::transfer) fn move_with_staging(
                             // honestly that it can't be reversed.
                             // ❗ One that fails says so too when it ends the move (below): nobody
                             // can tell then how far it got. One the move goes on without replaced nothing.
-                            let why = if resolved.path == final_path {
-                                cmdr_operation_log::types::NotRollbackableReason::Overwrote
-                            } else {
-                                cmdr_operation_log::types::NotRollbackableReason::StagedConflictResolved
+                            // One that took a name gone free meanwhile is where its rows say.
+                            let why = match onto {
+                                Onto::FreeName => None,
+                                Onto::Replaced => Some(cmdr_operation_log::types::NotRollbackableReason::Overwrote),
+                                Onto::HeldName { .. } => {
+                                    Some(cmdr_operation_log::types::NotRollbackableReason::StagedConflictResolved)
+                                }
                             };
-                            voids_the_undo.set(Some(why));
+                            voids_the_undo.set(why);
                             move_resolved_into_place(state, &staged_path, landing, onto, None, &mut unused)?;
-                            journal::note_not_rollbackable(state.scope(), why);
+                            if let Some(why) = why {
+                                journal::note_not_rollbackable(state.scope(), why);
+                            }
                             landings.insert(staged_path.clone(), resolved.path);
                         }
                         ClashOutcome::Leave(why) => {

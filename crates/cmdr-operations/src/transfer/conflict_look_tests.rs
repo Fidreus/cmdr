@@ -4,15 +4,18 @@
 //! Every case runs a whole transfer, on the local disk and between volumes, copying and moving: the
 //! two engines resolve a clash each in their own code (`../conflict.rs`, `volume/conflict.rs`).
 
+use std::future::Future;
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::types::OperationId;
 use futures_util::FutureExt;
 
@@ -124,6 +127,25 @@ impl Place {
         }
         self.make_a_folder(path);
         self.save(&format!("{path}/inside.txt"), SAVED, 3_000_000);
+    }
+
+    /// Takes away the file at `path`, or the folder, with what a move staged in it.
+    fn remove(&self, path: &str) {
+        match self {
+            Self::Disk(dir) => {
+                let path = dir.join(path);
+                let gone = if path.is_dir() {
+                    std::fs::remove_dir_all(&path)
+                } else {
+                    std::fs::remove_file(&path)
+                };
+                gone.unwrap();
+            }
+            Self::Volumes { .. } => {
+                let gone = self.volume_of(path).delete(&app(&format!("/{path}"))).now_or_never();
+                gone.expect("no waiting").unwrap();
+            }
+        }
     }
 
     fn make_a_folder(&self, path: &str) {
@@ -309,6 +331,98 @@ struct Through {
     volume: Arc<dyn Volume>,
     /// Cancels the transfer this long after a question goes out.
     cancel_after: Option<Duration>,
+}
+
+/// When [`Meddler`] acts.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Moment {
+    /// Once the look at the item has its answer.
+    Looked,
+}
+
+/// What somebody else does.
+type Act = Box<dyn FnOnce() + Send>;
+
+/// A volume somebody else writes to while the resolver acts on an answer.
+struct Meddler {
+    inner: Arc<InMemoryVolume>,
+    moment: Moment,
+    /// The clashing item's, at the top or in a folder that merges.
+    paths: [&'static str; 2],
+    /// What happens at that moment, once, from when a question is up.
+    act: Mutex<Option<Act>>,
+    armed: Arc<AtomicBool>,
+}
+
+impl Meddler {
+    fn meddle(&self, moment: Moment, path: &AppPath) {
+        if moment == self.moment && self.armed.load(Ordering::SeqCst) && self.paths.contains(&&*path.wire()) {
+            let act = self.act.lock_ignore_poison().take();
+            if let Some(act) = act {
+                act();
+            }
+        }
+    }
+}
+
+crate::forward_volume_methods!(impl Volume for Meddler, inner => every_other_method {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn fresh_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            let looked = self.inner.fresh_metadata(path).await;
+            self.meddle(Moment::Looked, path);
+            looked
+        })
+    }
+});
+
+/// [`transfer`] between volumes, where `act` happens at `moment`, once the first answer is given.
+async fn transfer_meddled(
+    way: Way,
+    answers: &[(ConflictResolution, bool)],
+    while_asked: impl Fn(&Place, usize) + Send + Sync + 'static,
+    moment: Moment,
+    act: impl FnOnce(&Place) + Send + 'static,
+) -> Ran {
+    let place = Place::new(way).await;
+    place.save("src/a.txt", INCOMING, 2_000_000);
+    place.save("dst/a.txt", SHOWN, 1_000_000);
+    run_meddled(way, place, "a.txt", answers, while_asked, moment, act).await
+}
+
+async fn run_meddled(
+    way: Way,
+    place: Place,
+    name: &str,
+    answers: &[(ConflictResolution, bool)],
+    while_asked: impl Fn(&Place, usize) + Send + Sync + 'static,
+    moment: Moment,
+    act: impl FnOnce(&Place) + Send + 'static,
+) -> Ran {
+    let armed = Arc::new(AtomicBool::new(false));
+    let meddled = place.clone();
+    let meddler = Meddler {
+        inner: Arc::clone(place.volume_of("dst")),
+        moment,
+        paths: ["/dst/a.txt", "/dst/box/a.txt"],
+        act: Mutex::new(Some(Box::new(move || act(&meddled)))),
+        armed: Arc::clone(&armed),
+    };
+    let through = Through {
+        volume: Arc::new(meddler),
+        cancel_after: None,
+    };
+    let while_asked = move |place: &Place, asked| {
+        while_asked(place, asked);
+        armed.store(true, Ordering::SeqCst);
+    };
+    run_through(way, place, &[name], answers, while_asked, Some(through)).await
 }
 
 /// Saves [`SAVED`] under the first question and [`SAVED_LATER`] under the second.
@@ -562,6 +676,77 @@ async fn an_all_answer_reads_the_next_file_when_its_turn_comes() {
     }
 }
 
+/// A file that went while the question was open leaves nothing to replace, so the answer goes ahead,
+/// whichever kind of Overwrite it is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_item_that_went_meanwhile_leaves_its_name_free() {
+    for way in WAYS {
+        for answer in [Overwrite, OverwriteOlder, OverwriteSmaller] {
+            for all in [false, true] {
+                let ran = transfer(way, &[(answer, all)], |place, _| place.remove("dst/a.txt")).await;
+                let there = ran.place.read("dst/a.txt").await;
+                assert_eq!(there.as_deref(), Some(INCOMING), "{way:?} {answer:?} all={all}");
+                assert_eq!(ran.prompts.len(), 1, "{way:?} {answer:?} all={all}");
+                assert!(ran.succeeded, "{way:?} {answer:?} all={all}");
+            }
+        }
+    }
+}
+
+/// The same for a folder that was to replace a file.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_takes_the_name_of_a_file_that_went_meanwhile() {
+    for way in WAYS {
+        for all in [false, true] {
+            let place = Place::new(way).await;
+            place.make_a_folder("src/album");
+            place.save("src/album/song.txt", INCOMING, 2_000_000);
+            place.save("dst/album", SHOWN, 1_000_000);
+            let answers = [(Overwrite, all)];
+            let ran = run(way, place, &["album"], &answers, |place, _| place.remove("dst/album")).await;
+            let landed = ran.place.read("dst/album/song.txt").await;
+            assert_eq!(landed.as_deref(), Some(INCOMING), "{way:?} all={all}");
+            assert!(ran.succeeded, "{way:?} all={all}");
+        }
+    }
+}
+
+/// With the folder it was headed for gone as well, nothing lands, so a move keeps its original.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_destination_folder_that_went_meanwhile_loses_nothing() {
+    for way in WAYS {
+        let ran = transfer(way, &[(Overwrite, false)], |place, _| {
+            place.remove("dst/a.txt");
+            place.remove("dst");
+        })
+        .await;
+        for name in ["a.txt", "z.txt"] {
+            let original = ran.place.read(&format!("src/{name}")).await;
+            let landed = ran.place.read(&format!("dst/{name}")).await;
+            let kept = original.or(landed);
+            assert_eq!(kept.as_deref(), Some(INCOMING), "{way:?} {name}");
+        }
+    }
+}
+
+/// The name was free when the look found nothing, so a file that comes back to it isn't replaced.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_that_comes_back_to_a_name_found_free_stays() {
+    for way in VOLUME_WAYS {
+        let ran = transfer_meddled(
+            way,
+            &[(Overwrite, false)],
+            |place, _| place.remove("dst/a.txt"),
+            Moment::Looked,
+            |place| place.save("dst/a.txt", SAVED, 3_000_000),
+        )
+        .await;
+        assert_eq!(ran.place.read("dst/a.txt").await.as_deref(), Some(SAVED), "{way:?}");
+        assert_eq!(ran.place.read("src/a.txt").await.as_deref(), Some(INCOMING), "{way:?}");
+        assert!(!ran.succeeded, "{way:?}: it says that the item didn't land");
+    }
+}
+
 /// The share drops as the answer is given and stays away: Cancel ends the wait, and nothing changed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancel_ends_a_look_that_waits_for_a_lost_share() {
@@ -580,6 +765,44 @@ async fn a_cancel_ends_a_look_that_waits_for_a_lost_share() {
         assert_eq!(ran.place.read("src/a.txt").await.as_deref(), Some(INCOMING), "{way:?}");
         assert!(!ran.succeeded, "{way:?}");
         assert_eq!(ran.prompts.len(), 1, "{way:?}");
+    }
+}
+
+/// A clash inside a folder that merges goes through walks of its own, with the same answers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_clash_inside_a_merged_folder_holds_to_its_item_too() {
+    let boxes = async |way| {
+        let place = Place::new(way).await;
+        place.make_a_folder("src/box");
+        place.make_a_folder("dst/box");
+        place.save("src/box/a.txt", INCOMING, 2_000_000);
+        place.save("dst/box/a.txt", SHOWN, 1_000_000);
+        place
+    };
+    for way in WAYS {
+        let answers = [(Overwrite, false), (Skip, false)];
+        let saved = |place: &Place, asked| {
+            if asked == 0 {
+                place.save("dst/box/a.txt", SAVED, 3_000_000);
+            }
+        };
+        let ran = run(way, boxes(way).await, &["box"], &answers, saved).await;
+        assert_eq!(ran.place.read("dst/box/a.txt").await.as_deref(), Some(SAVED), "{way:?}");
+        assert_eq!(
+            ran.place.read("src/box/a.txt").await.as_deref(),
+            Some(INCOMING),
+            "{way:?}"
+        );
+        assert_eq!(ran.says_it_changed(), [false, true], "{way:?}");
+
+        let went = |place: &Place, _| place.remove("dst/box/a.txt");
+        let ran = run(way, boxes(way).await, &["box"], &[(Overwrite, false)], went).await;
+        assert_eq!(
+            ran.place.read("dst/box/a.txt").await.as_deref(),
+            Some(INCOMING),
+            "{way:?}"
+        );
+        assert!(ran.succeeded, "{way:?}");
     }
 }
 

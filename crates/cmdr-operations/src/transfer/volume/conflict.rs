@@ -39,7 +39,7 @@ use super::super::staged_write::Replaces;
 use crate::share_links::refuse_picked_links;
 
 use super::conflict_conditional::{reduce_volume_conditional_resolution, was_brought_before};
-use super::conflict_prompt::{Asked, PromptedClash, ask_a_person, resolve_dest_is_directory};
+use super::conflict_prompt::{Asked, DestinationNow, PromptedClash, ask_a_person, resolve_dest_is_directory};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::{is_the_same_item, is_this_runs_own};
 use super::naming::find_unique_volume_name;
@@ -379,16 +379,17 @@ async fn decide_volume_conflict(
                 source_size_hint,
                 changed_while_asked,
             };
-            let effective = match ask_a_person(clash, events, operation_id, state, apply_to_all).await? {
-                Asked::Answered(effective) => effective,
-                Asked::Again { was_asked } => return Ok(Decided::Again { was_asked }),
-            };
+            let (effective, destination_now) =
+                match ask_a_person(clash, events, operation_id, state, apply_to_all).await? {
+                    Asked::Answered(effective, destination_now) => (effective, destination_now),
+                    Asked::Again { was_asked } => return Ok(Decided::Again { was_asked }),
+                };
             enact(
                 effective,
                 incoming,
                 (dest_volume, dest_app),
                 source_is_directory,
-                DestinationType::AskAgain,
+                destination_now,
                 state,
                 destination_seen,
             )
@@ -402,7 +403,7 @@ async fn decide_volume_conflict(
                 incoming,
                 (dest_volume, dest_app),
                 source_is_directory,
-                DestinationType::JustAsked {
+                DestinationNow::Holds {
                     is_directory: destination_is_directory,
                 },
                 state,
@@ -416,7 +417,7 @@ async fn decide_volume_conflict(
                 incoming,
                 (dest_volume, dest_app),
                 source_is_directory,
-                DestinationType::JustAsked {
+                DestinationNow::Holds {
                     is_directory: destination_is_directory,
                 },
                 state,
@@ -440,7 +441,7 @@ async fn decide_volume_conflict(
                 incoming,
                 (dest_volume, dest_app),
                 source_is_directory,
-                DestinationType::JustAsked {
+                DestinationNow::Holds {
                     is_directory: destination_is_directory,
                 },
                 state,
@@ -452,17 +453,6 @@ async fn decide_volume_conflict(
     settled.map(Decided::Settled)
 }
 
-/// What the resolver knows of the destination's type as it applies an answer.
-#[derive(Debug, Clone, Copy)]
-enum DestinationType {
-    /// Asked just before, with nothing waited on since: the answer stands, and
-    /// asking again would cost a share one more round trip per clash.
-    JustAsked { is_directory: bool },
-    /// Asked before a wait (a person's answer, a queued prompt ahead of this
-    /// one), long enough for the destination to have changed: ask again.
-    AskAgain,
-}
-
 /// [`apply_volume_conflict_resolution`], once an Overwrite is known not to destroy what the incoming
 /// link leads to. One that would is a skip, and `skipped_for` says why.
 async fn enact(
@@ -470,17 +460,18 @@ async fn enact(
     source: (&Arc<dyn Volume>, &AppPath, Option<&Path>),
     dest: (&Arc<dyn Volume>, &AppPath),
     source_is_directory: bool,
-    destination_type: DestinationType,
+    destination_now: DestinationNow,
     state: &Arc<WriteOperationState>,
     skipped_for: &mut Option<SkipCause>,
 ) -> Result<ClashOutcome, PathedVolumeError> {
     if resolution == ConflictResolution::Overwrite
+        && !matches!(destination_now, DestinationNow::Gone)
         && let Some((cause, why)) = overwrite_keeps_both(state, source, dest).await?
     {
         *skipped_for = Some(cause);
         return Ok(ClashOutcome::Leave(why));
     }
-    apply_volume_conflict_resolution(resolution, dest.0, dest.1, source_is_directory, destination_type, state).await
+    apply_volume_conflict_resolution(resolution, dest.0, dest.1, source_is_directory, destination_now, state).await
 }
 
 /// Applies a specific conflict resolution for volume copy.
@@ -492,7 +483,7 @@ async fn apply_volume_conflict_resolution(
     dest_volume: &Arc<dyn Volume>,
     dest_app: &AppPath,
     source_is_directory: bool,
-    destination_type: DestinationType,
+    destination_now: DestinationNow,
     // The operation's state: its ledger of names already handed out (the
     // `Rename` arm), and the in-flight ledger an aside is recorded in (the
     // cross-type Overwrite arm).
@@ -544,9 +535,16 @@ async fn apply_volume_conflict_resolution(
             // behavior. See `dir_overwrite_must_merge_not_replace_even_with_recursive_delete`
             // in the test module; it pins this with a wrapper Volume that violates
             // the contract.
-            let dest_is_dir = match destination_type {
-                DestinationType::JustAsked { is_directory } => is_directory,
-                DestinationType::AskAgain => resolve_dest_is_directory(state, dest_volume, dest_app).await?,
+            let dest_is_dir = match destination_now {
+                DestinationNow::Holds { is_directory } => is_directory,
+                DestinationNow::Gone => {
+                    return Ok(ClashOutcome::Land(ResolvedConflict {
+                        write_path: dest_app.to_owned(),
+                        reserved_placeholder: false,
+                        replaces: Replaces::Nothing,
+                        displaced: None,
+                    }));
+                }
             };
 
             // Through the mount of a share, replacing a link writes over what it leads to. Asked

@@ -1513,7 +1513,11 @@ rename's question uses), and where another item has the name by then they decide
 
 - **An answer for one item** (Overwrite, or a comparing one from an agent) holds for the item it was about. Another one
   asks again, with the new facts and `WriteConflictEvent::destination_changed`, as often as it takes. ❌ Never a
-  failure: the rest of the transfer goes on. An item that's gone needs no second question.
+  failure: the rest of the transfer goes on.
+- **An item that's gone** leaves nothing to compare or to consent to, so any Overwrite goes ahead without a second
+  question, onto a FREE name (`Onto::FreeName`, `DestinationNow::Gone`): nothing is set aside, and whatever comes back
+  to the name refuses the landing. ❗ Only the clashing item's own name is made: a destination folder that went as well
+  (a drive that was pulled) fails the item, whose original stays.
 - **An "all" answer** was never about one item. It's latched before the look, so the next round finds it and applies it
   to what's there now: "Overwrite all" replaces it, "all older" and "all smaller" compare it, and a folder that took a
   file's name is asked about, since no "all" crosses types (`resolution_for_clash`).

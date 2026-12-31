@@ -496,7 +496,7 @@ pub(super) fn resolve_conflict(
     };
     let kept = match resolved {
         // An answer that lands on the taken name replaces what stands there.
-        Some(landing) if landing.path == dest_path && incoming == IncomingItem::Leaf => {
+        Some(landing) if landing.onto == Onto::Replaced && incoming == IncomingItem::Leaf => {
             match overwrite_keeps_both(source, dest_path, state) {
                 Some(kept) => kept,
                 None => return Ok(ClashOutcome::Land(landing)),
@@ -721,8 +721,18 @@ fn decide_conflict(
                         response.resolution,
                         response.apply_to_all,
                     );
-                    if needs_another_look(response.resolution) && !asked_about.covers(&looked()?) {
-                        return Ok(Decided::Again { was_asked: true });
+                    if needs_another_look(response.resolution) {
+                        let now = looked()?;
+                        if now.is_gone() {
+                            // Nothing to compare or to consent to: the item takes the free name.
+                            return Ok(Decided::Settled(Some(ResolvedDestination {
+                                path: dest_path.to_path_buf(),
+                                onto: Onto::FreeName,
+                            })));
+                        }
+                        if !asked_about.covers(&now) {
+                            return Ok(Decided::Again { was_asked: true });
+                        }
                     }
                     // Hold the answer to what it can consent to at this shape,
                     // then reduce conditional variants to Overwrite / Skip

@@ -36,12 +36,22 @@ pub(super) struct PromptedClash<'a> {
 
 /// What asking came to.
 pub(super) enum Asked {
-    /// Carry this out: the answer, conditionals already reduced.
-    Answered(ConflictResolution),
+    /// Carry this out: the answer, conditionals already reduced, onto what the last look found.
+    Answered(ConflictResolution, DestinationNow),
     /// The destination changed, or an "...all" answer came while this task queued: decide the clash
     /// from what's there now. `was_asked`: a person had been asked about this very clash. An "all"
     /// answer is latched by then and settles the next round; one for this item alone asks again.
     Again { was_asked: bool },
+}
+
+/// What the resolver knows to be at the destination as it applies an answer.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum DestinationNow {
+    /// The item the answer is about.
+    Holds { is_directory: bool },
+    /// Nothing: it went while the person was asked. ❗ Whatever comes to the name from here on is
+    /// nobody's to replace.
+    Gone,
 }
 
 /// Whether `path` on `dest_volume` is a directory, for the branches that decide
@@ -133,7 +143,12 @@ pub(super) async fn ask_a_person(
         let saved = saved.at(kind, LogPrivate::path(dest_app));
         // ❗ A latched Stop would come straight back here: the resolver refuses it.
         return Ok(match saved {
-            ConflictResolution::Stop => Asked::Answered(saved),
+            ConflictResolution::Stop => Asked::Answered(
+                saved,
+                DestinationNow::Holds {
+                    is_directory: destination_is_directory,
+                },
+            ),
             _ => Asked::Again { was_asked: false },
         });
     }
@@ -273,10 +288,16 @@ pub(super) async fn ask_a_person(
                 response.resolution,
                 response.apply_to_all,
             );
-            if needs_another_look(response.resolution)
-                && !asked_about.covers(&look_at(state, dest_volume, dest_app).await?)
-            {
-                return Ok(Asked::Again { was_asked: true });
+            if needs_another_look(response.resolution) {
+                let now = look_at(state, dest_volume, dest_app).await?;
+                // A store without folder entries has a look at a folder find nothing.
+                if now.is_gone() && !(destination_is_directory && asked_about.is_gone()) {
+                    // Nothing to compare or to consent to: the item takes the free name.
+                    return Ok(Asked::Answered(ConflictResolution::Overwrite, DestinationNow::Gone));
+                }
+                if !asked_about.covers(&now) {
+                    return Ok(Asked::Again { was_asked: true });
+                }
             }
             // Hold the answer to what it can consent to at this shape
             // before the conditional reduction, which across types
@@ -293,7 +314,11 @@ pub(super) async fn ask_a_person(
                 source_size,
             )
             .await?;
-            Ok(Asked::Answered(effective))
+            let is_directory = match effective {
+                ConflictResolution::Overwrite => resolve_dest_is_directory(state, dest_volume, dest_app).await?,
+                _ => destination_is_directory,
+            };
+            Ok(Asked::Answered(effective, DestinationNow::Holds { is_directory }))
         }
         // Sender dropped = operation cancelled
         Err(_) => Err(cancelled_at(dest_app)),

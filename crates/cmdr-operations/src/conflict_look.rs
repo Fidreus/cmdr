@@ -36,10 +36,15 @@ impl AskedAbout {
         }
     }
 
-    /// Whether what's there `now` may go on an answer about this item: it's the same one, or it's gone
-    /// and there's nothing left to lose.
+    /// Whether nothing was there.
+    pub(super) fn is_gone(&self) -> bool {
+        self.0.is_none()
+    }
+
+    /// Whether what's there `now` may go on an answer about this item: it's the same one. Ask
+    /// [`is_gone`](Self::is_gone) first, which leaves nothing to replace.
     pub(super) fn covers(&self, now: &Self) -> bool {
-        now.0.is_none() || now.0 == self.0
+        now.0 == self.0
     }
 }
 

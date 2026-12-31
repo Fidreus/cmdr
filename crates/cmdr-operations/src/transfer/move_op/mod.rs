@@ -384,7 +384,9 @@ fn rename_onto_free_name(state: &WriteOperationState, source: &Path, dest: Annou
 /// Lands a move source at the path a `resolve_conflict` result chose, honoring
 /// cmdr's Rename / Overwrite semantics including the type-mismatch directions.
 ///
-/// `resolve_conflict` tells its two non-skip outcomes apart by `Onto`:
+/// `resolve_conflict` tells its non-skip outcomes apart by `Onto`:
+/// - **An Overwrite whose item went meanwhile** returns the name as free: one rename, which refuses
+///   whatever came back to it.
 /// - **Overwrite** returns the taken name itself (replace in place). A
 ///   plain `rename(2)` from a file source onto a directory dest (or vice versa)
 ///   fails, so type-mismatch Overwrite routes through `safe_overwrite_dir`: the
@@ -418,6 +420,9 @@ fn move_resolved_into_place(
     if let Onto::HeldName { .. } = onto {
         // Rename: keep the existing dest, land the source at the reserved name.
         onto.make_way(landing);
+        rename_onto_free_name(state, source, announced).with_path(source)?;
+    } else if onto == Onto::FreeName {
+        // What was there went while the person was asked, so there's nothing to set aside.
         rename_onto_free_name(state, source, announced).with_path(source)?;
     } else if source_is_dir != is_real_directory(landing) {
         // Type-mismatch overwrite: set the dest aside,

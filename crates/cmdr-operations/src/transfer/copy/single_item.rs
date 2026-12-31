@@ -335,6 +335,18 @@ pub(in crate::transfer) fn copy_single_item(
                 state,
                 apply_to_all_resolution,
             )? {
+                // The leaf went while the person was asked. ❗ One folder, ❌ never the walk below: with
+                // the destination gone as well (a drive that was pulled), that would make it anew.
+                ClashOutcome::Land(resolved) if resolved.onto == Onto::FreeName => {
+                    let incoming = incoming_folder_for(source, &dest_path, &blocking);
+                    create_dir_like_its_source(&blocking, &incoming).map_err(|e| WriteOperationError::IoError {
+                        path: crate::wire_paths::engine_text(&blocking),
+                        message: format!("Failed to create directory: {}", e).into(),
+                    })?;
+                    transaction.record_dir(blocking.clone());
+                    state.placed.note(&blocking);
+                    created_dirs.insert(blocking);
+                }
                 ClashOutcome::Land(resolved) if resolved.path == blocking => {
                     // Folder→leaf OVERWRITE: the dest tree wants a directory at
                     // `blocking` but a file is there (or a link, renamed as the
