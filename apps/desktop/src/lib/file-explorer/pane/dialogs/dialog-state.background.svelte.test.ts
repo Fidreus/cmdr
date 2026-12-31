@@ -188,7 +188,10 @@ describe('F2 in the transfer dialog', () => {
     await startCopyInBackground()
 
     expect(copyBetweenVolumes).toHaveBeenCalledOnce()
-    expect(vi.mocked(copyBetweenVolumes).mock.calls[0]).toEqual(enterCall)
+    // One thing apart: no dialog shows this one, so a refusal has to be its start's answer.
+    const [from, sources, to, folder, config, initiator] = enterCall
+    const sent = { ...config, answersAfterChecks: true }
+    expect(vi.mocked(copyBetweenVolumes).mock.calls[0]).toEqual([from, sources, to, folder, sent, initiator])
   })
 
   it('mounts no progress dialog, closes the setup dialog, and gives the pane its keys back', async () => {

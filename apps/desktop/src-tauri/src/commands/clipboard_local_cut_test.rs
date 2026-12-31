@@ -401,7 +401,7 @@ async fn a_newer_cut_of_the_same_files_isnt_the_pastes() {
         let board = Pasteboard::default();
         board.cut(&cut);
         let read = board.paste_read().await;
-        let id = OperationId::from_wire(&format!("clipboard-local-newer-cut-{at}"));
+        let id = OperationId::from_wire(format!("clipboard-local-newer-cut-{at}"));
         let ends = paste_with_its_id(&read, &to, &id).await;
 
         board.cut(&cut);
