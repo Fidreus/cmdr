@@ -548,6 +548,41 @@ async fn a_rest_canceled_at_once_leaves_the_way_on_and_says_what_is_there() {
     }
 }
 
+/// A paste after one that brought nothing goes on from that one, but it's the first to move anything: "moved 20
+/// more files" would tell of files that nobody moved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_after_one_that_brought_nothing_says_what_a_first_one_does() {
+    for between in BOTH {
+        let rig = Rig::as_the_app(between).await;
+        rig.write("to/a.txt", "theirs", BEFORE).await;
+        let nothing = rig.paste_with("to", None, OnAsk::Cancels).await;
+        assert_eq!(nothing.asked, ["a.txt"], "{between:?}");
+        let nothing = rig.paste_with("to", Some(nothing.id), OnAsk::Cancels).await;
+        assert_eq!(nothing.asked, ["a.txt"], "{between:?}");
+        let said = nothing.events.cancelled.lock_ignore_poison()[0].rollback.clone();
+        assert!(
+            !said.goes_on && said.originals_still_in_place.is_none(),
+            "❗ {between:?}: nothing is in both places: {said:?}"
+        );
+        assert!(
+            !rig.offers_the_rest(&nothing),
+            "❗ {between:?}: there's no rest of nothing"
+        );
+        rig.remove("to/a.txt").await;
+
+        rig.write("to/b.txt", "theirs", BEFORE).await;
+        let first = rig.paste_with("to", Some(nothing.id.clone()), OnAsk::Cancels).await;
+        assert!(rig.a_is_in_both().await, "{between:?}");
+        let said = first.events.cancelled.lock_ignore_poison()[0].rollback.goes_on;
+        assert!(!said, "❗ {between:?}: nothing came before it");
+        assert!(rig.offers_the_rest(&first), "❗ {between:?}: its own way on");
+
+        rig.remove("to/b.txt").await;
+        rig.takes_the_rest(&first).await;
+        rig.assert_all_there().await;
+    }
+}
+
 /// A folder's rest that asks about a file of it, on a disk while everything is staged still.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_folders_rest_canceled_at_a_question_says_that_copies_are_there() {

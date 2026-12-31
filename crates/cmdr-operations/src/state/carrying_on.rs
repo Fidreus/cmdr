@@ -89,9 +89,10 @@ impl WriteOperationState {
         })
     }
 
-    /// Whether it takes the rest of a stopped copy or move, which got somewhere before it.
+    /// Whether it takes the rest of a stopped copy or move, which got somewhere before it. ❗ After one that
+    /// brought nothing it's like any first run: "more files" would tell of files that never came.
     pub(crate) fn is_a_rest(&self) -> bool {
-        self.placed.before.get().is_some()
+        self.placed.before.get().is_some_and(|before| !before.is_empty())
     }
 
     /// For a move whose Cancel says of no original that it's still in place: the rest of a stopped one, which has

@@ -360,7 +360,12 @@ pub(super) fn settle_landed_leaf(
         cmdr_operation_log::types::ItemOutcome::Done,
         crate::journal_landed::landed_node(ctx.state.scope(), &actual_dest, landed_meta.as_ref()),
     );
-    ctx.state.placed.note_from(source, &actual_dest);
+    match journal_dest_under {
+        // It hasn't landed yet, and a Cancel throws the staging folder away: the move says what it brought once
+        // the rename put it in place.
+        Some(_) => ctx.state.placed.note(&actual_dest),
+        None => ctx.state.placed.note_from(source, &actual_dest),
+    }
     transaction.record_file(WrittenFile::local_stat(actual_dest, landed_meta.as_ref()));
     record_file_done(
         ctx,

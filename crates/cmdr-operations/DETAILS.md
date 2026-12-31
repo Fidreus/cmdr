@@ -2888,7 +2888,9 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
   `TransferTally::goes_on` says so (the frontend's `gotAnywhere` reads it), and one that never knew its destination
   hands on what it was given (`StartAgain::goes_on_from`). A move's Cancel then says that copies are at the destination
   (`EndingSaid::over_move`), whichever engine and wherever it stopped. Its Cancel, a copy's too, carries
-  `CancelRollback::goes_on`, since its own count leaves out what came before it.
+  `CancelRollback::goes_on`, since its own count leaves out what came before it. ❗ Only where something did come
+  (`WriteOperationState::is_a_rest`): a paste after one that brought nothing speaks as a first run, and has no button
+  until it brought something itself. What a local move only staged isn't brought (`settle_landed_leaf`).
 - **A rest that's canceled while it still waits in the queue never began** (`manager/retry/never_began.rs`): the row,
   the canceled dialog's button, and the cut's next paste are as they were before the press or the paste that asked for
   it. What that takes is kept on the waiting operation's record. Whoever asks by the rest's own id gets the job before
