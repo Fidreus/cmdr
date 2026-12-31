@@ -250,6 +250,9 @@ pub struct PauseGate {
     /// (`fuzzing/DETAILS.md` § "Determinism").
     #[cfg(any(test, feature = "testing"))]
     sync_parks: tokio::sync::watch::Sender<u64>,
+    /// How often a waiter of either kind stood still for a pause so far.
+    #[cfg(any(test, feature = "testing"))]
+    parks: std::sync::atomic::AtomicU64,
     /// The operation's human-wait accounting, driven from the same two calls
     /// that flip the flag so the two can't disagree. A pause is somebody
     /// thinking, and the ETA must not charge the transfer for it. See
@@ -266,6 +269,8 @@ impl PauseGate {
             notify: tokio::sync::Notify::new(),
             #[cfg(any(test, feature = "testing"))]
             sync_parks: tokio::sync::watch::Sender::new(0),
+            #[cfg(any(test, feature = "testing"))]
+            parks: std::sync::atomic::AtomicU64::new(0),
             human_wait,
         }
     }
@@ -275,6 +280,13 @@ impl PauseGate {
     #[cfg(any(test, feature = "fuzzing"))]
     pub(crate) fn sync_parks(&self) -> tokio::sync::watch::Receiver<u64> {
         self.sync_parks.subscribe()
+    }
+
+    /// How often a waiter, sync or async, stood still for a pause so far: what says a pause was
+    /// really kept, where the paused flag only says it was asked for.
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) fn parks(&self) -> u64 {
+        self.parks.load(Ordering::SeqCst)
     }
 
     /// Returns whether the op is currently paused.
@@ -348,6 +360,7 @@ impl PauseGate {
         #[cfg(any(test, feature = "testing"))]
         if self.is_paused() && !should_stop() {
             self.sync_parks.send_modify(|parks| *parks += 1);
+            self.parks.fetch_add(1, Ordering::SeqCst);
         }
         while self.is_paused() && !should_stop() {
             // Recover from poison the same way `lock_ignore_poison` does: a
@@ -378,6 +391,8 @@ impl PauseGate {
             if !self.is_paused() || should_stop() {
                 return;
             }
+            #[cfg(any(test, feature = "testing"))]
+            self.parks.fetch_add(1, Ordering::SeqCst);
             notified.await;
         }
     }
@@ -743,8 +758,31 @@ mod tests {
             .expect("task joins");
         assert!(gate.is_paused(), "cancel path leaves paused set");
     }
-}
 
-#[cfg(all(test, feature = "shuttle"))]
-#[path = "operation_intent_shuttle_tests.rs"]
-mod shuttle_tests;
+    #[test]
+    fn a_pause_that_was_only_asked_for_counts_no_park() {
+        let gate = Arc::new(PauseGate::new(HumanWaitClock::shared()));
+        gate.wait_while_paused_sync_until(&|| false);
+        gate.pause();
+        gate.wait_while_paused_sync_until(&|| true);
+        assert_eq!(gate.parks(), 0, "nobody stood still yet");
+
+        let waiting = Arc::clone(&gate);
+        let waiter = std::thread::spawn(move || waiting.wait_while_paused_sync_until(&|| false));
+        cmdr_fs::testing::wait_until(Duration::from_secs(5), "the sync waiter to park", || gate.parks() == 1);
+        gate.resume();
+        waiter.join().expect("the waiter goes on");
+    }
+
+    #[tokio::test]
+    async fn an_async_waiter_counts_its_park() {
+        let gate = Arc::new(PauseGate::new(HumanWaitClock::shared()));
+        gate.pause();
+        let waiting = Arc::clone(&gate);
+        let waiter = tokio::spawn(async move { waiting.wait_while_paused_until(&|| false).await });
+        cmdr_fs::testing::wait_until_async(Duration::from_secs(5), "the async waiter to park", || gate.parks() == 1)
+            .await;
+        gate.resume();
+        waiter.await.expect("the waiter goes on");
+    }
+}

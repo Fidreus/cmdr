@@ -369,6 +369,12 @@ pub fn resume_write_operation(engine: &Operations, operation_id: &OperationId) -
     engine.resume_write_operation(operation_id)
 }
 
+/// How often `operation_id` on `engine` stood still for a pause so far, or `None` once it's over. A
+/// pause that was only asked for doesn't count: the engine has to have reached a place where it waits.
+pub fn times_parked(engine: &Operations, operation_id: &OperationId) -> Option<u64> {
+    Some(engine.registry().get(operation_id)?.pause_gate.parks())
+}
+
 // The Criterion bench's door: engines of its own, driven through the internal
 // entry points a started operation runs.
 pub mod bench;

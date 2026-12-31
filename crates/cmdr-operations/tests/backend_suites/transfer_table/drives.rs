@@ -22,6 +22,7 @@ use super::super::{
 };
 use super::DriveType;
 use super::cell::Op;
+use super::door::Door;
 
 /// Room for a copy within one phone, which passes through this computer.
 const PHONE_SCRATCH: u64 = 64 * 1024 * 1024;
@@ -56,8 +57,9 @@ impl DriveType {
         }
     }
 
-    /// Connects to a drive of this type, with a folder on it that only this cell uses.
-    pub(super) async fn open(self) -> Drive {
+    /// Connects to a drive of this type, with a folder on it that only this cell uses. The engine meets it
+    /// behind `door`, if there is one; the cell's own reads and writes never do.
+    pub(super) async fn open(self, door: Option<&Door>) -> Drive {
         let drive = match self {
             Self::Local => Drive::local(),
             Self::Smb => {
@@ -89,6 +91,12 @@ impl DriveType {
             self.backend(),
             "{self:?} is served by its own backend"
         );
+        let served = Arc::clone(&drive.volume);
+        let served = match door {
+            Some(door) => door.before(served),
+            None => served,
+        };
+        volumes().register(&drive.id, served);
         drive.noting_its_root().await
     }
 }
@@ -133,6 +141,7 @@ struct MtpPhone {
 
 /// A connected drive, registered with the engine, and the folder on it a cell works in.
 pub(super) struct Drive {
+    /// The real drive, with no door in front.
     pub(super) volume: Arc<dyn Volume>,
     pub(super) id: VolumeId,
     /// The cell's own folder. Whatever is in it afterwards, the cell put there.
@@ -144,7 +153,6 @@ pub(super) struct Drive {
 
 impl Drive {
     fn new(volume: Arc<dyn Volume>, id: VolumeId, folder: PathBuf, keeps: Keeps) -> Self {
-        volumes().register(&id, Arc::clone(&volume));
         Self {
             volume,
             id,

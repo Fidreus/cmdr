@@ -431,7 +431,7 @@ slow-timeout = { period = "150s", terminate-after = 1 }
 # The transfer table (`crates/cmdr-operations/tests/backend_suites/transfer_table/`). Each cell ends
 # itself after 20 s (`CELL_LIMIT`) and says which pair hung and where, so this only has to come later:
 # at the global 8 s cap nextest killed a copy within a phone that waited for itself, with nothing said.
-# Not a runtime: most cells take under 1 s, and the ones on the fake ADB phone about 4 s in debug.
+# Not a runtime: most cells take under 1 s, and the ones on the fake ADB phone 4 to 7 s in debug.
 filter = 'test(transfer_table::)'
 slow-timeout = { period = "30s", terminate-after = 1 }
 

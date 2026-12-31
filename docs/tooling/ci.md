@@ -566,7 +566,7 @@ lane (14.6). So each was split across runners, aiming at ~12 min:
   longest one, for the four runs where that lane ends last, and one more runner from the budget below.
 - **Fixtures**: the Nextcloud cells (3.2 min) became a sibling job, which compiles its own test build on the shared
   entry; expected ~11 min for the Docker fixtures job. On a full run (the nightly and the release gate) that job then
-  runs the whole transfer table on the same build (`desktop-rust-transfer-table`, ~1 min on four cores;
+  runs the whole transfer table on the same build (`desktop-rust-transfer-table`, ~5 min on four cores;
   `crates/cmdr-operations/DETAILS.md` § "The transfer table").
 - **macOS**: ~7 min on a warm M1 slot, 32–46 min hosted (as of 2026-11-05, § The M1 runner). It stays one job on
   purpose: the account runs at most five macOS jobs at once, and a second macOS job per run cost more queue time than

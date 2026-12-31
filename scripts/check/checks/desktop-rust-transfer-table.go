@@ -12,7 +12,8 @@ import (
 //
 // Two sizes. A landing runs `every_landing`, in the lanes it already has: the cells with only this
 // computer and a virtual phone in `desktop-rust-tests`, the ones with a server in
-// `desktop-rust-integration-tests` (`fixtureIntegrationFilter` takes them in by the atom below).
+// `desktop-rust-integration-tests` (`fixtureIntegrationFilter` takes them in by the atom below). That
+// second lane also takes the paused, canceled, rolled back, and undone copies and moves of three pairs.
 // This check runs the whole table, on CI's full runs (the nightly and the release gate) and by name.
 
 // transferTableAtom is the `test()` argument that selects the whole table, by its module path.
@@ -20,6 +21,12 @@ const transferTableAtom = "transfer_table::"
 
 // transferTableSliceAtom selects the cells every landing runs.
 const transferTableSliceAtom = transferTableAtom + "every_landing::"
+
+// transferTableStopsAtom selects the runs a landing owes where something happens on the way or after:
+// a copy and a move, paused, canceled, rolled back, and undone, between the local disk and each phone
+// and one server. Every other pair waits for the nightly.
+const transferTableStopsAtom = "/^" + transferTableAtom + "(paused|canceled|rolled_back|undone)::(copies|moves)::from::" +
+	"(local::to::(mtp|adb|smb)|(mtp|adb|smb)::to::local)$/"
 
 // transferTablePackage is the crate the table lives in.
 const transferTablePackage = "cmdr-operations"

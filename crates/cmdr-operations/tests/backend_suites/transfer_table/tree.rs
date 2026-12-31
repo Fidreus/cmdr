@@ -3,32 +3,58 @@
 use std::io::Read as _;
 use std::path::Path;
 
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Volume;
 
 use super::super::network_transfer_test_support::{place_on, self_describing_bytes, sha256};
 
-/// What a cell picks in the source folder: a folder, and a file beside it whose name has an accent
-/// and spaces.
-pub(super) const PICKED: [&str; 2] = ["album", "Café visit 1.txt"];
+/// The folder a cell takes its items from, and the one it puts them in.
+pub(super) const FROM: &str = "from";
+pub(super) const TO: &str = "to";
+
+/// What a cell picks in the source folder: a file whose name has an accent and spaces, and a folder.
+/// The file comes first, so a cell stopped in the folder's big file has something that arrived.
+pub(super) const PICKED: [&str; 2] = ["Café visit 1.txt", "album"];
 
 /// Every folder, parents first. `nothing here` stays empty.
 const FOLDERS: [&str; 4] = ["album", "album/deep", "album/deep/deeper", "album/nothing here"];
 
-/// A few MB, and no round number, so its last part is a short one on every drive.
+/// The big file's size: a few MB, and no round number, so its last part is a short one on every drive.
 const BIG: usize = 3 * 1024 * 1024 + 7;
 
+/// The same for a file this computer's own disk copies to itself, which Linux does 4 MB at a time: big
+/// enough that it stops on the way.
+const BIG_WITHIN_THE_DISK: usize = 9 * 1024 * 1024 + 7;
+
+/// The big file, which a stopped or paused cell is held in.
+pub(super) const BIG_NAME: &str = "clip.bin";
+
+/// The tree a cell carries.
+#[derive(Clone, Copy)]
+pub(super) struct Tree {
+    /// How big its big file is.
+    pub(super) big: usize,
+}
+
+impl Tree {
+    pub(super) const USUAL: Self = Self { big: BIG };
+    pub(super) const WITHIN_THE_DISK: Self = Self {
+        big: BIG_WITHIN_THE_DISK,
+    };
+}
+
 /// Every file with its bytes.
-fn files() -> Vec<(&'static str, Vec<u8>)> {
+fn files(tree: Tree) -> Vec<(&'static str, Vec<u8>)> {
     vec![
-        (PICKED[1], b"two coffees, one cake".to_vec()),
-        ("album/clip.bin", self_describing_bytes(BIG, "clip.bin")),
+        (PICKED[0], b"two coffees, one cake".to_vec()),
+        ("album/clip.bin", self_describing_bytes(tree.big, BIG_NAME)),
         ("album/empty.txt", Vec::new()),
         ("album/deep/deeper/note.txt", b"three folders down".to_vec()),
     ]
 }
 
 /// Writes the tree into `folder`, which it makes.
-pub(super) async fn plant(volume: &dyn Volume, folder: &Path) {
+pub(super) async fn plant(tree: Tree, volume: &dyn Volume, folder: &Path) {
     let made = std::iter::once(folder.to_path_buf()).chain(FOLDERS.iter().map(|name| folder.join(name)));
     for path in made {
         volume
@@ -36,13 +62,24 @@ pub(super) async fn plant(volume: &dyn Volume, folder: &Path) {
             .await
             .unwrap_or_else(|e| panic!("making {}: {e:?}", path.display()));
     }
-    for (name, bytes) in files() {
+    for (name, bytes) in files(tree) {
         let path = folder.join(name);
         volume
             .create_file(&place_on(volume, &path), &bytes)
             .await
             .unwrap_or_else(|e| panic!("writing {}: {e:?}", path.display()));
     }
+}
+
+/// Whether `path` is the big file where a cell picks it up.
+pub(super) fn is_the_big_file(path: &AppPath) -> bool {
+    path.wire().ends_with(&format!("{FROM}/album/{BIG_NAME}"))
+}
+
+/// Whether `path` is one of the picked items where a cell picks it up.
+pub(super) fn is_picked(path: &AppPath) -> bool {
+    let path = path.wire();
+    PICKED.iter().any(|name| path.ends_with(&format!("{FROM}/{name}")))
 }
 
 fn folder_line(path: &str) -> String {
@@ -55,7 +92,7 @@ fn file_line(path: &str, bytes: &[u8]) -> String {
 
 /// The folder `name` and the tree in it, as `tree_fingerprint` reads them. With an empty `name`,
 /// the tree alone.
-pub(super) fn whole(name: &str) -> Vec<String> {
+pub(super) fn whole(tree: Tree, name: &str) -> Vec<String> {
     let under = if name.is_empty() {
         String::new()
     } else {
@@ -64,7 +101,7 @@ pub(super) fn whole(name: &str) -> Vec<String> {
     let mut lines = empty(name);
     lines.extend(FOLDERS.iter().map(|folder| folder_line(&format!("{under}{folder}"))));
     lines.extend(
-        files()
+        files(tree)
             .iter()
             .map(|(file, bytes)| file_line(&format!("{under}{file}"), bytes)),
     );
@@ -79,6 +116,34 @@ pub(super) fn empty(name: &str) -> Vec<String> {
     } else {
         vec![folder_line(name)]
     }
+}
+
+/// Every line of `lines` is one of [`whole`]'s for the folder `name`: nothing half-written, and
+/// nothing of ours.
+#[track_caller]
+pub(super) fn assert_only_whole_items(tree: Tree, name: &str, lines: &[String]) {
+    let expected = whole(tree, name);
+    let strange: Vec<_> = lines.iter().filter(|line| !expected.contains(line)).collect();
+    assert!(
+        strange.is_empty(),
+        "nothing but whole items in the {name} folder, got {strange:?}"
+    );
+}
+
+/// Every item of the tree is whole in the [`FROM`] folder of `left` or in the [`TO`] folder of
+/// `arrived`.
+#[track_caller]
+pub(super) fn assert_nothing_lost(tree: Tree, left: &[String], arrived: &[String]) {
+    let lost: Vec<_> = whole(tree, "")
+        .into_iter()
+        .filter(|line| !left.contains(&format!("{FROM}/{line}")) && !arrived.contains(&format!("{TO}/{line}")))
+        .collect();
+    assert!(lost.is_empty(), "on neither side after it: {lost:?}");
+}
+
+/// How many files `lines` holds.
+pub(super) fn files_in(lines: &[String]) -> usize {
+    lines.iter().filter(|line| !line.ends_with("\tdir")).count()
 }
 
 /// What a zip holds, in the same lines. A folder counts whether it has an entry of its own or only
@@ -111,11 +176,11 @@ pub(super) fn in_zip(bytes: Vec<u8>) -> Vec<String> {
 
 /// The tree on this computer's disk, each name where `folder_of` says, read path by path: listing inside the Trash
 /// takes a permission on macOS that a test run may not have.
-pub(super) fn assert_on_disk(folder_of: impl Fn(&str) -> std::path::PathBuf) {
+pub(super) fn assert_on_disk(tree: Tree, folder_of: impl Fn(&str) -> std::path::PathBuf) {
     for name in FOLDERS {
         assert!(folder_of(name).is_dir(), "{name} is a folder there");
     }
-    for (name, bytes) in files() {
+    for (name, bytes) in files(tree) {
         let held = std::fs::read(folder_of(name)).unwrap_or_else(|e| panic!("reading {name} there: {e}"));
         assert_eq!(sha256(&held), sha256(&bytes), "{name}'s bytes");
     }

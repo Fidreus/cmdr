@@ -5238,24 +5238,48 @@ path names it: `transfer_table::nightly::moves::from::smb::to::mtp`.
   doesn't compile until `row_of` gives it an entry or the reason it isn't a drive.
 - **What can't run is a green cell that checks its reason**: trash on a server or a phone asks the drive `has_trash`, so
   the reason can't go stale. The list: `… --no-capture -E 'test(what_no_cell_can_run_has_a_reason)'`.
-- **One small tree everywhere** (`tree.rs`): a nested folder, an empty one, an empty file, one of 3 MB, and a name with
-  an accent and spaces. Afterwards the cell's whole folder on each drive is compared line by line, so a wrong byte, a
-  lost or left original, and a leftover of ours all show as a line. On a phone, which the cell has to itself, what sits
-  beside that folder is compared too, and the scratch folder a copy within the phone passes through has to be empty. A
-  server's root is everyone's, so nobody looks there. The engine's own scratch in the temp folder isn't looked at
-  either.
+- **One small tree everywhere** (`tree.rs`): a nested folder, an empty one, an empty file, one of 3 MB (9 MB within the
+  local disk, which Linux copies 4 MB at a time), and a name with an accent and spaces. Afterwards the cell's whole
+  folder on each drive is compared line by line, so a wrong byte, a lost or left original, and a leftover of ours all
+  show as a line. On a phone, which the cell has to itself, what sits beside that folder is compared too, and the
+  scratch folder a copy within the phone passes through has to be empty. A server's root is everyone's, so nobody looks
+  there. The engine's own scratch in the temp folder isn't looked at either.
 - **Within a type means within one drive**, one volume for both ends: that's where a copy can wait for itself (#2661).
 - **`CELL_LIMIT` (20 s) covers the whole cell** and its message names the pair, the operation, and the step it hung in.
   nextest's own 30 s for these cells only has to come later (`.config/nextest.toml`).
+- **Something happens on the way, or after** (`stopped.rs`), for all 192 pairs and operations in each of four modules:
+  - `paused`: the operation stands still, goes on, and ends as a plain one does.
+  - `canceled`: what arrived stays, whole, and nothing else is there. A copy's source is whole, and after a move every
+    item is whole on at least one side.
+  - `rolled_back`: the destination is as it was, and the source whole. Where the engine offers no rollback (every move
+    but the local disk's own, `rollback_of` has the reasons), the cell checks that it says so, and that one asked for
+    all the same ends as a cancel.
+  - `undone`: it runs to its end, and the operation log takes it back. The log offers that for all 192, compress
+    included, so none is left out.
+- **Held at a known place, ❌ never after a sleep** (`door.rs`). The drive the engine reads from stands behind a `Door`,
+  which holds the first of: halfway through the big file's bytes; the big file's copy on the server itself, at its first
+  stop between two pieces or right after the call; a picked item's rename, for a move within one drive. Files on this
+  computer are read past any drive, so there the door sits in the progress the engine reports. A cell whose operation
+  ends without coming to the door fails with "it was already done".
+- **A pause counts once the engine really waits** (`testing::times_parked`): the paused flag only says somebody asked.
+  From then until the resume, no new read of the big file may begin. A compress reads ahead, so it's let off that second
+  half. Where one call does the whole copy or rename, the pause is kept at the next item.
 - **Two sizes.** `every_landing` is a plain copy and move, each type within itself and to and from the local disk: 44
-  cells, 14 of them in `desktop-rust-tests` and the 30 with a server in `desktop-rust-integration-tests`. The whole
-  table (210 tests) is `pnpm check transfer-table`, which CI's full runs do: the nightly and the release gate. ❌ Never
-  on a Mac with an SMB share of its own mounted.
-- **Planted breaks it caught** (Linux, 2026-12-31): with #2661's fix out, exactly the copy within the MTP phone went
-  red, by its time limit; with a file's original deleted before its copy, exactly the 57 moves that copy did (every move
-  between two types, and S3's within itself).
-- **Every run is plain so far.** Pausing, canceling, and undoing one go into `cell.rs`, at `Started::ends` and the
-  expectations after it.
+  cells, 14 of them in `desktop-rust-tests` and the 30 with a server in `desktop-rust-integration-tests`. That second
+  lane also takes 48 stopped and undone ones: a copy and a move between the local disk and each phone and SMB
+  (`transferTableStopsAtom` in the check runner), about 17 s on four cores. The whole table (979 tests, about 5 minutes)
+  is `pnpm check transfer-table`, which CI's full runs do: the nightly and the release gate. ❌ Never on a Mac with an
+  SMB share of its own mounted.
+- **Planted breaks it caught** (Linux, 2026-12-31):
+  - #2661's fix out: exactly the copy within the MTP phone, by its time limit.
+  - A file's original deleted before its copy: exactly the 57 plain moves that copy did (every move between two types,
+    and S3's within itself).
+  - An original deleted while its last bytes are on their way: the plain moves stay green, since such a move ends the
+    same as a right one. All 56 `canceled` and all 56 `rolled_back` moves between two types went red.
+  - A stopped file left at its final name: every `canceled` and `rolled_back` copy and move whose bytes come through
+    Cmdr.
+  - A pause the byte stream ignores: every `paused` copy and move whose bytes come through Cmdr.
+  - A rollback that takes nothing back: the 63 `rolled_back` copies the volume engine does.
 
 The servers' cells need the fixture stacks up, and on Linux the virtual phone needs `/sys/bus/usb` to exist (a container
 without it finds no device). One pair:

@@ -1,8 +1,7 @@
-//! One cell: open the drives, plant the tree, run the operation to its end, read both sides back.
+//! One cell: open the drives, plant the tree, run the operation, read both sides back.
 //!
-//! Every cell runs plain for now. A paused, canceled, or rolled back one differs in two places, and
-//! only there: [`Started::ends`] (what happens between the start and the end) and the expectations
-//! that follow it in [`pair`] and [`one_drive`].
+//! What a pause, a cancel, a rollback, or an undo adds on the way, and what each owes afterwards, is in
+//! `stopped.rs`; where the operation is held for it, in `door.rs`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -21,17 +20,16 @@ use cmdr_operations::{
 use super::super::network_transfer_test_support::{read_all, tree_fingerprint};
 use super::super::suite_host::{engine_journaling_into, suite_engine};
 use super::DriveType;
+use super::door::Door;
 use super::drives::Drive;
-use super::tree;
+use super::stopped::{Sides, Stop, Undoing, after_a_stop, rollback_of};
+use super::tree::{self, FROM, TO, Tree};
 
-/// How long a whole cell gets, connecting included. The slowest takes about two seconds, so this is
-/// for the one that would never end. ❗ Under nextest's own limit for these cells
+/// How long a whole cell gets, connecting included. The slowest, on the fake ADB phone, takes about seven
+/// seconds in a debug build, so this is for the one that would never end. ❗ Under nextest's own limit for these cells
 /// (`.config/nextest.toml`), which kills a test without a word about where it stood.
-const CELL_LIMIT: Duration = Duration::from_secs(20);
+pub(super) const CELL_LIMIT: Duration = Duration::from_secs(20);
 
-/// The folder a cell takes its items from, and the one it puts them in.
-const FROM: &str = "from";
-const TO: &str = "to";
 const ZIP: &str = "packed.zip";
 
 /// An operation from one drive to another, or to another folder of the same drive.
@@ -40,6 +38,33 @@ pub(super) enum PairOp {
     Copy,
     Move,
     Compress,
+}
+
+/// What happens to an operation between two drives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Run {
+    /// Nothing: it runs to its end.
+    Plain,
+    /// It's paused in the middle of the big file, and goes on.
+    Paused,
+    /// It's canceled there, keeping what arrived.
+    Canceled,
+    /// It's rolled back there.
+    RolledBack,
+    /// It runs to its end, and is undone from the operation log afterwards.
+    Undone,
+}
+
+impl Run {
+    /// Whether a cell has to hold the operation at a place it knows.
+    fn stops_on_the_way(self) -> bool {
+        matches!(self, Self::Paused | Self::Canceled | Self::RolledBack)
+    }
+
+    /// Whether it ends the way a plain one does.
+    fn ends_plain(self) -> bool {
+        matches!(self, Self::Plain | Self::Paused)
+    }
 }
 
 /// An operation on one drive.
@@ -84,19 +109,21 @@ impl From<OneDriveOp> for Op {
 
 /// Where a cell stands, for the message when its time is up.
 #[derive(Clone)]
-struct Progress(Arc<Mutex<&'static str>>);
+pub(super) struct Progress(Arc<Mutex<&'static str>>);
 
 impl Progress {
-    fn now(&self, doing: &'static str) {
+    pub(super) fn now(&self, doing: &'static str) {
         *self.0.lock_ignore_poison() = doing;
     }
 }
 
 /// The cell for `op` from a `from` drive to a `to` drive.
-pub(super) fn run_pair(op: PairOp, from: DriveType, to: DriveType) {
-    under_the_limit(format!("{op:?} from {from:?} to {to:?}"), move |progress| {
-        pair(op, from, to, progress)
-    });
+pub(super) fn run_pair(run: Run, op: PairOp, from: DriveType, to: DriveType) {
+    let name = match run {
+        Run::Plain => format!("{op:?} from {from:?} to {to:?}"),
+        _ => format!("{run:?}: {op:?} from {from:?} to {to:?}"),
+    };
+    under_the_limit(name, move |progress| pair(run, op, from, to, progress));
 }
 
 /// The cell for `op` on one drive.
@@ -134,44 +161,85 @@ fn what_it_said(failed: tokio::task::JoinError) -> String {
         .to_owned()
 }
 
-async fn pair(op: PairOp, from: DriveType, to: DriveType, progress: Progress) {
+async fn pair(run: Run, op: PairOp, from: DriveType, to: DriveType, progress: Progress) {
     if let Some(why) = from.cannot(op.into()).or_else(|| to.cannot(op.into())) {
         panic!("no pair is left out today, so nothing here can check that this still holds: {why}");
     }
     progress.now("connecting");
-    let source = from.open().await;
+    let carried = if (from, to) == (DriveType::Local, DriveType::Local) {
+        Tree::WITHIN_THE_DISK
+    } else {
+        Tree::USUAL
+    };
+    let door = run.stops_on_the_way().then(|| Door::new(op, carried));
+    let source = from.open(door.as_ref()).await;
     // Within one type means within one drive: that's where a copy can wait for itself.
-    let other = if from == to { None } else { Some(to.open().await) };
+    let other = if from == to { None } else { Some(to.open(None).await) };
     let dest = other.as_ref().unwrap_or(&source);
 
     progress.now("writing the files to pick up");
-    tree::plant(&*source.volume, &source.folder.join(FROM)).await;
+    tree::plant(carried, &*source.volume, &source.folder.join(FROM)).await;
     make_folder(dest, TO).await;
 
     progress.now("running the operation");
-    let started = start(op, &source, dest).await;
-    started.ends().await;
-    let left = match op {
-        PairOp::Copy | PairOp::Compress => tree::whole(FROM),
-        PairOp::Move => tree::empty(FROM),
+    let undone = (run == Run::Undone).then(Undoing::new);
+    let engine = undone.as_ref().map_or(suite_engine(), |undone| &undone.engine);
+    // Files on this computer are read past any drive: by the local engine within it, and by a compress.
+    let reads_the_disk_itself = from == DriveType::Local && (to == DriveType::Local || op == PairOp::Compress);
+    let heard = door.as_ref().filter(|_| reads_the_disk_itself);
+    let started = start(engine, op, &source, dest, heard).await;
+    let stop = match (run, &door) {
+        (Run::Paused, Some(door)) => {
+            started.pause_and_go_on(engine, door, op, &progress).await;
+            started.ends().await;
+            None
+        }
+        (Run::Canceled | Run::RolledBack, Some(door)) => {
+            let stop = Stop {
+                op,
+                roll_back: run == Run::RolledBack,
+                support: rollback_of(op, from, to).0,
+            };
+            Some(started.stop_at(engine, door, stop, &progress).await)
+        }
+        _ => {
+            started.ends().await;
+            None
+        }
     };
-    let arrived = match op {
-        PairOp::Copy | PairOp::Move => tree::whole(TO),
-        PairOp::Compress => tree::empty(TO),
-    };
+    if let Some(undone) = undone {
+        progress.now("undoing it");
+        undone.undo(&started).await;
+    }
 
     progress.now("reading both sides back");
     let mut now = contents(&source).await;
     if let Some(dest) = &other {
-        assert_eq!(now, left, "the source's side after it");
-        now = contents(dest).await;
-        take_out_the_archive(op, dest, &mut now).await;
-        assert_eq!(now, arrived, "the destination's side after it");
-    } else {
-        take_out_the_archive(op, &source, &mut now).await;
-        let mut both = [left, arrived].concat();
-        both.sort();
-        assert_eq!(now, both, "both folders after it");
+        now.extend(contents(dest).await);
+    }
+    if run.ends_plain() {
+        take_out_the_archive(op, carried, dest, &mut now).await;
+    }
+    let in_the_source = format!("{FROM}/");
+    let (left, arrived): (Vec<_>, Vec<_>) = now.into_iter().partition(|line| line.starts_with(&in_the_source));
+    match stop {
+        Some(stop) => after_a_stop(&stop, op, carried, &Sides { left, arrived }),
+        None => {
+            let takes_the_originals = op == PairOp::Move && run.ends_plain();
+            let expected = if takes_the_originals {
+                tree::empty(FROM)
+            } else {
+                tree::whole(carried, FROM)
+            };
+            assert_eq!(left, expected, "the source's side after it");
+            let lands_the_tree = op != PairOp::Compress && run.ends_plain();
+            let expected = if lands_the_tree {
+                tree::whole(carried, TO)
+            } else {
+                tree::empty(TO)
+            };
+            assert_eq!(arrived, expected, "the destination's side after it");
+        }
     }
     source.assert_nothing_outside().await;
     dest.assert_nothing_outside().await;
@@ -185,7 +253,7 @@ async fn pair(op: PairOp, from: DriveType, to: DriveType, progress: Progress) {
 
 async fn one_drive(op: OneDriveOp, on: DriveType, progress: Progress) {
     progress.now("connecting");
-    let drive = on.open().await;
+    let drive = on.open(None).await;
     if let Some(why) = on.cannot(op.into()) {
         // Trash is the only thing any type can't do, and a drive says so itself.
         assert!(
@@ -197,7 +265,7 @@ async fn one_drive(op: OneDriveOp, on: DriveType, progress: Progress) {
     }
 
     progress.now("writing the files to pick up");
-    tree::plant(&*drive.volume, &drive.folder.join(FROM)).await;
+    tree::plant(Tree::USUAL, &*drive.volume, &drive.folder.join(FROM)).await;
 
     progress.now("running the operation");
     match op {
@@ -227,23 +295,29 @@ async fn one_drive(op: OneDriveOp, on: DriveType, progress: Progress) {
 }
 
 /// One operation the engine took, and what it says.
-struct Started {
-    events: Arc<CollectorEventSink>,
+pub(super) struct Started {
+    pub(super) events: Arc<CollectorEventSink>,
+    pub(super) id: OperationId,
 }
 
 impl Started {
     #[track_caller]
     fn new(events: Arc<CollectorEventSink>, began: Result<WriteOperationStartResult, WriteOperationError>) -> Self {
-        began.unwrap_or_else(|refusal| panic!("the engine wouldn't start it: {refusal:?}"));
-        Self { events }
+        let began = began.unwrap_or_else(|refusal| panic!("the engine wouldn't start it: {refusal:?}"));
+        let id = OperationId::from_wire(began.operation_id.as_str());
+        Self { events, id }
     }
 
-    /// Waits for its end, which has to be a clean one with nothing asked on the way.
-    async fn ends(&self) {
+    /// Whether it's over, however it went.
+    pub(super) fn is_over(&self) -> bool {
+        !self.events.settled.lock_ignore_poison().is_empty()
+    }
+
+    /// Waits until it's over, with nothing asked and nothing refused on the way.
+    pub(super) async fn is_over_cleanly(&self) {
         // The cell's own limit started earlier, so it's the one that speaks.
         cmdr_fs::testing::wait_until_async(CELL_LIMIT, "the operation to settle", || {
-            let asked = !self.events.conflicts.lock_ignore_poison().is_empty();
-            asked || !self.events.settled.lock_ignore_poison().is_empty()
+            !self.events.conflicts.lock_ignore_poison().is_empty() || self.is_over()
         })
         .await;
         let conflicts = self.events.conflicts.lock_ignore_poison();
@@ -253,6 +327,11 @@ impl Started {
         );
         let errors = self.events.errors.lock_ignore_poison();
         assert!(errors.is_empty(), "it stopped: {errors:?}");
+    }
+
+    /// Waits for its end, which has to be a clean one with everything done.
+    async fn ends(&self) {
+        self.is_over_cleanly().await;
         assert_eq!(
             self.events.complete.lock_ignore_poison().len(),
             1,
@@ -261,27 +340,39 @@ impl Started {
     }
 }
 
-/// Starts `op` the way the app does: by the drives' ids.
-async fn start(op: PairOp, source: &Drive, dest: &Drive) -> Started {
+/// Starts `op` the way the app does: by the drives' ids. With a `door`, what the engine tells its
+/// listener is where the operation is held.
+async fn start(engine: &Operations, op: PairOp, source: &Drive, dest: &Drive, door: Option<&Door>) -> Started {
     let events = Arc::new(CollectorEventSink::new());
-    let sink = Arc::clone(&events) as Arc<dyn OperationEventSink>;
+    let sink = match door {
+        Some(door) => door.before_the_listener(Arc::clone(&events)),
+        None => Arc::clone(&events) as Arc<dyn OperationEventSink>,
+    };
     let (from, items, to) = (source.id.clone(), picked(source), dest.id.clone());
     let place = |path: PathBuf| dest.place(&path).wire().into_owned();
     let folder = place(dest.folder.join(TO));
-    let config = VolumeCopyConfig::default();
+    let config = VolumeCopyConfig {
+        // Every part of a file is told to a listener that holds it there.
+        progress_interval_ms: if door.is_some() {
+            0
+        } else {
+            VolumeCopyConfig::default().progress_interval_ms
+        },
+        ..VolumeCopyConfig::default()
+    };
     let user = Initiator::User;
     let began = match op {
         PairOp::Copy => {
-            let copy = suite_engine().start_volume_copy(sink, from, items, to, folder, config, user, None);
+            let copy = engine.start_volume_copy(sink, from, items, to, folder, config, user, None);
             copy.await
         }
         PairOp::Move => {
-            let moved = suite_engine().start_volume_move(sink, from, items, to, folder, config, user, None);
+            let moved = engine.start_volume_move(sink, from, items, to, folder, config, user, None);
             moved.await
         }
         PairOp::Compress => {
             let zip = place(dest.folder.join(TO).join(ZIP));
-            let packed = suite_engine().start_volume_compress(sink, from, items, to, zip, config, None, user);
+            let packed = engine.start_volume_compress(sink, from, items, to, zip, config, None, user);
             packed.await
         }
     };
@@ -306,14 +397,14 @@ async fn contents(drive: &Drive) -> Vec<String> {
 
 /// Checks what a compress packed and takes the archive's own line out of `lines`: its bytes differ
 /// from run to run.
-async fn take_out_the_archive(op: PairOp, dest: &Drive, lines: &mut Vec<String>) {
+async fn take_out_the_archive(op: PairOp, carried: Tree, dest: &Drive, lines: &mut Vec<String>) {
     if op != PairOp::Compress {
         return;
     }
     let its_line = format!("{TO}/{ZIP}\t");
     lines.retain(|line| !line.starts_with(&its_line));
     let bytes = read_all(&*dest.volume, &dest.folder.join(TO).join(ZIP)).await;
-    assert_eq!(tree::in_zip(bytes), tree::whole(""), "what the archive holds");
+    assert_eq!(tree::in_zip(bytes), tree::whole(carried, ""), "what the archive holds");
 }
 
 /// Trashes the tree and reads it back where the engine's own journal says it landed.
@@ -360,7 +451,7 @@ async fn trash_and_find(drive: &Drive) {
         let at = at.unwrap_or_else(|| panic!("the journal says where {item} landed: {rows:?}"));
         inside.map_or_else(|| at.clone(), |inside| at.join(inside))
     };
-    tree::assert_on_disk(where_is);
+    tree::assert_on_disk(Tree::USUAL, where_is);
 }
 
 /// Takes what a cell trashed out of Linux's trash again, with the record beside each item.

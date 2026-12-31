@@ -2540,7 +2540,8 @@ cell named anything else compiles, reviews clean, and executes nowhere but by ha
 widening rested on a test nothing executed, and the only thing guarding the convention was a sentence in a module doc.
 
 The write engine's transfer table is named for pairs of drives, so no prefix fits it: the lane takes the cells a landing
-owes by their module (`transferTableSliceAtom`), and `desktop-rust-transfer-table` runs all of them.
+owes by their module (`transferTableSliceAtom`) and by a pattern (`transferTableStopsAtom`, the paused, canceled, rolled
+back, and undone ones), and `desktop-rust-transfer-table` runs all of them.
 
 What the check reads:
 
