@@ -44,6 +44,10 @@
       "lines": 23,
       "reason": "The assertion tail of two parser tests, one per share-listing CLI (`parse_smbclient_output` and `parse_smbutil_output`), each fed a fixture in that tool's own column layout; the assertions spell out the shared `ShareInfo` contract (four disk shares survive, `C$` survives marked hidden, `IPC$` is filtered, a missing comment reads as `None`). An `assert_nas_shares` helper would need a test-support module reachable from both files and would move the expectations away from the fixture that produces them, so a red run would name a helper line instead of the case that broke."
     },
+    "crates/cmdr-nfs/src/volume/scan.rs ↔ crates/cmdr-webdav/src/volume/scan.rs": {
+      "lines": 18,
+      "reason": "The four `ScanSource` methods, each a one-line hand-over to the backend's own `*_impl` or its host's listing cache; the walk itself is shared (`cmdr_fs::volume::scan_walk`). They're the trait's shape, not logic: a macro emitting them costs more lines than it removes and hides them from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation."
+    },
     "crates/cmdr-nfs/src/volume/volume_impl.rs ↔ crates/cmdr-sftp/src/volume/volume_impl.rs": {
       "lines": 15,
       "reason": "`Volume::write_from_stream` trait-method signature with a one-line body, not logic: `Box::pin(self.noting(self.write_from_stream_impl(..)))`, each backend's `noting` its own inherent method and the write itself (`writes.rs`) not shared. NFS's body matched SFTP's once it took writes of unknown length and dropped its up-front `NotSupported` guard. Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: folding it takes a macro emitting trait methods, which costs more lines than it removes and hides them from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation."
@@ -56,14 +60,6 @@
       "lines": 16,
       "reason": "TODO: the managed-op prologue, here between `route_archive_copy_into` and the move-out route: the `events_for_op` / `op_id_outer` / `state_for_op` / `progress_interval` clones, the `deferred` closure head, `ManagedTaskGuard::new`, the `settle_volume` computation feeding `WriteSettledGuard::new`, and the `await_claimed_preview` stop check. Extract `enter_managed_op(events, op_id, op_type, settle_volume, state) -> Option<ManagedOpGuards>` into `cmdr-operations/src/manager.rs`, returning both guards as one RAII value and `None` when the preview says stop, so each route's closure opens with a single `let Some(guards) = ... else { return; };`. It also makes the guard something a new route cannot forget, and a route missing `WriteSettledGuard` strands the pane. The `OperationDescriptor` literal above it stays per route, since only its shape is alike and every value differs."
     },
-    "crates/cmdr-operations/src/transfer/volume/copy_start.rs ↔ crates/cmdr-operations/src/transfer/volume/move_same.rs": {
-      "lines": 11,
-      "reason": "TODO: extract `enter_managed_op`, as the `copy_into.rs` ↔ `move_out.rs` entry describes: this is the same managed-op prologue. The clone is older than the entry: these files were over the 1,000 lines jscpd reads until they were split (#2600)."
-    },
-    "crates/cmdr-operations/src/transfer/volume/move.rs ↔ crates/cmdr-operations/src/transfer/volume/move_same.rs": {
-      "lines": 15,
-      "reason": "TODO: extract `enter_managed_op`, as the `copy_into.rs` ↔ `move_out.rs` entry describes: this is the same managed-op prologue. The clone is older than the entry: these files were over the 1,000 lines jscpd reads until they were split (#2600)."
-    },
     "crates/cmdr-s3/src/volume/volume_impl.rs ↔ crates/cmdr-sftp/src/volume/volume_impl.rs": {
       "lines": 15,
       "reason": "`Volume` / `ScanSource` trait boilerplate, token-identical: a one-line delegation in each backend. Folding it takes a macro emitting trait methods, which costs more lines than it removes and hides them from `codegraph_search` and go-to-definition."
@@ -75,6 +71,10 @@
     "crates/cmdr-search/src/excludes.rs ↔ crates/cmdr-search/src/excludes/old_rules.rs": {
       "lines": 24,
       "reason": "`excludes_walked`, in production and in the test-only reference copy of the exclusion matching from before it moved to `cmdr-scope`. The copy is word for word on purpose: `equivalence.rs` compares the two over random queries, so sharing the walk would let a change to it pass unseen. It goes when `old_rules.rs` does, once search's excludes are meant to change (#2150)."
+    },
+    "crates/cmdr-sftp/src/volume/scan.rs ↔ crates/cmdr-webdav/src/volume/scan.rs": {
+      "lines": 17,
+      "reason": "The four `ScanSource` methods, each a one-line hand-over to the backend's own `*_impl` or its host's listing cache; the walk itself is shared (`cmdr_fs::volume::scan_walk`). They're the trait's shape, not logic: a macro emitting them costs more lines than it removes and hides them from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation."
     },
     "crates/cmdr-sftp/src/volume/volume_impl.rs ↔ crates/cmdr-webdav/src/volume/volume_impl.rs": {
       "lines": 53,

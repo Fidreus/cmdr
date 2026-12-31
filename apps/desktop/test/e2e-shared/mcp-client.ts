@@ -116,7 +116,7 @@ export function mcpConfirmedMove(pane: 'left' | 'right', confirm?: Record<string
 
 /** `initiate_delete` a pane's selection, then press its dialog. See {@link mcpConfirmed}. */
 export function mcpConfirmedDelete(pane: 'left' | 'right', mode?: 'trash' | 'delete'): Promise<string> {
-  return mcpConfirmed('delete', mode === undefined ? { pane } : { pane, mode })
+  return mcpConfirmed('initiate_delete', mode === undefined ? { pane } : { pane, mode })
 }
 
 /** JSON-RPC error shape, with the typed `data` a tool attaches for the caller

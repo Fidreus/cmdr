@@ -391,6 +391,9 @@ mod tests {
     }
 
     /// The dropped files' folder went only at the next launch after a cancel in the queue.
+    /// macOS only: just its drop receiver makes these folders (`create_drop_folder`), and on Windows a source
+    /// crosses to the `\\?\` spelling, which no drop folder has.
+    #[cfg(target_os = "macos")]
     #[test]
     fn a_copy_canceled_in_the_queue_lets_its_drop_folder_go() {
         let (_, folder) = crate::drop_in::folders::create_drop_folder().expect("a drop folder");
