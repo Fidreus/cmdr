@@ -453,6 +453,13 @@ impl Endings {
         self.0.lock_ignore_poison().moved()
     }
 
+    /// Whether a stopped move left a file in both places, one that an earlier run brought included.
+    /// ❗ Ask after [`Self::only_went`].
+    pub(crate) fn left_some_in_both_places(&self) -> bool {
+        let totals = self.0.lock_ignore_poison();
+        totals.originals_stayed > 0 || totals.left_out.of(LeftOut::BroughtBefore) > 0
+    }
+
     /// How many of a stopped move's files are still in their old place, the ones it left out or never
     /// got to included. `None` where that isn't known: no plan, or folders with no file in them.
     pub(crate) fn files_still_in_place(&self) -> Option<usize> {

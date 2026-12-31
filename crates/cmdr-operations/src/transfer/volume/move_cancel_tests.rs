@@ -264,6 +264,80 @@ async fn a_cancel_while_copying_never_says_it_was_removing_the_originals() {
     );
 }
 
+/// A Cancel in the middle of a picked folder: no source landed whole, but some of its files are at the
+/// destination already. ❌ Never a plain "nothing was moved", which would hide those copies.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_inside_a_folder_says_that_its_files_are_still_in_their_old_place() {
+    struct CancelOnceAFileLanded(CancelAfterFirstSink);
+    impl OperationEventSink for CancelOnceAFileLanded {
+        fn emit_progress(&self, e: crate::types::WriteProgressEvent) {
+            if e.phase == WriteOperationPhase::Copying && e.files_done > 0 {
+                self.0.intent.set_for_test(crate::OperationIntent::Stopped);
+            }
+        }
+        fn emit_cancelled(&self, e: WriteCancelledEvent) {
+            self.0.inner.emit_cancelled(e);
+        }
+        fn emit_source_item_done(&self, _e: crate::types::WriteSourceItemDoneEvent) {}
+        fn emit_settled(&self, _e: crate::types::WriteSettledEvent) {}
+        fn emit_complete(&self, e: WriteCompleteEvent) {
+            self.0.inner.emit_complete(e);
+        }
+        fn emit_error(&self, e: crate::types::WriteErrorEvent) {
+            self.0.inner.emit_error(e);
+        }
+        fn emit_conflict(&self, _e: crate::ArmedConflict) {}
+        fn emit_conflict_resolved(&self, _e: crate::types::WriteConflictResolvedEvent) {}
+        fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
+        fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
+        fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
+    }
+
+    const FILES: usize = 100;
+    let engine = TestOperations::new();
+    let (source, dest) = make_volumes();
+    source.create_directory(app_path!("/trip")).await.unwrap();
+    for n in 0..FILES {
+        let path = crate::testing::app_path_buf(&format!("/trip/{n}.txt"));
+        source.create_file(&path, b"photo").await.unwrap();
+    }
+    let state = Arc::new(engine.new_operation_state(std::time::Duration::ZERO));
+    let events = Arc::new(CancelOnceAFileLanded(CancelAfterFirstSink {
+        inner: CollectorEventSink::new(),
+        intent: state.intent().clone(),
+    }));
+
+    let ended = move_volumes_with_progress(
+        events.clone(),
+        &OperationId::from_wire("op-move-cancel-in-folder"),
+        &state,
+        Arc::clone(&source),
+        &crate::testing::app_paths_of(&[PathBuf::from("/trip")]),
+        Arc::clone(&dest),
+        &crate::testing::app_path_of(Path::new("/")),
+        &VolumeCopyConfig {
+            progress_interval_ms: 0,
+            ..VolumeCopyConfig::default()
+        },
+    )
+    .await;
+
+    assert!(ended.is_err());
+    let arrived = dest.list_directory(app_path!("/trip"), None).await.unwrap().len();
+    assert!(
+        (1..FILES).contains(&arrived),
+        "expected a part of the folder, got {arrived}"
+    );
+    let cancelled = events.0.inner.cancelled.lock().unwrap();
+    assert_eq!(cancelled.len(), 1);
+    let kept = cancelled[0]
+        .rollback
+        .originals_still_in_place
+        .expect("copies to tell about");
+    assert_eq!(kept.count, 1, "the one picked folder");
+    assert_eq!(kept.files.map(|files| (files.moved, files.left)), Some((0, 100)));
+}
+
 /// Pre-cancel same-volume move: nothing renamed, `write-cancelled` emitted.
 /// Pins the same latent-bug fix as the cross-volume variant.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

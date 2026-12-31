@@ -903,7 +903,9 @@ pub async fn move_volumes_with_progress(
             let mut rollback = CancelRollback::none()
                 .with_staged_leftovers(staged_leftovers)
                 .with_recovered(recovered);
-            if let Some(still_in_place) = held_sweeps.still_in_place(source_paths.len()) {
+            if let Some(still_in_place) =
+                held_sweeps.still_in_place(source_paths.len(), state.endings.left_some_in_both_places())
+            {
                 rollback = rollback.with_originals_still_in_place(OriginalsStillInPlace::counted(
                     still_in_place,
                     state.endings.moved(),

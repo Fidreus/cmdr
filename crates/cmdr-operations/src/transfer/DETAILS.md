@@ -554,10 +554,10 @@ told nothing at all.
   the ones it went past that still stand (a Skip, a changed file, a newcomer, an original that would lose its streams),
   all of which the user still has in the source folder. A move between volumes can stop while it still copies, and
   counts the items it never got to as well: whatever isn't gone (`volume/held_sweeps.rs::still_in_place`), once at least
-  one landed original was kept. Never zero — a stop is asked about right before a file goes, so it always leaves at
-  least the item it was about to take. The already-deleted ones are deliberately absent: they aren't actionable (their
-  content is whole at the destination), and a second number would need its own wording for the
-  stop-before-the-first-delete case.
+  one landed original was kept, be it one file of a folder that was still being copied. Never zero — a stop is asked
+  about right before a file goes, so it always leaves at least the item it was about to take. The already-deleted ones
+  are deliberately absent: they aren't actionable (their content is whole at the destination), and a second number would
+  need its own wording for the stop-before-the-first-delete case.
 - **What it reads as.** `fileOperations.cancelRollback.moveStopped` with the two numbers: moved, still there, and that
   the copies stay. Without `files`, `moveAlreadyLanded`, at `info` level too, in the order what-happened →
   why-that's-fine → the number: Cmdr stopped before all the originals were gone (so the user reads that some may be,

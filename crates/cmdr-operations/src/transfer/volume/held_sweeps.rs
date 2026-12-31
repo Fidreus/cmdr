@@ -134,8 +134,9 @@ impl HeldSweeps {
     /// stop kept originals that had landed; `None` when it kept none, which leaves a
     /// plain Cancel nothing to say. Everything that isn't gone counts, the items the
     /// move never got to included: they're what the person finds in the old place.
-    pub(super) fn still_in_place(&self, picked: usize) -> Option<usize> {
-        (self.unswept() > 0).then(|| picked.saturating_sub(self.gone.load(Ordering::Relaxed)))
+    /// `files_in_both` says it for a folder the stop caught while it was copied, which no sweep holds yet.
+    pub(super) fn still_in_place(&self, picked: usize, files_in_both: bool) -> Option<usize> {
+        (self.unswept() > 0 || files_in_both).then(|| picked.saturating_sub(self.gone.load(Ordering::Relaxed)))
     }
 
     /// How many files the sweeps took out of their old place, the ones out of a source a stop left
