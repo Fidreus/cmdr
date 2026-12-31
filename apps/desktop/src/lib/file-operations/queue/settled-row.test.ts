@@ -42,6 +42,13 @@ describe('the title of a stopped move', () => {
     expect(settledTitle(row(denied, numbers))).toBe('Moved 333 of 1,000 files, 334 in both places')
   })
 
+  it('counts them too where nothing moved for good, a single file included', () => {
+    const one = tally({ total: 1, done: 0, inBothPlaces: 1, notTransferred: 0 })
+    expect(settledTitle(row(stayed, one))).toBe('Moved 0 of 1 files, 1 in both places')
+    const none = tally({ total: 30, done: 0, notReached: 30, notTransferred: 0 })
+    expect(settledTitle(row(denied, none))).toBeNull()
+  })
+
   it('counts the ones that an earlier run had brought, whose originals are there still', () => {
     const numbers = tally({ total: 667, done: 333, broughtBefore: 334, notTransferred: 0 })
     expect(settledTitle(row(denied, numbers))).toBe('Moved 333 of 667 files, 334 in both places')

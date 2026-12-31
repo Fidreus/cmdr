@@ -38,10 +38,10 @@ export function offersRestAfterMissingRight({
 }
 
 /** "Copied 696 of 700 files", in place of "Copying": for a partly done row, and a stopped copy or move
- *  that had got anywhere. `null` for any other. */
+ *  that moved or copied something, or has a file in both places. `null` for any other. */
 export function settledTitle(snapshot: OperationSnapshot): string | null {
   const facts = factsOfRow(snapshot)
-  if (facts === null || (snapshot.status !== 'partly_done' && facts.done === 0)) return null
+  if (facts === null || (snapshot.status !== 'partly_done' && facts.done + facts.inBoth === 0)) return null
   return snapshot.status === 'partly_done' ? partlyDoneTitle(facts) : stoppedTitle(facts)
 }
 

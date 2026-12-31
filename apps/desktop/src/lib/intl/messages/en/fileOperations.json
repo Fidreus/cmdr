@@ -3876,8 +3876,8 @@
   "@fileOperations.partlyDone.titleMovedBoth": {
     "description": "Title of a queue row whose move had to stop: fileOperations.partlyDone.titleMoved, for one that also left files in both places, copied to the new one with the original still in the old one. Word the first half exactly like that one. A row has little room, so keep it short. The files it says nothing of are the ones the move never got to.",
     "placeholders": {
-      "doneText": "how many made it, already formatted for display",
-      "totalText": "how many files the job had, always two or more, already formatted for display",
+      "doneText": "how many made it, 0 included, already formatted for display",
+      "totalText": "how many files the job had, one or more, already formatted for display",
       "bothText": "how many are in both places, one or more, already formatted for display"
     }
   },
