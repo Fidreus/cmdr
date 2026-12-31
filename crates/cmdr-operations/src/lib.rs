@@ -267,7 +267,6 @@ mod save_landed;
 mod scan;
 mod scan_bridge;
 mod scan_cache;
-#[cfg(not(target_family = "wasm"))]
 mod scan_oracle;
 mod scan_preview;
 mod scan_source_tracker;
