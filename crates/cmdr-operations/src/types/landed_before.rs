@@ -20,7 +20,7 @@ pub struct LandedBefore {
     /// All of it, for the rest of a stopped job. `None` when nobody can vouch for it.
     pub(crate) all: Option<Arc<Brought>>,
     /// The run to go on from, by name, until the start asks the engine for the rest of this
-    /// (`../stopped_moves.rs`).
+    /// (`../manager/retry/stopped_moves.rs`).
     pub(crate) by: Option<OperationId>,
 }
 

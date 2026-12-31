@@ -15,7 +15,9 @@ use super::super::types::{LifecycleStatus, RetryOf, RetryOutcome, WriteOperation
 use crate::brought_before::is_a_missing_right;
 use crate::host::EngineHost;
 use crate::stayed::WhatStayed;
-use crate::stopped_moves::StoppedMove;
+
+pub(super) mod stopped_moves;
+use stopped_moves::StoppedMove;
 
 use super::{ManagerInner, OperationManager, OperationSnapshot};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -40,7 +42,7 @@ pub(crate) trait StartAgain: Send + Sync {
     fn sparing_what_landed(&self, stayed: &WhatStayed) -> Option<Arc<dyn StartAgain>>;
 
     /// What [`Self::sparing_what_landed`] goes by, for a move asked for again without its row
-    /// (`stopped_moves.rs`). `None` for a start nobody asks for that way.
+    /// (`retry/stopped_moves.rs`). `None` for a start nobody asks for that way.
     fn stopped_with(&self, _stayed: &WhatStayed) -> Option<StoppedMove> {
         None
     }

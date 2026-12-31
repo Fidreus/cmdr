@@ -296,7 +296,6 @@ use start_clock::StartClock;
 mod state;
 mod status_cache;
 mod stayed;
-mod stopped_moves;
 mod stream_losses;
 mod summary;
 mod sync_primitives;

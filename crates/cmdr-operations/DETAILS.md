@@ -273,7 +273,7 @@ The full top-level inventory is here:
   `placed_entries.rs` (what the operation placed itself, which no later item of it replaces: `src/transfer/DETAILS.md` §
   "An item the batch itself placed"), `both_places.rs` (which of those files a move finishes; how the comparison reports
   itself: `comparing_progress.rs`, § "Files in both places"), `one_file.rs` (whether two paths lead to one file, for an
-  undo and for that), `stopped_moves.rs` (what the last stopped moves brought, § "Pasting a cut again"),
+  undo and for that), `manager/retry/stopped_moves.rs` (what the last stopped moves brought, § "Pasting a cut again"),
   `brought_before.rs` (what the stopped job this one repeats had brought over, § "The rest of a stopped job"),
   `picked_items.rs` (what the person picked for the run, which no other item of it replaces: same section),
   `same_places.rs` (which folders a move runs between turned out to be one: `src/transfer/volume/DETAILS.md`),
@@ -2865,8 +2865,8 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
   like any other. What's particular is who may use it: ❌ not an agent's job, whoever pressed a Retry in between
   (`StartAgain::is_an_agents`), and ❌ not once either volume was registered anew (`is_served_as_before`).
 - **A Cancel leaves no row in the queue**: it's no failure to read about. What the clipboard goes by
-  (`stopped_moves.rs`) keeps the way on beside it, for a copy as well, and `Operations::kept_operation` answers it as a
-  `Cancelled` snapshot whose `can_retry` says whether it still counts. The progress dialog asks for it.
+  (`manager/retry/stopped_moves.rs`) keeps the way on beside it, for a copy as well, and `Operations::kept_operation`
+  answers it as a `Cancelled` snapshot whose `can_retry` says whether it still counts. The progress dialog asks for it.
 - **❗ No way on after a Cancel** when the job hadn't begun or has nothing left (`TransferTally::stopped_midway`), when
   the record is in doubt, once a Rollback was asked for, even one that was stopped
   (`WriteOperationState::was_asked_to_roll_back`), for an agent's job, for an extract (its second start lands in a
@@ -2884,7 +2884,7 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
 - **An extract has none after a missing right either**, in the dialog and on its row: its Retry does the whole again.
 - **A press before the right is back** ends as done, with those files "already there" still in both places: a comparison
   whose original won't go keeps both (next section). Then it takes a new move.
-- Pinned by `rest_button_tests.rs`, between disks and between servers.
+- Pinned by `manager/retry/rest_button_tests.rs`, between disks and between servers.
 
 ### Files in both places
 
@@ -2936,8 +2936,8 @@ compares nothing.
 the same comparison. The clipboard's cut knows its last paste.
 
 - **The record is the `LandedBefore`** that a stopped row's Retry would start with (`RetryRecipe::landed_before`), kept
-  by operation id with the places the job ran between (`stopped_moves.rs`, the last eight). The app's sink reports a
-  stop or a Cancel through `retain_unfinished`, as for a row.
+  by operation id with the places the job ran between (`manager/retry/stopped_moves.rs`, the last eight). The app's sink
+  reports a stop or a Cancel through `retain_unfinished`, as for a row.
 - **The next start names the operation** (`LandedBefore::go_on_from`), and `start_volume_move` puts the record in its
   place (`going_on`). From there on nothing knows it was a paste.
 - **❗ It only counts for the same job**: the same two volume ids and the same folder, by its text, once each path is at
@@ -2952,7 +2952,7 @@ the same comparison. The clipboard's cut knows its last paste.
   about each that arrived.
 - **Known limit**: a volume is told apart by its registration. A drive reached under another volume's id (a mount no one
   listed) can leave and come back unnoticed. The comparison still reads both files whole before an original goes.
-- Pinned by `stopped_moves_tests.rs`, between disks and between servers.
+- Pinned by `manager/retry/stopped_moves_tests.rs`, between disks and between servers.
 
 **Decision: retention lives in the manager, not the frontend. Why.** The failure has to reach two separate webviews, and
 it can land while either is closed. A store in the queue window misses it outright (that window is closed in the exact

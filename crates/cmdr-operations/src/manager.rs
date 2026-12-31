@@ -87,7 +87,6 @@ use super::host::EngineHost;
 use super::scan_cache::{self, ScanPreviews};
 use super::state::{WriteOperationRegistry, WriteOperationState};
 use super::status_cache::StatusCache;
-use super::stopped_moves::StoppedMoves;
 pub(crate) use super::types::RollbackSupport;
 use super::types::{LifecycleStatus, ProgressAxis};
 
@@ -112,6 +111,8 @@ pub use wire::{PauseAllOutcome, PauseOutcome, QueueMoveDirection, QueueMoveOutco
 // How a retained failure starts again (the queue window's Retry): the
 // `StartAgain` a routing entry attaches, and the failure row that carries it.
 mod retry;
+use retry::stopped_moves::StoppedMoves;
+pub(crate) use retry::stopped_moves::{Ends, Served, StoppedMove};
 pub(crate) use retry::{RetainedFailure, StartAgain};
 
 // What the queue window asks an engine: list, cancel, pause, resume, reorder,

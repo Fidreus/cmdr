@@ -5,9 +5,10 @@ use super::super::types::{
     LifecycleStatus, NotTransferred, RetryOf, TransferTally, WriteOperationError, WriteOperationType,
 };
 use super::retry::{RetainedFailure, starts_again};
-use super::{OperationDescriptor, OperationManager, OperationSnapshot, OperationSummaryText, RollbackSupport};
+use super::{
+    OperationDescriptor, OperationManager, OperationSnapshot, OperationSummaryText, RollbackSupport, StoppedMove,
+};
 use crate::brought_before::{is_a_missing_right, landed_whole};
-use crate::stopped_moves::StoppedMove;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::{OpKind, OperationId};
 use std::sync::Arc;
@@ -169,7 +170,7 @@ impl OperationManager {
     }
 
     /// What the stopped move `operation_id` brought, if that's still known, and which one says so
-    /// ([`StoppedMoves::of`](crate::stopped_moves::StoppedMoves::of)).
+    /// ([`StoppedMoves::of`](super::StoppedMoves::of)).
     pub(crate) fn stopped_move(&self, operation_id: &OperationId) -> Option<(OperationId, StoppedMove)> {
         self.inner.lock_ignore_poison().stopped_moves.of(operation_id)
     }

@@ -18,10 +18,10 @@ use std::sync::{Arc, Weak};
 use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::OperationId;
 
-use super::Operations;
-use super::host::EngineHost;
-use super::manager::{RetainedFailure, StartAgain};
-use super::types::{LandedBefore, VolumeCopyConfig};
+use super::{RetainedFailure, StartAgain};
+use crate::Operations;
+use crate::host::EngineHost;
+use crate::types::{LandedBefore, VolumeCopyConfig};
 
 /// How many stopped moves, and canceled copies, are remembered. The clipboard holds one cut, whose paste is seldom followed by
 /// this many other stopped moves; one that's forgotten asks.

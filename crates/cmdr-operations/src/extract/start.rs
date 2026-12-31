@@ -10,12 +10,12 @@ use cmdr_operation_log::types::{Initiator, OperationId};
 use super::plan::{Extract, not_an_archive};
 use crate::Operations;
 use crate::event_sinks::OperationEventSink;
+use crate::manager::Served;
 use crate::routed_writes::unanswered_archive;
 use crate::routing::{
     ResolvedDestination, RetryRecipe, RetryStart, attach_retry, destination_takes_no_writes, landing_parent,
     refuse_a_filter_here, source_volume_missing,
 };
-use crate::stopped_moves::Served;
 use crate::transfer::volume::{SourcesAtTurn, failed_path_text};
 use crate::types::{
     ExtractLanding, ItemKinds, TransferLeaves, VolumeCopyConfig, WriteOperationError, WriteOperationStartResult,

@@ -1,6 +1,6 @@
 //! ⌘X, ⌘V to a server, Cancel, ⌘V (#2681), through the command bodies: what the first paste brought isn't
 //! asked about, and every file ends up in one place. Which files the engine then trusts is its own to test
-//! (`crates/cmdr-operations/src/stopped_moves_tests.rs`); here it's which pastes are the same job.
+//! (`crates/cmdr-operations/src/manager/retry/stopped_moves_tests.rs`); here it's which pastes are the same job.
 //!
 //! The app's own terminal effects run where its sink runs them, over the clipboards in memory of the parent.
 

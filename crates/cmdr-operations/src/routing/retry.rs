@@ -57,13 +57,12 @@ use std::sync::Arc;
 use super::super::Operations;
 use super::super::event_sinks::OperationEventSink;
 use super::super::host::EngineHost;
-use super::super::manager::StartAgain;
+use super::super::manager::{Ends, Served, StartAgain, StoppedMove};
 use super::super::stayed::{Stayed, WhatStayed};
 use super::super::types::{
     ExtractLanding, Headed, LandedBefore, TransferLeaves, VolumeCopyConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use crate::stopped_moves::{Ends, Served, StoppedMove};
 use crate::transfer::volume::{TopLevel, lands_at};
 use crate::wire_paths::app_below;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
