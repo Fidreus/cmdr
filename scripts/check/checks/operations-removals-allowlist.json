@@ -474,15 +474,15 @@
     "transfer/move_op/mod.rs": [
       {
         "calls": {
-          "rename": 3
+          "rename": 2
         },
-        "safe": "TODO: name what proves the rename in the cross-type Overwrite safe once the name is clear. The same-type one is the person's Overwrite, of a proven other file, and the undo's lands only on the item itself, by its node."
+        "safe": "The person's Overwrite, of a file proven to be another one (`refuse_if_cant_tell`). The undo's lands only on the item itself, by its node."
       },
       {
         "calls": {
           "rename_no_replace": 3
         },
-        "safe": "Neither replaces: both refuse a taken name."
+        "safe": "None replaces: every one refuses a taken name."
       },
       {
         "calls": {

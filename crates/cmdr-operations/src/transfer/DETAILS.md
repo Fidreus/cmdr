@@ -1343,11 +1343,12 @@ and an `lstat` one, plus the cross-volume move, which must also keep the unlande
 **Decision.** Every rename a move makes onto a name it believes is FREE goes through
 `move_op/mod.rs::rename_onto_free_name`, which is `overwrite::rename_no_replace` (`renamex_np(RENAME_EXCL)` on macOS,
 `renameat2(RENAME_NOREPLACE)` on Linux). Three sites: `same_fs`'s top-level rename, `merge_move_directory`'s per-child
-one, and `cross_fs`'s staging-to-final rename. `same_fs` renames FIRST and probes nothing: a refusal with something at
-the destination is the clash (merge or conflict prompt) a probe would have found, so an occupant that appears in the
-window meets the prompt instead of failing the move, and a free name costs no `lstat` (#1968). The inline rename
-(`../rename.rs`, the local branch) does the same, keeping its `force` bypass for the caller who asked to replace and for
-a case-only self-rename that folds onto its own target.
+one, and `cross_fs`'s staging-to-final rename. The landing of an Overwrite across types refuses one too: the old entry
+is aside by then, so what's at the name is another app's. `same_fs` renames FIRST and probes nothing: a refusal with
+something at the destination is the clash (merge or conflict prompt) a probe would have found, so an occupant that
+appears in the window meets the prompt instead of failing the move, and a free name costs no `lstat` (#1968). The inline
+rename (`../rename.rs`, the local branch) does the same, keeping its `force` bypass for the caller who asked to replace
+and for a case-only self-rename that folds onto its own target.
 
 **Why.** "Is this name taken?" and "take it" are two operations, and a plain POSIX `rename` replaces its target without
 a word. A file another process creates in that window is destroyed with no prompt, no conflict entry, and no backup: the

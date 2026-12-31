@@ -420,18 +420,24 @@ fn move_resolved_into_place(
         rename_onto_free_name(state, source, announced).with_path(source)?;
     } else if source_is_dir != is_real_directory(landing) {
         // Type-mismatch overwrite: set the dest aside,
-        // move the source in.
+        // move the source in. ❗ Onto a name that's free by then, so what another app put
+        // there meanwhile stays, and the dest goes beside it.
         let source_path = source.to_path_buf();
         safe_overwrite_dir(state, landing, |target| {
-            asked_to_land(state, &source_path, target, || fs::rename(&source_path, target)).map_err(|e| {
+            asked_to_land(state, &source_path, target, || rename_no_replace(&source_path, target)).map_err(|e| {
                 let path = crate::wire_paths::engine_text(&source_path);
                 // ❗ What's at the name now can be the only copy of the moved item.
                 if is_landing_in_doubt(state, &e, &source_path, target) {
                     return NotMade::CantTell(classify_io_error(&e, path));
                 }
-                NotMade::Refused(WriteOperationError::IoError {
-                    path,
-                    message: format!("Failed to rename across types: {}", e).into(),
+                NotMade::Refused(match e.kind() {
+                    std::io::ErrorKind::AlreadyExists => WriteOperationError::DestinationExists {
+                        path: crate::wire_paths::engine_text(target),
+                    },
+                    _ => WriteOperationError::IoError {
+                        path,
+                        message: format!("Failed to rename across types: {}", e).into(),
+                    },
                 })
             })
         })?;

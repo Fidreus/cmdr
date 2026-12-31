@@ -214,6 +214,37 @@ fn a_file_and_a_folder_both_stay_when_the_replacing_rename_gets_no_answer() {
     }
 }
 
+/// ❗ Between the two renames of a replace across types the name is free, and a file another app saves
+/// there stays: the moved one keeps its place, and the replaced one goes beside the new file.
+#[test]
+fn a_file_saved_at_the_name_between_the_two_renames_stays() {
+    for crossing in CROSSINGS {
+        let share = crossing.on(Share::a_disk());
+        let name = share.dir.join(format!("to/{}", crossing.name));
+        share.state.scope().lost_answers().set(move |from, to| {
+            let is_the_original = from.starts_with(name.parent().unwrap());
+            if to == name && !is_the_original && fs::symlink_metadata(to).is_err() {
+                fs::write(to, "somebody else's").unwrap();
+            }
+            None
+        });
+
+        share.moves(crossing.picked, ConflictResolution::Overwrite);
+
+        assert_eq!(
+            share.at("somebody else's"),
+            format!("to/{}", crossing.name),
+            "{crossing:?}"
+        );
+        assert_eq!(share.at("the moved"), crossing.at("from"), "{crossing:?}");
+        assert_eq!(
+            share.at("the old"),
+            format!("to/{} (recovered){}", crossing.name, crossing.old_under),
+            "{crossing:?}"
+        );
+    }
+}
+
 /// A server asked again after a drop finds the original gone and says so, though its first answer
 /// would have been yes.
 #[test]
