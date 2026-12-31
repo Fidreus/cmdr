@@ -312,7 +312,7 @@ describe('the conflict question', () => {
     moveToTrashSpy.mockResolvedValueOnce(null)
     performRenameSpy.mockResolvedValueOnce({ type: 'success', newName: 'caf\u00e9.txt' })
     // The person typed the composed "é", and the folder holds the decomposed one.
-    const conflict = { ...CONFLICT.conflict!, name: 'cafe\u0301.txt' }
+    const conflict = { name: 'cafe\u0301.txt', size: 4, modified: null, isDirectory: false, seen: 'the-asked-file' }
     answers.askConflict({ type: 'conflict', validity: { ...CONFLICT, conflict } }, 'caf\u00e9.txt')
     answers.resolveConflict('overwrite-trash')
     await vi.waitFor(() => {
