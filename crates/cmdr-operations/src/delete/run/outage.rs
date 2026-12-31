@@ -431,7 +431,7 @@ fn may_be_of_that_date(volume: &dyn Volume, listed: Listed, now: &FileEntry) -> 
     }
 }
 
-/// A walk read's failure through [`through_outages`]: the error plus what the
+/// A walk read's failure through [`read_through_outages`]: the error plus what the
 /// wait learned about the connection when it ended the read.
 #[derive(Debug)]
 pub(in crate::delete) struct ReadStop {
