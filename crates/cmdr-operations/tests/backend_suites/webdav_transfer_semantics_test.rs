@@ -23,11 +23,9 @@ use super::network_move_drift_test_support::{
 use super::network_semantics_test_support::{
     a_copy_into_a_missing_nested_destination_makes_every_level,
     a_deep_clash_merge_under_overwrite_replaces_only_the_clash,
-    a_deep_clash_merge_under_skip_keeps_every_dest_only_file, a_folder_moved_off_the_server_leaves_no_source,
-    a_folder_moved_onto_the_server_leaves_no_source, a_move_merge_onto_the_server_spares_what_it_skipped,
+    a_deep_clash_merge_under_skip_keeps_every_dest_only_file, a_move_merge_onto_the_server_spares_what_it_skipped,
     a_multi_megabyte_file_round_trips_byte_exact, a_rename_policy_lands_the_clash_beside_the_users_file,
-    a_same_server_copy_duplicates_a_tree, a_same_server_move_merges_without_a_folder_prompt,
-    a_same_server_move_without_a_clash_moves_the_folder_whole, many_files_at_full_concurrency_land_intact,
+    a_same_server_move_merges_without_a_folder_prompt, many_files_at_full_concurrency_land_intact,
     overwrite_smaller_replaces_only_the_smaller_destination,
 };
 use super::webdav_test_support::fixture;
@@ -73,20 +71,6 @@ async fn webdav_integration_a_move_merge_onto_the_server_spares_what_it_skipped(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_a_folder_moved_onto_the_server_leaves_no_source() {
-    let (remote, dir) = fixture().await;
-    a_folder_moved_onto_the_server_leaves_no_source(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_a_folder_moved_off_the_server_leaves_no_source() {
-    let (remote, dir) = fixture().await;
-    a_folder_moved_off_the_server_leaves_no_source(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn webdav_integration_a_file_saved_over_mid_move_off_the_server_stays() {
     let (remote, dir) = fixture().await;
     a_file_saved_over_mid_move_off_the_server_stays(remote, dir).await;
@@ -106,21 +90,6 @@ async fn webdav_integration_a_file_added_mid_move_off_the_server_stays() {
 async fn webdav_integration_a_same_server_move_merges_without_a_folder_prompt() {
     let (remote, dir) = fixture().await;
     a_same_server_move_merges_without_a_folder_prompt(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_a_same_server_move_without_a_clash_moves_the_folder_whole() {
-    let (remote, dir) = fixture().await;
-    a_same_server_move_without_a_clash_moves_the_folder_whole(remote, dir).await;
-}
-
-/// The server copies for itself (`COPY`), so no byte crosses the link.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_a_same_server_copy_duplicates_a_tree() {
-    let (remote, dir) = fixture().await;
-    a_same_server_copy_duplicates_a_tree(remote, dir).await;
 }
 
 // ── Destinations, sizes, and load ────────────────────────────────────

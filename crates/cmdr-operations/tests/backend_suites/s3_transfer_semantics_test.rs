@@ -8,7 +8,8 @@
 //! and copies within an account on the server, so the same words prove
 //! different machinery. The cells stay here, named for the `s3_integration_`
 //! lane prefix; `s3_live_engine_test.rs` runs the same scenarios against real
-//! accounts.
+//! accounts. Whole-folder moves, and a move and a copy within the bucket, are here for Garage
+//! alone: on VersityGW the transfer table asks them (`transfer_table/`).
 
 use cmdr_s3::volume::testing::{GARAGE, S3Target, VERSITYGW};
 
@@ -139,33 +140,11 @@ async fn s3_integration_a_move_merge_onto_the_server_spares_what_it_skipped_on_g
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
-async fn s3_integration_a_folder_moved_onto_the_server_leaves_no_source_on_versitygw() {
-    scenario(
-        &S3Target::Fixture(VERSITYGW),
-        "move-onto",
-        a_folder_moved_onto_the_server_leaves_no_source,
-    )
-    .await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
 async fn s3_integration_a_folder_moved_onto_the_server_leaves_no_source_on_garage() {
     scenario(
         &S3Target::Fixture(GARAGE),
         "move-onto",
         a_folder_moved_onto_the_server_leaves_no_source,
-    )
-    .await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
-async fn s3_integration_a_folder_moved_off_the_server_leaves_no_source_on_versitygw() {
-    scenario(
-        &S3Target::Fixture(VERSITYGW),
-        "move-off",
-        a_folder_moved_off_the_server_leaves_no_source,
     )
     .await;
 }
@@ -249,33 +228,11 @@ async fn s3_integration_a_same_server_move_merges_without_a_folder_prompt_on_gar
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
-async fn s3_integration_a_same_server_move_without_a_clash_moves_the_folder_whole_on_versitygw() {
-    scenario(
-        &S3Target::Fixture(VERSITYGW),
-        "same-server-move",
-        a_same_server_move_without_a_clash_moves_the_folder_whole,
-    )
-    .await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
 async fn s3_integration_a_same_server_move_without_a_clash_moves_the_folder_whole_on_garage() {
     scenario(
         &S3Target::Fixture(GARAGE),
         "same-server-move",
         a_same_server_move_without_a_clash_moves_the_folder_whole,
-    )
-    .await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
-async fn s3_integration_a_same_server_copy_duplicates_a_tree_on_versitygw() {
-    scenario(
-        &S3Target::Fixture(VERSITYGW),
-        "same-server-copy",
-        a_same_server_copy_duplicates_a_tree,
     )
     .await;
 }

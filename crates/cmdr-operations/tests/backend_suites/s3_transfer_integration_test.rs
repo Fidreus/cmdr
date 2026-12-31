@@ -325,7 +325,10 @@ async fn s3_integration_copying_between_buckets_lands_every_byte_on_garage() {
     copying_between_buckets_lands_every_byte(&fixture(GARAGE)).await;
 }
 
-// ── The shared network scenarios, each against both fixtures ─────────
+// ── The shared network scenarios ─────────────────────────────────────
+//
+// Each against both fixtures, but for a plain copy onto the bucket: on VersityGW the transfer table
+// asks that (`transfer_table/`), so only Garage's cell is here.
 //
 // A whole tree each way, a cancel mid-upload, an answered Overwrite (in place,
 // on S3), a pre-existing destination folder still probed per name, and awkward
@@ -340,17 +343,6 @@ where
 {
     let (remote, _, dir) = place(target, label).await;
     run(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the S3 fixture stack: apps/desktop/test/s3-servers/start.sh (s3-fixture)"]
-async fn s3_integration_a_directory_tree_lands_intact_onto_a_bucket_on_versitygw() {
-    scenario(
-        &fixture(VERSITYGW),
-        "a_directory_tree_lands_intact_on_the_server",
-        a_directory_tree_lands_intact_on_the_server,
-    )
-    .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

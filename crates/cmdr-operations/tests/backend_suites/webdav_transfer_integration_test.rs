@@ -18,8 +18,10 @@
 //! with the SFTP suite so a claim can't hold on one backend and quietly rot on
 //! the other. The cells stay here because the integration lane selects them by
 //! the `webdav_integration_` name prefix.
+//!
+//! Whether a plain copy arrives, both ways and within the server, is the transfer table's
+//! question (`transfer_table/`). These ask for more.
 
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::volume::Volume;
@@ -27,128 +29,10 @@ use cmdr_fs::volume::Volume;
 use super::network_dates_test_support::a_copy_off_the_server_keeps_the_date_it_lists;
 use super::network_transfer_test_support::{
     a_cancelled_upload_leaves_nothing_behind, a_copy_of_only_some_files_lands_only_those,
-    a_directory_tree_lands_intact_off_the_server, a_directory_tree_lands_intact_on_the_server,
     a_pre_existing_destination_still_probes_each_name, an_overwrite_answer_replaces_the_destination_bytes,
-    awkward_names_survive_a_round_trip, clean_deep, read_all, run_copy, self_describing_bytes, sha256,
+    awkward_names_survive_a_round_trip,
 };
 use super::webdav_test_support::{WebdavFixture, connect, fixture};
-use cmdr_fs::testing::TestDir;
-use cmdr_local::LocalVolume;
-
-/// Big enough to cross the read and write windows rather than ride in one
-/// request, so reassembly and offset bookkeeping are actually exercised.
-const PAYLOAD_BYTES: usize = 700_000;
-
-/// Copy OFF the server: the direction `supports_export()` gates.
-///
-/// Before that predicate was stated, this never started at all — `copy_between_volumes`
-/// refused it synchronously and logged nothing.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_copying_off_a_server_lands_every_byte() {
-    let (remote, dir) = fixture().await;
-
-    let content = self_describing_bytes(PAYLOAD_BYTES, "downloaded.bin");
-    let remote_file = dir.join("downloaded.bin");
-    remote
-        .create_file(&cmdr_operations::testing::app_path_of(&remote_file), &content)
-        .await
-        .expect("seed the file on the server");
-
-    // The checksum at the SOURCE end, taken off the server itself rather than
-    // from the buffer we wrote, so a bad seed can't make a bad copy look good.
-    let source_digest = sha256(&read_all(remote.as_ref(), &remote_file).await);
-    assert_eq!(source_digest, sha256(&content), "the fixture seed must round-trip");
-
-    let local_dir = TestDir::new("webdav_copy_off_server");
-    let local: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
-        "Local",
-        &*local_dir,
-        super::suite_host::volume_host(),
-    ));
-
-    run_copy(
-        "copy-off-webdav",
-        Arc::clone(&remote),
-        vec![remote_file.clone()],
-        Arc::clone(&local),
-        PathBuf::from(""),
-    )
-    .await;
-
-    let landed = read_all(local.as_ref(), Path::new("downloaded.bin")).await;
-    assert_eq!(landed.len(), content.len(), "the copy landed the wrong number of bytes");
-    assert_eq!(
-        sha256(&landed),
-        source_digest,
-        "the bytes on local disk must checksum to what the server holds"
-    );
-
-    clean_deep(remote.as_ref(), &dir).await;
-}
-
-/// Copy ONTO the server: the direction the free-space pre-flight killed on
-/// SFTP.
-///
-/// Apache's `mod_dav_fs` reports no quota properties, so `get_space_info` has
-/// nothing honest to say here either, and the pre-flight has to read that as
-/// "unknown" rather than as "no room".
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_copying_onto_a_server_lands_every_byte() {
-    let (remote, dir) = fixture().await;
-
-    let content = self_describing_bytes(PAYLOAD_BYTES, "uploaded.bin");
-    let local_dir = TestDir::new("webdav_copy_onto_server");
-    let local: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
-        "Local",
-        &*local_dir,
-        super::suite_host::volume_host(),
-    ));
-    local
-        .create_file(
-            &super::network_transfer_test_support::place_on(local.as_ref(), Path::new("uploaded.bin")),
-            &content,
-        )
-        .await
-        .expect("seed the local file");
-
-    let source_digest = sha256(&read_all(local.as_ref(), Path::new("uploaded.bin")).await);
-    assert_eq!(source_digest, sha256(&content), "the local seed must round-trip");
-
-    run_copy(
-        "copy-onto-webdav",
-        Arc::clone(&local),
-        vec![PathBuf::from("uploaded.bin")],
-        Arc::clone(&remote),
-        dir.clone(),
-    )
-    .await;
-
-    let landed = read_all(remote.as_ref(), &dir.join("uploaded.bin")).await;
-    assert_eq!(landed.len(), content.len(), "the copy landed the wrong number of bytes");
-    assert_eq!(
-        sha256(&landed),
-        source_digest,
-        "the bytes on the server must checksum to what local disk holds"
-    );
-
-    clean_deep(remote.as_ref(), &dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_copying_a_directory_tree_onto_a_server_lands_it_intact() {
-    let (remote, dir) = fixture().await;
-    a_directory_tree_lands_intact_on_the_server(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn webdav_integration_copying_a_directory_tree_off_a_server_lands_it_intact() {
-    let (remote, dir) = fixture().await;
-    a_directory_tree_lands_intact_off_the_server(remote, dir).await;
-}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]

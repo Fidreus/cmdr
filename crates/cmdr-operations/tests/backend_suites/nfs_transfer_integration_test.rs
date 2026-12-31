@@ -10,8 +10,11 @@
 //! The scenarios live in the `network_*_test_support.rs` files, shared with
 //! every server backend; the cells stay here because the integration lane
 //! selects them by the `nfs_integration_` name prefix.
+//!
+//! Whether a plain copy arrives, both ways and within the server, is the transfer table's
+//! question (`transfer_table/`). These ask for more.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -24,8 +27,7 @@ use super::network_dates_test_support::{
 };
 use super::network_gated_source_test_support::{CANCEL_PAYLOAD_BYTES, gated_upload};
 use super::network_transfer_test_support::{
-    a_cancelled_upload_leaves_nothing_behind, a_directory_tree_lands_intact_off_the_server,
-    a_directory_tree_lands_intact_on_the_server, a_pre_existing_destination_still_probes_each_name,
+    a_cancelled_upload_leaves_nothing_behind, a_pre_existing_destination_still_probes_each_name,
     an_overwrite_answer_replaces_the_destination_bytes, assert_no_staging_litter, awkward_names_survive_a_round_trip,
     budget, clean_deep, read_all, run_copy, self_describing_bytes, sha256, start_copy,
 };
@@ -33,10 +35,6 @@ use super::nfs_test_support::fixture;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_local::LocalPosixVolume;
-
-/// Big enough to cross several WRITE and READ chunks rather than ride in one
-/// call, so reassembly and offset bookkeeping are actually exercised.
-const PAYLOAD_BYTES: usize = 700_000;
 
 /// What the fixture's dial needs, said once for every `#[ignore]` below.
 const FIXTURE: &str = "needs the NFS fixture stack: apps/desktop/test/nfs-servers/start.sh (nfs-fixture)";
@@ -47,92 +45,6 @@ fn local_volume(dir: &TestDir) -> Arc<dyn Volume> {
         &**dir,
         super::suite_host::volume_host(),
     ))
-}
-
-/// Copy OFF the export: the direction `supports_export()` gates.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the NFS fixture stack: apps/desktop/test/nfs-servers/start.sh (nfs-fixture)"]
-async fn nfs_integration_copying_off_an_export_lands_every_byte() {
-    let (remote, dir) = fixture("app-copy-from").await;
-    let content = self_describing_bytes(PAYLOAD_BYTES, "downloaded.bin");
-    let remote_file = dir.join("downloaded.bin");
-    remote
-        .create_file(&cmdr_operations::testing::app_path_of(&remote_file), &content)
-        .await
-        .expect(FIXTURE);
-    // The checksum at the SOURCE end, taken off the server itself, so a bad
-    // seed can't make a bad copy look good.
-    let source_digest = sha256(&read_all(remote.as_ref(), &remote_file).await);
-    assert_eq!(source_digest, sha256(&content), "the fixture seed must round-trip");
-    let local_dir = TestDir::new("nfs_copy_off_export");
-    let local = local_volume(&local_dir);
-
-    run_copy(
-        "copy-off-nfs",
-        Arc::clone(&remote),
-        vec![remote_file],
-        Arc::clone(&local),
-        PathBuf::from(""),
-    )
-    .await;
-
-    let landed = read_all(local.as_ref(), Path::new("downloaded.bin")).await;
-    assert_eq!(
-        sha256(&landed),
-        source_digest,
-        "local disk must hold what the export holds"
-    );
-    clean_deep(remote.as_ref(), &dir).await;
-}
-
-/// Copy ONTO the export: `UNSTABLE` WRITEs, their COMMIT, the staging temp,
-/// and the landing rename, all through the app.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the NFS fixture stack: apps/desktop/test/nfs-servers/start.sh (nfs-fixture)"]
-async fn nfs_integration_copying_onto_an_export_lands_every_byte() {
-    let (remote, dir) = fixture("app-copy-onto").await;
-    let content = self_describing_bytes(PAYLOAD_BYTES, "uploaded.bin");
-    let local_dir = TestDir::new("nfs_copy_onto_export");
-    let local = local_volume(&local_dir);
-    local
-        .create_file(
-            &super::network_transfer_test_support::place_on(local.as_ref(), Path::new("uploaded.bin")),
-            &content,
-        )
-        .await
-        .expect("seed the local file");
-
-    run_copy(
-        "copy-onto-nfs",
-        Arc::clone(&local),
-        vec![PathBuf::from("uploaded.bin")],
-        Arc::clone(&remote),
-        dir.clone(),
-    )
-    .await;
-
-    let landed = read_all(remote.as_ref(), &dir.join("uploaded.bin")).await;
-    assert_eq!(
-        sha256(&landed),
-        sha256(&content),
-        "the export must hold what local disk holds"
-    );
-    assert_no_staging_litter(remote.as_ref(), &dir, "a plain upload").await;
-    clean_deep(remote.as_ref(), &dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the NFS fixture stack: apps/desktop/test/nfs-servers/start.sh (nfs-fixture)"]
-async fn nfs_integration_copying_a_directory_tree_onto_an_export_lands_it_intact() {
-    let (remote, dir) = fixture("app-tree-onto").await;
-    a_directory_tree_lands_intact_on_the_server(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the NFS fixture stack: apps/desktop/test/nfs-servers/start.sh (nfs-fixture)"]
-async fn nfs_integration_copying_a_directory_tree_off_an_export_lands_it_intact() {
-    let (remote, dir) = fixture("app-tree-off").await;
-    a_directory_tree_lands_intact_off_the_server(remote, dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

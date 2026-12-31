@@ -17,6 +17,9 @@
 //! with the WebDAV suite so a claim can't hold on one backend and quietly rot on
 //! the other. The cells stay here because the integration lane selects them by
 //! the `sftp_integration_` name prefix.
+//!
+//! Whether a plain copy arrives, both ways and within the server, is the transfer table's
+//! question (`transfer_table/`). These ask for more.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -30,7 +33,6 @@ use super::network_dates_test_support::{
 };
 use super::network_transfer_test_support::{
     a_cancelled_upload_leaves_nothing_behind, a_copy_of_only_some_files_lands_only_those,
-    a_directory_tree_lands_intact_off_the_server, a_directory_tree_lands_intact_on_the_server,
     a_pre_existing_destination_still_probes_each_name, an_overwrite_answer_replaces_the_destination_bytes,
     awkward_names_survive_a_round_trip, clean_deep, read_all, run_copy, self_describing_bytes, sha256,
 };
@@ -41,54 +43,6 @@ use cmdr_local::LocalPosixVolume;
 /// Big enough to cross the read and write windows rather than ride in one
 /// request, so reassembly and offset bookkeeping are actually exercised.
 const PAYLOAD_BYTES: usize = 700_000;
-
-/// Copy OFF the server: the direction `supports_export()` gates.
-///
-/// Before that predicate was stated, this never started at all — `copy_between_volumes`
-/// refused it synchronously and logged nothing.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_copying_off_a_server_lands_every_byte() {
-    let (remote, dir) = fixture("app-copy-from").await;
-
-    let content = self_describing_bytes(PAYLOAD_BYTES, "downloaded.bin");
-    let remote_file = dir.join("downloaded.bin");
-    remote
-        .create_file(&cmdr_operations::testing::app_path_of(&remote_file), &content)
-        .await
-        .expect("seed the file on the server");
-
-    // The checksum at the SOURCE end, taken off the server itself rather than
-    // from the buffer we wrote, so a bad seed can't make a bad copy look good.
-    let source_digest = sha256(&read_all(remote.as_ref(), &remote_file).await);
-    assert_eq!(source_digest, sha256(&content), "the fixture seed must round-trip");
-
-    let local_dir = TestDir::new("sftp_copy_off_server");
-    let local: Arc<dyn Volume> = Arc::new(LocalPosixVolume::local_folder(
-        "Local",
-        &*local_dir,
-        super::suite_host::volume_host(),
-    ));
-
-    run_copy(
-        "copy-off-sftp",
-        Arc::clone(&remote),
-        vec![remote_file.clone()],
-        Arc::clone(&local),
-        PathBuf::from(""),
-    )
-    .await;
-
-    let landed = read_all(local.as_ref(), Path::new("downloaded.bin")).await;
-    assert_eq!(landed.len(), content.len(), "the copy landed the wrong number of bytes");
-    assert_eq!(
-        sha256(&landed),
-        source_digest,
-        "the bytes on local disk must checksum to what the server holds"
-    );
-
-    clean_deep(remote.as_ref(), &dir).await;
-}
 
 /// Copy ONTO a server that can't report free space: the direction the
 /// free-space pre-flight killed.
@@ -148,20 +102,6 @@ async fn sftp_integration_copying_onto_a_server_lands_every_byte() {
     );
 
     clean_deep(remote.as_ref(), &dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_copying_a_directory_tree_onto_a_server_lands_it_intact() {
-    let (remote, dir) = fixture("app-tree-to").await;
-    a_directory_tree_lands_intact_on_the_server(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_copying_a_directory_tree_off_a_server_lands_it_intact() {
-    let (remote, dir) = fixture("app-tree-from").await;
-    a_directory_tree_lands_intact_off_the_server(remote, dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -33,11 +33,9 @@ use super::network_move_drift_test_support::{
 use super::network_semantics_test_support::{
     a_copy_into_a_missing_nested_destination_makes_every_level,
     a_deep_clash_merge_under_overwrite_replaces_only_the_clash,
-    a_deep_clash_merge_under_skip_keeps_every_dest_only_file, a_folder_moved_off_the_server_leaves_no_source,
-    a_folder_moved_onto_the_server_leaves_no_source, a_move_merge_onto_the_server_spares_what_it_skipped,
+    a_deep_clash_merge_under_skip_keeps_every_dest_only_file, a_move_merge_onto_the_server_spares_what_it_skipped,
     a_multi_megabyte_file_round_trips_byte_exact, a_rename_policy_lands_the_clash_beside_the_users_file,
-    a_same_server_copy_duplicates_a_tree, a_same_server_move_merges_without_a_folder_prompt,
-    a_same_server_move_without_a_clash_moves_the_folder_whole, local_volume,
+    a_same_server_copy_duplicates_a_tree, a_same_server_move_merges_without_a_folder_prompt, local_volume,
     many_files_at_full_concurrency_land_intact, overwrite_smaller_replaces_only_the_smaller_destination, seed,
     try_read,
 };
@@ -87,20 +85,6 @@ async fn sftp_integration_overwrite_smaller_replaces_only_the_smaller_destinatio
 async fn sftp_integration_a_move_merge_onto_the_server_spares_what_it_skipped() {
     let (remote, dir) = fixture("move-merge-skip").await;
     a_move_merge_onto_the_server_spares_what_it_skipped(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_a_folder_moved_onto_the_server_leaves_no_source() {
-    let (remote, dir) = fixture("move-onto").await;
-    a_folder_moved_onto_the_server_leaves_no_source(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_a_folder_moved_off_the_server_leaves_no_source() {
-    let (remote, dir) = fixture("move-off").await;
-    a_folder_moved_off_the_server_leaves_no_source(remote, dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -301,22 +285,6 @@ async fn sftp_integration_a_same_server_move_merges_without_a_folder_prompt() {
 async fn sftp_integration_a_same_server_move_merges_without_posix_rename() {
     let (remote, dir) = fixture_on(SftpFixture::NoPosixRename, "same-move-merge-plain").await;
     a_same_server_move_merges_without_a_folder_prompt(remote, dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_a_same_server_move_without_a_clash_moves_the_folder_whole() {
-    let (remote, dir) = fixture("same-move").await;
-    a_same_server_move_without_a_clash_moves_the_folder_whole(remote, dir).await;
-}
-
-/// The stock server copies for itself (`copy-data`), so no byte crosses the
-/// link.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
-async fn sftp_integration_a_same_server_copy_duplicates_a_tree() {
-    let (remote, dir) = fixture("same-copy").await;
-    a_same_server_copy_duplicates_a_tree(remote, dir).await;
 }
 
 /// The server without `copy-data`, where the same copy has to stream through
