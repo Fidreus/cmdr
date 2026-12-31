@@ -24,7 +24,7 @@ Drivers: `transfer_driver/CLAUDE.md`. Files and depth: `DETAILS.md`.
   `(dev,ino)`, volume = size. Ledgers POP as they reverse. DETAILS § "What the in-flight ledgers record".
 - **A reversal RECHECKS each entry right before acting, ❌ never a batch** (`../reversal.rs`): changed or unprovable ⇒
   leave it, report it on `write-cancelled`; ❌ nothing goes on sight; a move-back never overwrites an occupied source.
-  Only the `Drop` net is unconditional; ❌ don't route it through `reversal.rs` (module cycle). § "What a reversal does
+  The `Drop` net rechecks by itself; ❌ don't route it through `reversal.rs` (module cycle). § "What a reversal does
   with that identity".
 - **A move's source delete removes the LEDGER of what it copied, ❌ never the tree** (`source_sweep.rs`; DETAILS §
   Durability): what arrived mid-move keeps its original (`AppearedDuringMove`), as do one saved over since

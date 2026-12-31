@@ -118,9 +118,9 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
 
 **A local copy's ledger has one reversal and one net.** `copy/rollback.rs::rollback_with_progress` is the Rollback
 button's, emitting `write-progress` with `phase: RollingBack`, rechecking each entry, and reading the intent between
-deletions so the user can stop the reversal itself. `CopyTransaction`'s `Drop` is the panic net, and the only
-unconditional sweep. (`reversal.rs::reverse_copy_transaction` is the same walk without the events, kept `#[cfg(test)]`
-so the recheck rules can be exercised on a bare ledger.)
+deletions so the user can stop the reversal itself. `CopyTransaction`'s `Drop` is the panic net, which rechecks each
+file too but reports to nobody. (`reversal.rs::reverse_copy_transaction` is the same walk without the events, kept
+`#[cfg(test)]` so the recheck rules can be exercised on a bare ledger.)
 
 **A FAILURE keeps every file that landed**, on both `copy/mod.rs` error arms (`PostLoopIntent::Failed`, and a
 `create_scanned_dirs_at_destination` that fails): commit the ledger, emit `write-error`, keep going no further. The only
@@ -275,11 +275,12 @@ as an item. Pinned by
 `crates/cmdr-operation-log/DETAILS.md` § "Why a directory merge isn't reversible". This is the in-flight
 Cancel-with-rollback, which has the per-child ledger the journal doesn't.)
 
-**The `Drop` net stays unconditional**, and it keeps its own sweep in `ledger.rs` (`CopyTransaction::remove_everything`)
-rather than routing through `reversal.rs`. It runs because a thread panicked mid-copy, where a destination is as likely
-half-written as complete and nobody is left to read a report. ❌ Aligning it with the guarded reversals strands partials
-after a crash. Keeping it there is also what keeps the direction one-way: `ledger.rs` is the vocabulary, `reversal.rs`
-is the policy over it, and `module-cycles` notices the moment that reverses.
+**The `Drop` net rechecks each file too**, by its size and node, in a sweep of its own in `ledger.rs`
+(`CopyTransaction::remove_everything`). It runs only because a thread panicked mid-copy, and by then someone may have
+edited a file that landed an hour ago. **Why it strands no partials**: a file enters the ledger once it has landed whole
+(`copy/settle.rs`), and one still on its way is a `.cmdr-tmp-*` that the in-flight ledger clears. ❌ Don't route it
+through `reversal.rs`: `ledger.rs` is the vocabulary, `reversal.rs` is the policy over it, and `module-cycles` notices
+the moment that reverses.
 
 **The bar always reaches its end.** Both progress-reporting reversals advance for every item they walk past — removed,
 left alone, or refused — and interpolate both axes over the ledger's own length, landing on zero whatever they managed.

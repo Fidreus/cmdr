@@ -84,6 +84,11 @@ impl WrittenFile {
         }
     }
 
+    /// Whether what's at the path right now is provably this entry.
+    fn is_still_there(&self) -> bool {
+        self.identity != WrittenIdentity::Unverifiable && self.identity == WrittenIdentity::at_local_path(&self.path)
+    }
+
     /// [`Self::volume_at`] at a `std::path` value, for a test.
     #[cfg(test)]
     pub(crate) fn volume(path: PathBuf, size: u64) -> Self {
@@ -188,7 +193,6 @@ impl WrittenIdentity {
     /// The identity of the entry at `path`, read with `symlink_metadata` so a
     /// symlink describes itself rather than whatever it points at. The recheck
     /// must stat the same way, or a copied link that dangles reads as absent.
-    #[cfg(test)]
     pub(crate) fn at_local_path(path: &Path) -> Self {
         Self::of_stat(path, cmdr_fs::disk::symlink_metadata(path).ok().as_ref())
     }
@@ -324,18 +328,17 @@ impl CopyTransaction {
         self.created_files.pop()
     }
 
-    /// Removes everything this ledger still claims, no questions asked.
+    /// Removes what this ledger still claims, as far as it's still what the copy made.
     ///
     /// **The panic net's body, and nothing else's.** Every reversal a person can
-    /// observe goes through `transfer::copy::rollback::rollback_with_progress`,
-    /// which rechecks each entry and leaves anything that changed since (and a
-    /// FAILURE reverses nothing at all: it keeps what landed). This one runs because a
-    /// thread died mid-copy, where a destination is as likely half-written as
-    /// complete and nobody is left to read a report about what got left behind.
-    /// ❌ Don't "fix" the inconsistency by teaching it to skip on drift: that
-    /// strands partials after a crash, which is the failure the net exists to
-    /// prevent. Keeping it here is also what keeps the vocabulary free of the
-    /// policy built on top of it.
+    /// observe goes through `transfer::copy::rollback::rollback_with_progress`
+    /// (and a FAILURE reverses nothing at all: it keeps what landed). This one runs
+    /// because a thread died mid-copy, so nobody is left to read a report.
+    ///
+    /// ❗ A file goes only while its size and node still match, as in that reversal. It
+    /// strands no partials: a file is recorded once it has landed whole, and one still on
+    /// its way is a `.cmdr-tmp-*`, which the in-flight ledger clears. The compare is the
+    /// ledger's own: `reversal.rs` builds on this module, so asking it is a cycle.
     ///
     /// Intentional: it removes the files THIS operation created; it does NOT
     /// restore an original that an Overwrite replaced (we keep no per-file
@@ -348,7 +351,9 @@ impl CopyTransaction {
     /// is retried (`cmdr_fs::metadata`), so the net can always remove what it made.
     fn remove_everything(&mut self) {
         while let Some(file) = self.pop_file() {
-            let _ = cmdr_fs::metadata::remove_file_clearing_blockers(&file.path);
+            if file.is_still_there() {
+                let _ = cmdr_fs::metadata::remove_file_clearing_blockers(&file.path);
+            }
         }
         // Deepest first: `created_dirs` is in creation order, so reversing it
         // empties leaves before their parents are tried. `remove_dir` refuses a

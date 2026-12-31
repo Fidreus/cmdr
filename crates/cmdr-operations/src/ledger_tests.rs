@@ -204,24 +204,31 @@ fn copy_transaction_pops_the_newest_file_first() {
     tx.commit();
 }
 
-/// The panic net removes everything the ledger claims, drift and all. It runs
-/// because a thread died mid-copy, where a destination is as likely half-written
-/// as complete and nobody is left to read a report about what stayed — so ❌ it
-/// must NOT grow the guarded reversals' recheck.
+/// ❗ The panic net removes only what this operation made. A file saved over, or swapped for another,
+/// since it landed is the person's by then, and so is one nobody could look at when it landed.
 #[test]
-fn the_panic_net_removes_even_a_file_that_changed() {
+fn the_panic_net_keeps_a_file_that_changed_since_it_landed() {
     let tmp = tempfile::tempdir().unwrap();
-    let file = tmp.path().join("mid-copy.bin");
-    fs::write(&file, b"as recorded").unwrap();
-
+    let [untouched, saved, swapped, unknown] =
+        ["untouched.txt", "saved.txt", "swapped.txt", "unknown.txt"].map(|name| tmp.path().join(name));
     let mut tx = CopyTransaction::new();
-    tx.record_file(WrittenFile::local(file.clone()));
-    // Somebody else replaces it while the copy is still running, and then the
-    // copy's thread panics.
-    fs::write(&file, b"a very different length now").unwrap();
+    for file in [&untouched, &saved, &swapped] {
+        fs::write(file, b"as copied").unwrap();
+        tx.record_file(WrittenFile::local(file.clone()));
+    }
+    tx.record_file(WrittenFile::local_stat(unknown.clone(), None));
+    fs::write(&unknown, b"anything").unwrap();
+    fs::write(&saved, b"saved over in place").unwrap();
+    let editors = tmp.path().join("editors.tmp");
+    fs::write(&editors, b"as edited").unwrap();
+    fs::rename(&editors, &swapped).unwrap();
+
     drop(tx);
 
-    assert!(!file.exists(), "a panic net that leaves partials behind is not a net");
+    assert!(!untouched.exists(), "the copy's own file goes");
+    assert_eq!(fs::read(&saved).unwrap(), b"saved over in place");
+    assert_eq!(fs::read(&swapped).unwrap(), b"as edited", "the same size, another file");
+    assert!(unknown.exists(), "nothing proves whose it is");
 }
 
 /// A rollback over an entry that is already gone completes rather than panicking.

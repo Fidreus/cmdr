@@ -51,8 +51,8 @@ Pre-flight scans reuse cached listings when the source volume reports `WatchCove
 - **A spawned op reserves every lane it touches or waits Queued**; the next admits on `on_settled`, ❌ never `Drop`.
   "Start now" skips the wait, ❌ never the reserving (§ "Starting one now").
 - **The intent's writers are `IntentCell`'s** (`operation_intent.rs`). Cancel keeps copied files; Rollback removes what
-  it still recognizes, VERIFYING before each destructive act (❌ never a batch or a fork; only the `Drop` net is
-  unconditional). Pause is orthogonal, cancel wins. A wind-down reversal sees its op only as a `WindDown`.
+  it still recognizes, VERIFYING before each destructive act (❌ never a batch or a fork; the `Drop` net rechecks by
+  itself). Pause is orthogonal, cancel wins. A wind-down reversal sees its op only as a `WindDown`.
 - **A loop parks where it checks cancel**, via `state.stop_or_park_sync()` / `_async()`, ❌ never hand-rolled; a SCAN's
   own is `ScanPause`, owing `note_parked`. **Parking on a PERSON owes both edges**, the `human_wait.rs` clock AND
   `announce_human_wait(sink)`, or the ETA lies. Clicks stop via `backend_cancel`; `backend_abort` /
@@ -200,9 +200,9 @@ The full top-level inventory is here:
   of a copy goes through: a Locked, `deny delete`, or Read-only copy of the operation's own is cleared through
   `Volume::clear_blockers` after its plain removal is refused, never by a volume's own `delete`, which is also F8's).
   That recheck shares `verify_snapshot` + `SkipReason` with the operation-log history engine — ❌ never a batch or a
-  fork of either, so one reversal can't quietly grow a laxer rule than the other; only the `Drop` net is unconditional.
-  The persisted leftover ledger is eleven files: `in_flight_records.rs` (what a record IS: its kind, its path space, and
-  what that kind needs), `in_flight_record_lines.rs` (how a line holds one: the live tag, each shape's read),
+  fork of either, so one reversal can't quietly grow a laxer rule than the other. The `Drop` net has its own, for files
+  alone. The persisted leftover ledger is eleven files: `in_flight_records.rs` (what a record IS: its kind, its path
+  space, and what that kind needs), `in_flight_record_lines.rs` (how a line holds one: the live tag, each shape's read),
   `in_flight_temps.rs` (the log and the store, and what an operation records), `in_flight_landing.rs` (a staged temp
   turning into a landing before its way is cleared, and back), `in_flight_parked.rs` (the items a batch rename holds
   under a private name, § "An item parked under a private name"), `in_flight_claim.rs` (the engine's one claim: the only
