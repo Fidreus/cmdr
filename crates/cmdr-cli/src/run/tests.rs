@@ -80,6 +80,23 @@ fn a_change_that_only_started_says_so_and_isnt_a_zero() {
     assert!(started.out.is_some_and(|out| out.contains("op-1")));
 }
 
+/// `cmdr list nope`: the sentence alone, on stderr. The same object as ever with `--json`.
+#[test]
+fn a_place_that_isnt_there_is_a_sentence_for_a_person() {
+    let nothing_there = || {
+        answer(
+            r#"{"miss":"notFound","location":{"path":"/nope"},"detail":"Nothing is at this path."}"#,
+            Some(6),
+        )
+    };
+    let plain = end("list", nothing_there(), false);
+    assert_eq!((plain.code, plain.out), (6, None));
+    assert_eq!(plain.err, ["Nothing is at this path."]);
+    let json = end("list", nothing_there(), true);
+    assert_eq!(json.code, 6);
+    assert!(json.out.is_some_and(|out| out.contains("notFound")));
+}
+
 #[test]
 fn a_refusal_ends_with_its_tokens_code() {
     for (token, code) in [
@@ -623,7 +640,7 @@ fn ctrl_c_on_a_job_still_in_the_queue_says_that_it_never_began() {
         _ => vec![],
     });
     assert_eq!(ran.end.code, 130);
-    assert_eq!(ran.end.err, ["Cancelled before its turn came, so nothing happened."]);
+    assert_eq!(ran.end.err, ["Canceled before its turn came, so nothing happened."]);
 }
 
 /// `--timeout` ends a wait for the job's end. After Ctrl-C the command stays until the job has stopped.

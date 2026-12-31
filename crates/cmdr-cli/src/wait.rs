@@ -73,7 +73,7 @@ impl<W: Write> Waiting<'_, '_, W> {
         // From here on it's the job's stop that ends the wait.
         self.until = None;
         self.voice
-            .say("Cancelling. What has arrived stays. Ctrl-C again ends this command right away.");
+            .say("Canceling. What has arrived stays. Ctrl-C again ends this command right away.");
         let cancel = json!({ "action": "cancel", "operationIds": [id] });
         // A connection that broke is found out by the wait.
         self.cancelling = self.talk.ask("queue", &cancel).ok();

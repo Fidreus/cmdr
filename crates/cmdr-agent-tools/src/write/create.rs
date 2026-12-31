@@ -259,6 +259,8 @@ fn refusal(error: MutationError, parent: &Location) -> Failure<CreateRefusal> {
             volume_id: volume_id.clone(),
         }),
         MutationError::Volume { error } => match error {
+            // It names the new entry, and what's missing is the folder above it.
+            VolumeError::NotFound(_) => Failure::Tool(CreateRefusal::ParentNotFound { path: here() }),
             VolumeError::ReadOnly(path) => Failure::Tool(CreateRefusal::ReadOnly { path }),
             VolumeError::PermissionDenied { path, .. } => Failure::Tool(CreateRefusal::ParentNotWritable { path }),
             VolumeError::StorageFull { .. } => Failure::Tool(CreateRefusal::StorageFull),

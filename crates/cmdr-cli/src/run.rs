@@ -342,7 +342,7 @@ impl<W: Write> Command<'_, '_, W> {
                     ..of_status(
                         &status,
                         NOBODY_KNOWS,
-                        vec!["Cancelled before its turn came, so nothing happened.".to_string()],
+                        vec!["Canceled before its turn came, so nothing happened.".to_string()],
                     )
                 };
             }
@@ -351,7 +351,7 @@ impl<W: Write> Command<'_, '_, W> {
                 &status,
                 NOBODY_KNOWS,
                 vec![format!(
-                    "Cmdr doesn't know job {id} any more. Somebody may have taken it out of the queue. Look before you try again."
+                    "Cmdr doesn't know job {id} anymore. Somebody may have taken it out of the queue. Look before you try again."
                 )],
             ),
             Ended::Unknown { status } => of_status(&status, NOT_THERE, Vec::new()),
@@ -397,8 +397,8 @@ impl<W: Write> Command<'_, '_, W> {
         match interrupted && end.answer.is_some() {
             true => {
                 let stopped = match end.code {
-                    0 => "It was done before it could be cancelled.",
-                    PARTLY_DONE => "Cancelled. What had arrived stays, and nothing was rolled back.",
+                    0 => "It was done before it could be canceled.",
+                    PARTLY_DONE => "Canceled. What had arrived stays, and nothing was rolled back.",
                     _ => "Cmdr can't say how it ended. Look at both places.",
                 };
                 let mut err = end.err;
@@ -484,6 +484,18 @@ fn answer_end(verbs: &Verbs, verb: &Verb, params: &Value, answer: Value, code: u
     // A job somebody has to wait for, and nobody here did: a Cmdr that names no job to wait for.
     if verb.does == Does::Changes && code == NOT_OVER {
         err.push("It's started, and not done yet. `cmdr job <operation-id>` says how it's going.".to_string());
+    }
+    // Nothing there, and why: a sentence on stderr, like any refusal, and nothing on stdout for a pipe to take.
+    if let (NOT_THERE, true, Some(why)) = (code, answer["miss"].is_string(), answer["detail"].as_str()) {
+        let mut named = Vec::new();
+        names_in(params, &mut named);
+        err.push(said(verbs, verb, why, &named));
+        return End {
+            answer: Some(answer),
+            plain: None,
+            err,
+            code,
+        };
     }
     // With the counts alone, there are no rows to show.
     let rows = verb.rows.as_ref().filter(|_| params["countOnly"] != json!(true));

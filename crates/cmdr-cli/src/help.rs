@@ -13,7 +13,7 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
     let mut out = vec![format!("Usage: cmdr {}{words} [options]", verb.name), String::new()];
     out.extend(wrapped(&verb.brief, 0));
     let explained = |field: &Field| {
-        let help = field.help.as_deref().map(|help| said(verbs, verb, help, &[]));
+        let help = what_it_does(field).map(|help| said(verbs, verb, &help, &[]));
         match (&field.values, values_beside(field)) {
             (Some(values), None) => {
                 let one_of = format!("One of {}.", values.join(", "));
@@ -117,6 +117,18 @@ fn values_beside(flag: &Field) -> Option<String> {
     Some(values).filter(|values| values.len() <= VALUES_WIDTH)
 }
 
+/// What a field does. The tools describe a yes-or-no by its value ("true adds exact bytes"), and here the
+/// flag itself is the yes: "Adds exact bytes".
+fn what_it_does(field: &Field) -> Option<String> {
+    let help = field.help.as_deref()?;
+    let Some(does) = help.strip_prefix("true ").filter(|_| field.kind == Kind::Boolean) else {
+        return Some(help.to_string());
+    };
+    let mut rest = does.chars();
+    let first = rest.next()?;
+    Some(first.to_uppercase().chain(rest).collect())
+}
+
 fn entry(out: &mut Vec<String>, name: &str, help: Option<&str>) {
     out.push(format!("  {name}"));
     out.extend(help.map(|help| wrapped(help, 6)).unwrap_or_default());
@@ -155,7 +167,10 @@ mod tests {
             help.contains("\n  --on-conflict <skip|keepBoth>\n      What a name already taken"),
             "{help}"
         );
-        assert!(help.contains("\n  --dry-run\n"), "{help}");
+        assert!(
+            help.contains("\n  --dry-run\n      Answers what would happen"),
+            "{help}"
+        );
         assert!(help.contains("\n  --json\n"), "{help}");
         let list = of(&verbs, verbs.find("list").expect("a verb"));
         assert!(list.starts_with("Usage: cmdr list [<path>] [options]\n"), "{list}");

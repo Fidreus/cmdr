@@ -406,6 +406,11 @@ fn the_engines_refusals_map_onto_our_tokens_and_the_rest_is_the_hosts() {
     );
     assert_eq!(token(MutationError::NotFound { path: "/x".into() }), "parentNotFound");
     assert_eq!(
+        token(VolumeError::NotFound("/gone/new".into()).into()),
+        "parentNotFound",
+        "`cmdr mkdir gone/new`"
+    );
+    assert_eq!(
         token(MutationError::ParentNotWritable { path: "/x".into() }),
         "parentNotWritable"
     );
