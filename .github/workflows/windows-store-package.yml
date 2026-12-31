@@ -12,8 +12,9 @@ name: Windows Store package
 # `-identity release` once the manifest plans an MSIX, which fails on a placeholder
 # (`docs/guides/releasing.md` § Windows releases).
 #
-# Runs on a PR that changes the packaging itself (the manifest, `identity.json`, the packager),
-# weekly so the build can't rot unseen while Windows ships off, and by hand:
+# Runs on a PR that changes the packaging itself (the manifest, `identity.json`, the packager) or
+# Explorer's "Open in Cmdr" (`crates/cmdr-explorer-command`, which the packager compiles), weekly so
+# the build can't rot unseen while Windows ships off, and by hand:
 # `gh workflow run windows-store-package.yml --ref <branch>`. One run is a cold release compile with
 # no cache to reuse (the Windows tests cache is the test profile, not release): about 36 min on
 # `windows-2025` (33.5 of them compiling, run 45511404593, 2026-11-24), and free, since Windows
@@ -25,6 +26,7 @@ on:
   pull_request:
     paths:
       - apps/desktop/packaging/msix/**
+      - crates/cmdr-explorer-command/**
       - scripts/windows-package/**
       - scripts/windows-package.sh
   schedule:

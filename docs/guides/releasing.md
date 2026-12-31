@@ -1628,11 +1628,12 @@ What's ready:
 
 - **The package, as a CI artifact**: `.github/workflows/windows-store-package.yml` compiles the app on `windows-2025`,
   packs the MSIX, verifies it, and keeps it as `cmdr-store-package-<version>-<identity>` for 14 days. It runs on PRs
-  that touch the packaging, weekly, and by hand (`gh workflow run windows-store-package.yml --ref <branch>`). It holds
-  no secrets and publishes nothing. Its identity is `windows-package store-identity`'s answer: the dev identity while
-  `identity.json` holds placeholders, Partner Center's once step 3 above commits it, so that day's next run is a package
-  the Store takes. The artifact also holds the same unstamped exe as `Cmdr_<version>_x64-portable.exe`, the quickest way
-  to try a branch on a real Windows machine: dispatch the workflow on it, download, double-click (updater off).
+  that touch the packaging or Explorer's "Open in Cmdr" (`crates/cmdr-explorer-command`), weekly, and by hand
+  (`gh workflow run windows-store-package.yml --ref <branch>`). It holds no secrets and publishes nothing. Its identity
+  is `windows-package store-identity`'s answer: the dev identity while `identity.json` holds placeholders, Partner
+  Center's once step 3 above commits it, so that day's next run is a package the Store takes. The artifact also holds
+  the same unstamped exe as `Cmdr_<version>_x64-portable.exe`, the quickest way to try a branch on a real Windows
+  machine: dispatch the workflow on it, download, double-click (updater off).
 - **A package's updater stands down**: a Store-signed package is `NotUpdatable::StorePackage`, and Settings says the
   Microsoft Store keeps it up to date; any other package (the CI artifact's dev identity, a sideload) is
   `SideloadedPackage` and says it doesn't update itself (`apps/desktop/src-tauri/src/updater/DETAILS.md` § Who may
