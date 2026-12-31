@@ -92,7 +92,6 @@ describe('dispatchTransferOperation: routing', () => {
       {
         conflictResolution: 'stop',
         progressIntervalMs: 200,
-        maxConflictsToShow: 200,
         previewId: 'preview-9',
         preKnownConflicts: [],
         compressionLevel: 6,

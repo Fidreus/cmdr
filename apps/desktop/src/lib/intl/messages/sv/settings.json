@@ -2413,18 +2413,6 @@
   "@settings.fileExplorer.typeToJump.mode.keywords": {
     "sourceHash": "039893a"
   },
-  "settings.fileOperations.maxConflictsToShow.label": "Högsta antal konflikter att visa",
-  "@settings.fileOperations.maxConflictsToShow.label": {
-    "sourceHash": "d9cdb0c"
-  },
-  "settings.fileOperations.maxConflictsToShow.description": "Högsta antal filkonflikter att visa i förhandsvisningen före en åtgärd.",
-  "@settings.fileOperations.maxConflictsToShow.description": {
-    "sourceHash": "1f6bcb9"
-  },
-  "settings.fileOperations.maxConflictsToShow.keywords": "konflikt, konflikter, max, gräns, förhandsvisning, åtgärd",
-  "@settings.fileOperations.maxConflictsToShow.keywords": {
-    "sourceHash": "3b64816"
-  },
   "settings.fileOperations.progressUpdateInterval.label": "Uppdateringsintervall för förlopp",
   "@settings.fileOperations.progressUpdateInterval.label": {
     "sourceHash": "6bcefed"

@@ -96,7 +96,6 @@ pub const SETTINGS: &[Group] = &[
             "fileOperations.keepProgressOpenWhenDone",
             "fileOperations.runInBackground",
             "fileOperations.progressUpdateInterval",
-            "fileOperations.maxConflictsToShow",
             "fileOperations.showAlreadyGoneToast",
         ],
     ),
@@ -478,6 +477,15 @@ pub const STORES: &[Group] = &[
         &["settings-backups", "settings-import.json", "manifest.json"],
     ),
 ];
+
+/// Settings that are gone. A file from an older Cmdr may hold one, and an import passes over it without
+/// a word: there's nothing to set, and nothing for the person to do.
+const RETIRED_SETTINGS: &[&str] = &["fileOperations.maxConflictsToShow"];
+
+/// Whether `id` is a setting an older Cmdr had and this one doesn't.
+pub fn is_retired(id: &str) -> bool {
+    RETIRED_SETTINGS.contains(&id)
+}
 
 /// Where the setting `id` stands, or `None` for one nobody sorted: a newer Cmdr's, or made up.
 pub fn setting(id: &str) -> Option<Sort> {

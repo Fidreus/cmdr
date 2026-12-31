@@ -2956,21 +2956,6 @@
   "@settings.fileExplorer.typeToJump.mode.keywords": {
     "description": "Search keywords for the “When you type in a pane” setting (settings.fileExplorer.typeToJump.mode.label) in Settings > Behavior > Navigation & file ops. What it does: picks what typing in the file list does: jump to the matching name, or show only matching files (a quick filter). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.fileOperations.maxConflictsToShow.label": "Maximum conflicts to show",
-  "@settings.fileOperations.maxConflictsToShow.label": {
-    "description": "Label for the picker limiting how many file conflicts are previewed before an operation. In Settings > Behavior > File operations (also in Advanced). \"conflicts\" = name clashes at the destination.",
-    "screenshot": "settings-advanced-page-6.png"
-  },
-  "settings.fileOperations.maxConflictsToShow.description": "Maximum number of file conflicts to display in the preview before an operation.",
-  "@settings.fileOperations.maxConflictsToShow.description": {
-    "description": "Help text for the max-conflicts-to-show setting. \"conflicts\" = files that would clash with existing names at the destination.",
-    "screenshot": "settings-advanced.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
-  },
-  "settings.fileOperations.maxConflictsToShow.keywords": "conflict, max, limit, preview, operation",
-  "@settings.fileOperations.maxConflictsToShow.keywords": {
-    "description": "Search keywords for the “Maximum conflicts to show” setting (settings.fileOperations.maxConflictsToShow.label) in Settings > Advanced. What it does: sets how many name conflicts (files that already exist) are listed before a copy or move. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
-  },
   "settings.fileOperations.progressUpdateInterval.label": "Progress update interval",
   "@settings.fileOperations.progressUpdateInterval.label": {
     "description": "Label for the slider setting how often the progress display refreshes during file operations. In Settings > Behavior > File operations (also in Advanced).",

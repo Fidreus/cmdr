@@ -609,23 +609,6 @@ export const advancedSettings: SettingDefinitionSource[] = [
     component: 'switch',
   },
   {
-    id: 'fileOperations.maxConflictsToShow',
-    section: ['Advanced'],
-    cardKey: 'settings.advanced.card.fileOperations',
-    labelKey: 'settings.fileOperations.maxConflictsToShow.label',
-    descriptionKey: 'settings.fileOperations.maxConflictsToShow.description',
-    descriptionInTip: true,
-    keywordsKey: 'settings.fileOperations.maxConflictsToShow.keywords',
-    type: 'number',
-    default: 100,
-    component: 'number-input',
-    constraints: {
-      min: 1,
-      max: 1000,
-      step: 1,
-    },
-  },
-  {
     id: 'fileOperations.progressUpdateInterval',
     section: ['Advanced'],
     cardKey: 'settings.advanced.card.fileOperations',

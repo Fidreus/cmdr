@@ -136,9 +136,8 @@ describe('getAdvancedSettings', () => {
 
   it('should include the repointed former mirrors and exclude them from their old feature pages', () => {
     const advancedIds = new Set(getAdvancedSettings().map((s) => s.id))
-    // The three former mirrors now live only in Advanced.
+    // The two former mirrors now live only in Advanced.
     expect(advancedIds.has('network.smbConcurrency')).toBe(true)
-    expect(advancedIds.has('fileOperations.maxConflictsToShow')).toBe(true)
     expect(advancedIds.has('fileOperations.progressUpdateInterval')).toBe(true)
     // And the two Recent* caps.
     expect(advancedIds.has('search.recentSearches.maxCount')).toBe(true)
@@ -146,7 +145,6 @@ describe('getAdvancedSettings', () => {
 
     // None of them is reachable through the nav tree (Advanced auto-renders instead).
     expect(getSettingDefinition('network.smbConcurrency')?.section).toEqual(['Advanced'])
-    expect(getSettingDefinition('fileOperations.maxConflictsToShow')?.section).toEqual(['Advanced'])
     expect(getSettingDefinition('fileOperations.progressUpdateInterval')?.section).toEqual(['Advanced'])
   })
 })
@@ -197,18 +195,18 @@ describe('validateSettingValue', () => {
     }).toThrow()
   })
 
-  it('validates the full conflict-preview limit range', () => {
+  it('takes a number at both ends of its range and refuses the ones past them', () => {
     expect(() => {
-      validateSettingValue('fileOperations.maxConflictsToShow', 1)
+      validateSettingValue('fileOperations.progressUpdateInterval', 50)
     }).not.toThrow()
     expect(() => {
-      validateSettingValue('fileOperations.maxConflictsToShow', 1000)
+      validateSettingValue('fileOperations.progressUpdateInterval', 5000)
     }).not.toThrow()
     expect(() => {
-      validateSettingValue('fileOperations.maxConflictsToShow', 0)
+      validateSettingValue('fileOperations.progressUpdateInterval', 49)
     }).toThrow()
     expect(() => {
-      validateSettingValue('fileOperations.maxConflictsToShow', 1001)
+      validateSettingValue('fileOperations.progressUpdateInterval', 5001)
     }).toThrow()
   })
 })

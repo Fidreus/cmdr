@@ -107,7 +107,6 @@ impl crate::Operations {
             let write_config = WriteOperationConfig {
                 progress_interval_ms: config.progress_interval_ms,
                 conflict_resolution: config.conflict_resolution,
-                max_conflicts_to_show: config.max_conflicts_to_show,
                 preview_id: config.preview_id,
                 pre_known_conflicts: config.pre_known_conflicts,
                 // Keyed by the re-rooted paths, in the same step as the sources.

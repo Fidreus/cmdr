@@ -284,6 +284,7 @@ impl Content {
     fn read_settings(&mut self, map: Map<String, Value>, same_system: bool, skipped: &mut Skipped) {
         for (id, value) in map {
             match sorting::setting(&id) {
+                None if sorting::is_retired(&id) => {}
                 None => skipped.add(&id, SettingsSkipReason::Unknown),
                 Some(Sort::StaysHere) => skipped.add(&id, SettingsSkipReason::NotImported),
                 Some(_) if !is_setting_value(&id, &value) => skipped.add(&id, SettingsSkipReason::Invalid),

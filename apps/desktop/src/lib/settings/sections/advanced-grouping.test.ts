@@ -59,14 +59,13 @@ describe('groupAdvancedByCard (registry guard)', () => {
     ).toBeUndefined()
   })
 
-  it('places the three repointed former mirrors under their Advanced card homes', () => {
+  it('places the repointed former mirrors under their Advanced card homes', () => {
     const groups = groupAdvancedByCard(getAdvancedSettings())
     const byId = (id: string) => groups.find((g) => g.settings.some((s) => s.id === id))
     // smbConcurrency joins the existing "Network and mounts" Advanced card.
     expect(byId('network.smbConcurrency')?.title).toBe('Network and mounts')
     expect(byId('network.deleteConcurrency')?.title).toBe('Network and mounts')
-    // The two conflict/progress rows form the new "File operations" Advanced card.
-    expect(byId('fileOperations.maxConflictsToShow')?.title).toBe('File operations')
+    // The progress row is in the "File operations" Advanced card.
     expect(byId('fileOperations.progressUpdateInterval')?.title).toBe('File operations')
   })
 })

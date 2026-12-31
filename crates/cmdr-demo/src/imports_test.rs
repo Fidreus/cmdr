@@ -105,7 +105,7 @@ async fn a_staged_file_copies_and_reads_like_any_other() {
         json!({
             "sourceVolumeId": "root", "sourcePaths": plan.roots, "destVolumeId": "root",
             "destPath": "/Users/you/Downloads",
-            "config": { "progressIntervalMs": 50, "conflictResolution": "stop", "maxConflictsToShow": 100 },
+            "config": { "progressIntervalMs": 50, "conflictResolution": "stop" },
             "initiator": "user",
         }),
     )
@@ -278,7 +278,7 @@ async fn swept(demo: &Demo, batch: u64) {
 }
 
 fn config(conflicts: &str) -> Value {
-    json!({ "progressIntervalMs": 50, "conflictResolution": conflicts, "maxConflictsToShow": 100 })
+    json!({ "progressIntervalMs": 50, "conflictResolution": conflicts })
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -404,7 +404,6 @@ async function startCopy(page: TauriPage, source: string, destination: string): 
     config: {
       conflictResolution: 'rename',
       progressIntervalMs: 100,
-      maxConflictsToShow: 10,
       previewId: null,
       preKnownConflicts: [],
     },

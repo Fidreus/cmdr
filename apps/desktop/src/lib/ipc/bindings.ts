@@ -1365,8 +1365,6 @@ export const commands = {
       conflictResolution?: ConflictResolution
       // Preview scan ID to reuse cached scan results (from start_scan_preview)
       previewId?: string | null
-      // The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
-      maxConflictsToShow?: number
       /**
        *  Source filenames already known to conflict at the destination. See
        *  `VolumeCopyConfig::pre_known_conflicts` for the full rationale.
@@ -1422,8 +1420,6 @@ export const commands = {
       conflictResolution?: ConflictResolution
       // Preview scan ID to reuse cached scan results (from start_scan_preview)
       previewId?: string | null
-      // The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
-      maxConflictsToShow?: number
       /**
        *  Source filenames already known to conflict at the destination. See
        *  `VolumeCopyConfig::pre_known_conflicts` for the full rationale.
@@ -3417,8 +3413,6 @@ export const commands = {
       // In milliseconds.
       progressIntervalMs: number
       conflictResolution: ConflictResolution
-      // Maximum returned in pre-flight scan.
-      maxConflictsToShow: number
       // Preview scan ID to reuse cached scan results (from start_scan_preview).
       previewId?: string | null
       /**
@@ -3524,8 +3518,6 @@ export const commands = {
       // In milliseconds.
       progressIntervalMs: number
       conflictResolution: ConflictResolution
-      // Maximum returned in pre-flight scan.
-      maxConflictsToShow: number
       // Preview scan ID to reuse cached scan results (from start_scan_preview).
       previewId?: string | null
       /**
@@ -3631,8 +3623,6 @@ export const commands = {
       // In milliseconds.
       progressIntervalMs: number
       conflictResolution: ConflictResolution
-      // Maximum returned in pre-flight scan.
-      maxConflictsToShow: number
       // Preview scan ID to reuse cached scan results (from start_scan_preview).
       previewId?: string | null
       /**
@@ -3734,8 +3724,6 @@ export const commands = {
       // In milliseconds.
       progressIntervalMs: number
       conflictResolution: ConflictResolution
-      // Maximum returned in pre-flight scan.
-      maxConflictsToShow: number
       // Preview scan ID to reuse cached scan results (from start_scan_preview).
       previewId?: string | null
       /**
@@ -3852,8 +3840,6 @@ export const commands = {
       // In milliseconds.
       progressIntervalMs: number
       conflictResolution: ConflictResolution
-      // Maximum returned in pre-flight scan.
-      maxConflictsToShow: number
       // Preview scan ID to reuse cached scan results (from start_scan_preview).
       previewId?: string | null
       /**
@@ -35666,8 +35652,6 @@ export type VolumeCopyConfig = {
   // In milliseconds.
   progressIntervalMs: number
   conflictResolution: ConflictResolution
-  // Maximum returned in pre-flight scan.
-  maxConflictsToShow: number
   // Preview scan ID to reuse cached scan results (from start_scan_preview).
   previewId?: string | null
   /**
@@ -37219,8 +37203,6 @@ export type WriteOperationConfig = {
   conflictResolution?: ConflictResolution
   // Preview scan ID to reuse cached scan results (from start_scan_preview)
   previewId?: string | null
-  // The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
-  maxConflictsToShow?: number
   /**
    *  Source filenames already known to conflict at the destination. See
    *  `VolumeCopyConfig::pre_known_conflicts` for the full rationale.

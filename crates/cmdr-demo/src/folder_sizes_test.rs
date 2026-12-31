@@ -151,7 +151,7 @@ async fn a_copy_and_a_delete_recount_every_pane_above_them() {
         json!({
             "sourceVolumeId": "root", "sourcePaths": ["/Users/you/a.txt"], "destVolumeId": "root",
             "destPath": "/Users/you/Documents/Deep",
-            "config": { "progressIntervalMs": 50, "conflictResolution": "stop", "maxConflictsToShow": 100 },
+            "config": { "progressIntervalMs": 50, "conflictResolution": "stop" },
             "initiator": "user",
         }),
     )

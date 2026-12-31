@@ -7,7 +7,6 @@ impl Default for VolumeCopyConfig {
         Self {
             progress_interval_ms: DEFAULT_PROGRESS_INTERVAL_MS,
             conflict_resolution: ConflictResolution::Stop,
-            max_conflicts_to_show: 100,
             preview_id: None,
             pre_known_conflicts: Vec::new(),
             leaves: TransferLeaves::default(),
@@ -37,7 +36,6 @@ impl From<&WriteOperationConfig> for VolumeCopyConfig {
         Self {
             progress_interval_ms: config.progress_interval_ms,
             conflict_resolution: config.conflict_resolution,
-            max_conflicts_to_show: config.max_conflicts_to_show,
             preview_id: config.preview_id.clone(),
             pre_known_conflicts: config.pre_known_conflicts.clone(),
             leaves: config.leaves.clone(),

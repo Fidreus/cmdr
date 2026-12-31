@@ -2411,18 +2411,6 @@
   "@settings.fileExplorer.typeToJump.mode.keywords": {
     "sourceHash": "039893a"
   },
-  "settings.fileOperations.maxConflictsToShow.label": "Megjelenítendő ütközések maximuma",
-  "@settings.fileOperations.maxConflictsToShow.label": {
-    "sourceHash": "d9cdb0c"
-  },
-  "settings.fileOperations.maxConflictsToShow.description": "A művelet előtti előnézetben megjelenítendő fájlütközések maximális száma.",
-  "@settings.fileOperations.maxConflictsToShow.description": {
-    "sourceHash": "1f6bcb9"
-  },
-  "settings.fileOperations.maxConflictsToShow.keywords": "ütközés, ütközések, max, maximum, korlát, előnézet, művelet",
-  "@settings.fileOperations.maxConflictsToShow.keywords": {
-    "sourceHash": "3b64816"
-  },
   "settings.fileOperations.progressUpdateInterval.label": "Az előrehaladás frissítésének gyakorisága",
   "@settings.fileOperations.progressUpdateInterval.label": {
     "sourceHash": "6bcefed"

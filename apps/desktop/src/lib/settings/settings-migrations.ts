@@ -30,6 +30,7 @@ const MIGRATIONS: { to: number; run: (store: Store) => Promise<boolean> }[] = [
   { to: 10, run: foldNetworkTimeoutModeIntoOneTimeout },
   { to: 11, run: moveMacOnlyFilesToOsJunkFiles },
   { to: 12, run: carryTheMcpSwitchOverToAgents },
+  { to: 13, run: dropMaxConflictsToShow },
 ]
 
 /** The schema version `settings.json` is at once every migration has run. */
@@ -195,6 +196,14 @@ async function carryTheMcpSwitchOverToAgents(store: Store): Promise<boolean> {
   await store.set('agents.enabled', true)
   log.info('Migration 12: the MCP switch was on, so agents stay on')
   return true
+}
+
+/**
+ * Migration 13 (#2684): "Maximum conflicts to show" is gone, since nothing read it. Its key left the
+ * registry, so the sparse save can't prune it.
+ */
+async function dropMaxConflictsToShow(store: Store): Promise<boolean> {
+  return await store.delete('fileOperations.maxConflictsToShow')
 }
 
 /**

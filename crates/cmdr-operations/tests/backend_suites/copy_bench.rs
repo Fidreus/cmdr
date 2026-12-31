@@ -91,7 +91,6 @@ async fn phase4_bench_baseline_smb_to_local_100_tiny_files() {
     let config = VolumeCopyConfig {
         progress_interval_ms: 200,
         conflict_resolution: ConflictResolution::Overwrite,
-        max_conflicts_to_show: 0,
         preview_id: None,
         ..Default::default()
     };

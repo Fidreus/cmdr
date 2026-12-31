@@ -2408,18 +2408,6 @@
   "@settings.fileExplorer.typeToJump.mode.keywords": {
     "sourceHash": "039893a"
   },
-  "settings.fileOperations.maxConflictsToShow.label": "Số xung đột tối đa cần hiển thị",
-  "@settings.fileOperations.maxConflictsToShow.label": {
-    "sourceHash": "d9cdb0c"
-  },
-  "settings.fileOperations.maxConflictsToShow.description": "Số xung đột tệp tối đa cần hiển thị trong bản xem trước trước một thao tác.",
-  "@settings.fileOperations.maxConflictsToShow.description": {
-    "sourceHash": "1f6bcb9"
-  },
-  "settings.fileOperations.maxConflictsToShow.keywords": "xung đột, trùng tên, tối đa, giới hạn, xem trước, thao tác",
-  "@settings.fileOperations.maxConflictsToShow.keywords": {
-    "sourceHash": "3b64816"
-  },
   "settings.fileOperations.progressUpdateInterval.label": "Khoảng thời gian cập nhật tiến độ",
   "@settings.fileOperations.progressUpdateInterval.label": {
     "sourceHash": "6bcefed"

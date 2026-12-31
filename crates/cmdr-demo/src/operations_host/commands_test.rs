@@ -137,7 +137,7 @@ async fn names(demo: &Demo, id: &str) -> Vec<String> {
 }
 
 pub(super) fn config(conflict_resolution: &str) -> Value {
-    json!({ "progressIntervalMs": 50, "conflictResolution": conflict_resolution, "maxConflictsToShow": 100 })
+    json!({ "progressIntervalMs": 50, "conflictResolution": conflict_resolution })
 }
 
 pub(super) async fn copy(demo: &Demo, sources: &[&str], dest: &str, conflict_resolution: &str) -> String {

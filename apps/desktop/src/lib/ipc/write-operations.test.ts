@@ -37,7 +37,6 @@ describe('commands.moveBetweenVolumes', () => {
     const config = {
       progressIntervalMs: 250,
       conflictResolution: 'rename' as const,
-      maxConflictsToShow: 50,
     }
 
     const result = await commands.moveBetweenVolumes('root', sourcePaths, 'root', '/b', config, 'user')

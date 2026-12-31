@@ -712,10 +712,9 @@ means it auto-renders ONLY in Advanced; anything else means it hand-renders ONLY
 architecture and must not return. **Guardrail: don't surface an Advanced setting on a feature page**, and don't add a
 second `section`-style home; the canonical/mirror pattern (a setting on two FEATURE pages, e.g. `appearance.sizeColors`)
 is a separate, still-valid thing and never a way to reach Advanced. Settings live in Advanced-only homes today
-(`network.smbConcurrency` / `deleteConcurrency` under "Network and mounts"; `fileOperations.maxConflictsToShow` /
-`progressUpdateInterval` under "File operations"; `search.recentSearches.maxCount` /
-`selection.recentSelections.maxCount` under "History and limits"). See `sections/DETAILS.md` § "Advanced section is
-auto-generated".
+(`network.smbConcurrency` / `deleteConcurrency` under "Network and mounts"; `fileOperations.progressUpdateInterval`
+under "File operations"; `search.recentSearches.maxCount` / `selection.recentSelections.maxCount` under "History and
+limits"). See `sections/DETAILS.md` § "Advanced section is auto-generated".
 
 ## Searchable rows (things search must find that aren't settings)
 
@@ -966,7 +965,8 @@ network IPC call), so v10 needs no Rust-side rule. v11 (#1305) moves `fileOperat
 carrying a valid `include` / `skip` / `ask` unless the new key already holds one, and deletes the old key. The merged
 set holds the `.DS_Store` and `._*` the old key skipped, so every machine's choice keeps its meaning (a `skip` widens to
 the other OSes' names, which needs no further step). Only the frontend reads it (it rides each transfer's IPC call), so
-v11 needs no Rust-side rule either.
+v11 needs no Rust-side rule either. v12 (#1994) turns `agents.enabled` on where `developer.mcpEnabled` was the agent
+switch and on. v13 (#2684) deletes a stored `fileOperations.maxConflictsToShow`: nothing read that setting any more.
 
 A migration that changes a BACKEND-read setting also needs the same rule applied Rust-side (v3:
 `media_index::gate::scope_from_settings`), because the backend reads `settings.json` at startup and would otherwise see

@@ -726,6 +726,22 @@ describe('migration 11: the Mac-only files choice moves to the OS junk files key
   })
 })
 
+/** Migration 13 (#2684): "Maximum conflicts to show" is gone, and its key goes from the file. */
+describe('migration 13: the retired conflict limit leaves the file', () => {
+  it('loads a file that still has it, keeps the rest, and drops the key', async () => {
+    disk.set('fileOperations.maxConflictsToShow', 250)
+    disk.set('fileOperations.progressUpdateInterval', 1000)
+    disk.set('_schemaVersion', 12)
+
+    const store = await loadStore()
+    await store.initializeSettings()
+
+    expect(disk.has('fileOperations.maxConflictsToShow')).toBe(false)
+    expect(store.getSetting('fileOperations.progressUpdateInterval')).toBe(1000)
+    expect(disk.get('_schemaVersion')).toBe(SCHEMA_VERSION)
+  })
+})
+
 /**
  * Migration 12: `agents.enabled` became the one agent switch in every build, and `developer.mcpEnabled`
  * kept only the HTTP door. Whoever had the old switch on keeps agents on.

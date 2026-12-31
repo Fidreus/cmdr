@@ -285,7 +285,6 @@ function startInPlaceOperation(
  *  with the backend's structured `WriteOperationError` on a validation failure. */
 export function dispatchTransferOperation(config: TransferDispatchConfig): Promise<{ operationId: string }> {
   const progressIntervalMs = getSetting('fileOperations.progressUpdateInterval')
-  const maxConflictsToShow = getSetting('fileOperations.maxConflictsToShow')
   // Threaded into every zip-writing path (Compress, and copy/move INTO an
   // archive); the backend clamps it to 1..=9 and ignores it for non-archive
   // copies.
@@ -300,7 +299,6 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
       destinationName: config.destinationName,
       conflictResolution: config.conflictResolution ?? 'stop',
       progressIntervalMs,
-      maxConflictsToShow,
       previewId: config.previewId,
       preKnownConflicts: config.preKnownConflicts ?? [],
       compressionLevel,
@@ -335,9 +333,9 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
     )
   }
   if (config.operationType === 'compress') {
-    return dispatchCompress(config, progressIntervalMs, maxConflictsToShow, compressionLevel, osJunkFiles)
+    return dispatchCompress(config, progressIntervalMs, compressionLevel, osJunkFiles)
   }
-  return dispatchCopy(config, progressIntervalMs, maxConflictsToShow, compressionLevel, sourceKinds, osJunkFiles)
+  return dispatchCopy(config, progressIntervalMs, compressionLevel, sourceKinds, osJunkFiles)
 }
 
 /** Copy: via `copyBetweenVolumes`, where the backend optimizes local-to-local. An EXTRACT is a copy
@@ -345,7 +343,6 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
 function dispatchCopy(
   config: TransferDispatchConfig,
   progressIntervalMs: number,
-  maxConflictsToShow: number,
   compressionLevel: number,
   sourceKinds: ItemKinds | undefined,
   osJunkFiles: OsJunkFiles,
@@ -355,7 +352,6 @@ function dispatchCopy(
   const copyConfig = {
     conflictResolution: config.conflictResolution ?? 'stop',
     progressIntervalMs,
-    maxConflictsToShow,
     previewId: config.previewId,
     preKnownConflicts: config.preKnownConflicts ?? [],
     compressionLevel,
@@ -401,7 +397,6 @@ function dispatchCopy(
 function dispatchCompress(
   config: TransferDispatchConfig,
   progressIntervalMs: number,
-  maxConflictsToShow: number,
   compressionLevel: number,
   osJunkFiles: OsJunkFiles,
 ): Promise<{ operationId: string }> {
@@ -413,7 +408,6 @@ function dispatchCompress(
     {
       conflictResolution: config.compressMovesSources ? 'rename' : 'overwrite',
       progressIntervalMs,
-      maxConflictsToShow,
       previewId: config.previewId,
       compressionLevel,
       osJunkFiles,

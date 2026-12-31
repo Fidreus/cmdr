@@ -2411,18 +2411,6 @@
   "@settings.fileExplorer.typeToJump.mode.keywords": {
     "sourceHash": "039893a"
   },
-  "settings.fileOperations.maxConflictsToShow.label": "Máximo de conflictos a mostrar",
-  "@settings.fileOperations.maxConflictsToShow.label": {
-    "sourceHash": "d9cdb0c"
-  },
-  "settings.fileOperations.maxConflictsToShow.description": "Número máximo de conflictos de archivos a mostrar en la previsualización antes de una operación.",
-  "@settings.fileOperations.maxConflictsToShow.description": {
-    "sourceHash": "1f6bcb9"
-  },
-  "settings.fileOperations.maxConflictsToShow.keywords": "conflicto, conflictos, máx, máximo, límite, vista previa, operación",
-  "@settings.fileOperations.maxConflictsToShow.keywords": {
-    "sourceHash": "3b64816"
-  },
   "settings.fileOperations.progressUpdateInterval.label": "Intervalo de actualización del progreso",
   "@settings.fileOperations.progressUpdateInterval.label": {
     "sourceHash": "6bcefed"

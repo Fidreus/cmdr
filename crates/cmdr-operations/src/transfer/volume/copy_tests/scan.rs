@@ -10,7 +10,6 @@ use std::path::Path;
 fn test_volume_copy_config_default() {
     let config = VolumeCopyConfig::default();
     assert_eq!(config.progress_interval_ms, 200);
-    assert_eq!(config.max_conflicts_to_show, 100);
 }
 
 /// A volume copy's own scan records every entry into the operation's live tree.

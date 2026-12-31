@@ -82,6 +82,17 @@ fn each_setting_lands_where_its_sort_says() {
     );
 }
 
+/// A file an older Cmdr wrote reads without naming a setting that's gone.
+#[test]
+fn a_retired_setting_is_passed_over_without_a_word() {
+    let (content, skipped) = read(json!({ "settings": {
+        "fileOperations.maxConflictsToShow": 250,
+        "theme.mode": "dark",
+    }}));
+    assert_eq!(content.settings, [("theme.mode".to_string(), json!("dark"))]);
+    assert_eq!(skipped, []);
+}
+
 #[test]
 fn an_unknown_section_and_a_wrong_one_are_named() {
     let (_, skipped) = read(json!({

@@ -37,11 +37,11 @@ sections compose).
   "Originals a move only copied"), Text editor (the `behavior.textEditorApp` row) and Terminal (the
   `behavior.openTerminalHereApp` row), both macOS-only and described below, then Show in Finder (`RevealHandlerCard`)
   and Operation log (the retention limits `operationLog.maxAge` / `operationLog.maxSize`, plus the
-  `settings.operationLog.intro` blurb). The conflict/progress settings live ONLY in Advanced (`maxConflictsToShow`,
-  `progressUpdateInterval` → `section: ['Advanced']`), never mirrored here. The one-time-hint flags for this page's
-  features (`behavior.doubleClickOnPaneNotificationSeen`, `behavior.textEditorHintSeen`,
-  `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and warnings" card, not here. Each card
-  frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
+  `settings.operationLog.intro` blurb). The progress interval lives ONLY in Advanced (`progressUpdateInterval` →
+  `section: ['Advanced']`), never mirrored here. The one-time-hint flags for this page's features
+  (`behavior.doubleClickOnPaneNotificationSeen`, `behavior.textEditorHintSeen`, `behavior.openTerminalHereToastSeen`,
+  and the rest) live in Advanced's "Hints and warnings" card, not here. Each card frame gated via
+  `anyVisible(shouldShow, ...)` (the card-group pattern).
 - **`OpeningFilesSection.svelte`**: `Behavior > Opening files`, everything that decides what opening a file does. Two
   cards: "What Enter does" (the "Open all selected files" switch, `behavior.enterOpensSelection`, first because it's
   about every file, then `behavior.archiveEnter.zip` / `.ooxml` / `.bundle`, each a `SettingRow` + `SettingToggleGroup`,
@@ -461,8 +461,8 @@ other section. Advanced is a normal section in `buildSectionTree`, so its sideba
 `TOP_LEVEL_ORDER` like any other. A new advanced setting MUST get a `cardKey`, or the set-equality guard in
 `advanced-grouping.test.ts` flags it (it lands in a trailing untitled "Other" card). The Advanced-only settings each
 render here in exactly one place: `network.smbConcurrency` / `deleteConcurrency` under "Network and mounts";
-`fileOperations.maxConflictsToShow` / `progressUpdateInterval` under "File operations"; `search.recentSearches.maxCount`
-/ `selection.recentSelections.maxCount` under "History and limits".
+`fileOperations.progressUpdateInterval` under "File operations"; `search.recentSearches.maxCount` /
+`selection.recentSelections.maxCount` under "History and limits".
 
 ### Cloud AI API keys never go through registry primitives
 

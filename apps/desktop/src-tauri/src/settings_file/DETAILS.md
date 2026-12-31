@@ -44,7 +44,9 @@ Decisions:
 `format` (`cmdr-settings`), `formatVersion`, `appVersion`, `system`, `savedAt`, then one section per store: `settings`,
 `shortcuts`, `favorites`, `locationLetters`, `servers` (`sftp`, `webdav`, `s3`, `nfs`, `smbServers`, `smbShares`),
 `openRules`, `sendToApps`, `multiRenamePresets`, `syncPresets`, `themes`. Shapes of its own, not the stores': a store can
-change its file without changing this one. A newer format is refused; a newer key in the same format is skipped and named.
+change its file without changing this one. A newer format is refused; a newer key in the same format is skipped and
+named. A setting that's gone (`sorting::RETIRED_SETTINGS`) is passed over without a word: nobody can do anything about
+it.
 
 - Written with a temp file and a rename, 2 MB at most (`MAX_BYTES`). Themes share 1 MB of it; what doesn't fit is named.
 - `system` decides about shortcuts (`⌘` means nothing on Windows), the keys that work from any app, and favorites on a

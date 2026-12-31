@@ -23,7 +23,7 @@ fn a_write_config_carries_its_leaf_as_destination_name() {
 
 #[test]
 fn a_volume_copy_config_reads_destination_name_as_its_leaf() {
-    let base = json!({ "progressIntervalMs": 200, "conflictResolution": "stop", "maxConflictsToShow": 100 });
+    let base = json!({ "progressIntervalMs": 200, "conflictResolution": "stop" });
     let mut named = base.clone();
     named["destinationName"] = json!("backup.txt");
     let config: VolumeCopyConfig = serde_json::from_value(named).expect("a volume config");

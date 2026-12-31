@@ -133,12 +133,12 @@ async function stageTransfer(
     kind === 'copy'
       ? `window.__TAURI_INTERNALS__.invoke('copy_between_volumes', {
           sourceVolumeId: 'root', sourcePaths: [${src}], destVolumeId: 'root', destPath: ${destDir},
-          config: { conflictResolution: 'rename', progressIntervalMs: 100, maxConflictsToShow: 10, previewId: null, preKnownConflicts: [] },
+          config: { conflictResolution: 'rename', progressIntervalMs: 100, previewId: null, preKnownConflicts: [] },
     initiator: 'user'
         })`
       : `window.__TAURI_INTERNALS__.invoke('move_between_volumes', {
           sourceVolumeId: 'root', sourcePaths: [${src}], destVolumeId: 'root', destPath: ${destDir},
-          config: { conflictResolution: 'rename', progressIntervalMs: 100, maxConflictsToShow: 10, previewId: null, preKnownConflicts: [] },
+          config: { conflictResolution: 'rename', progressIntervalMs: 100, previewId: null, preKnownConflicts: [] },
           initiator: 'user'
         })`
   // Which operations existed BEFORE, so the new one can be identified by

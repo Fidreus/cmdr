@@ -259,7 +259,7 @@ impl Fixture {
 #[test]
 fn a_copied_renamed_and_moved_file_views_with_its_content() {
     let f = fixture();
-    let config = json!({ "progressIntervalMs": 50, "conflictResolution": "stop", "maxConflictsToShow": 100 });
+    let config = json!({ "progressIntervalMs": 50, "conflictResolution": "stop" });
     let expected = ["first line", "second line has a needle", "third line"];
 
     let copied = f.write(

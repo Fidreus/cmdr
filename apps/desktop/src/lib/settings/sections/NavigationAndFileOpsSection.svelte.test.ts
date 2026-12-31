@@ -163,10 +163,9 @@ describe('NavigationAndFileOpsSection', () => {
     target.remove()
   })
 
-  it('does not render the former Advanced mirror rows', async () => {
+  it('does not render the former Advanced mirror row', async () => {
     const target = await mountSection()
     const fors = labelFors(target)
-    expect(fors).not.toContain('fileOperations.maxConflictsToShow')
     expect(fors).not.toContain('fileOperations.progressUpdateInterval')
     target.remove()
   })

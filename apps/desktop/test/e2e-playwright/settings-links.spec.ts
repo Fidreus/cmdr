@@ -16,7 +16,7 @@ import type { TauriPage } from '@srsholmes/tauri-playwright'
 /** The last row of the long "Navigation & file ops" page, so landing on it takes a scroll. */
 const FAR_ROW = 'operationLog.maxSize'
 /** A row the Advanced page generates from the registry, far enough down to need a scroll too. */
-const ADVANCED_ROW = 'fileOperations.maxConflictsToShow'
+const ADVANCED_ROW = 'fileOperations.progressUpdateInterval'
 
 const SEARCH_INPUT = '.search-container input.text-field-control'
 

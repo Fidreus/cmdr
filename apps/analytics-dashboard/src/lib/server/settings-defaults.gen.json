@@ -3900,7 +3900,6 @@
     "fileOperations.adbEnabled": true,
     "fileOperations.allowFileExtensionChanges": "ask",
     "fileOperations.keepProgressOpenWhenDone": false,
-    "fileOperations.maxConflictsToShow": 100,
     "fileOperations.mtpConnectionWarning": true,
     "fileOperations.mtpEnabled": true,
     "fileOperations.progressUpdateInterval": 500,

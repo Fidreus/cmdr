@@ -32,7 +32,7 @@ export function writesTree() {
   ]
 }
 
-const config = (conflictResolution) => ({ progressIntervalMs: 50, conflictResolution, maxConflictsToShow: 100 })
+const config = (conflictResolution) => ({ progressIntervalMs: 50, conflictResolution })
 
 /** Drives the writes; `bus` is `{ events, waitFor(name, match, ms) }`. Throws on the first wrong answer. */
 export async function smokeWrites(demo, bus) {

@@ -577,7 +577,6 @@ export async function undo(page: TauriPage): Promise<void> {
       config: {
         conflictResolution: 'rename',
         progressIntervalMs: 100,
-        maxConflictsToShow: 10,
         previewId: null,
         preKnownConflicts: [],
       },

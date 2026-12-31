@@ -35,7 +35,6 @@
     "fileExplorer.typeToJump.resetDelay": "Type-to-jump reset delay",
     "fileExplorer.quickFilter.typingWindow": "Quick filter typing window",
     "fileOperations.trashThroughFinder": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
-    "fileOperations.maxConflictsToShow": "Maximum conflicts to show",
     "fileOperations.progressUpdateInterval": "Progress update interval",
     "sync.noTrashTarget": {
       "label": "When a synced folder has no trash",

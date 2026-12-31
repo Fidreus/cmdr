@@ -473,9 +473,6 @@ pub struct WriteOperationConfig {
     /// Preview scan ID to reuse cached scan results (from start_scan_preview)
     #[serde(default)]
     pub preview_id: Option<String>,
-    /// The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
-    #[serde(default = "default_max_conflicts_to_show")]
-    pub max_conflicts_to_show: usize,
     /// Source filenames already known to conflict at the destination. See
     /// `VolumeCopyConfig::pre_known_conflicts` for the full rationale.
     #[serde(default)]
@@ -537,7 +534,6 @@ impl Default for WriteOperationConfig {
             progress_interval_ms: default_progress_interval(),
             conflict_resolution: ConflictResolution::Stop,
             preview_id: None,
-            max_conflicts_to_show: default_max_conflicts_to_show(),
             pre_known_conflicts: Vec::new(),
             leaves: TransferLeaves::default(),
             space_shortfall: SpaceShortfall::Refuse,
@@ -591,10 +587,6 @@ fn default_progress_interval() -> u64 {
     DEFAULT_PROGRESS_INTERVAL_MS
 }
 
-fn default_max_conflicts_to_show() -> usize {
-    100
-}
-
 // ============================================================================
 // Volume copy types
 // ============================================================================
@@ -610,8 +602,6 @@ pub struct VolumeCopyConfig {
     /// In milliseconds.
     pub progress_interval_ms: u64,
     pub conflict_resolution: ConflictResolution,
-    /// Maximum returned in pre-flight scan.
-    pub max_conflicts_to_show: usize,
     /// Preview scan ID to reuse cached scan results (from start_scan_preview).
     #[serde(default)]
     pub preview_id: Option<String>,

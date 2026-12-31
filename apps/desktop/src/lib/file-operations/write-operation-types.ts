@@ -117,8 +117,6 @@ export interface WriteOperationConfig {
   conflictResolution?: ConflictResolution
   /** Preview scan ID to reuse cached scan results (from start_scan_preview) */
   previewId?: string | null
-  /** The "Maximum conflicts to show" setting (default: 100). Nothing reads it. */
-  maxConflictsToShow?: number
   /** Source filenames already known to conflict at the destination (from the pre-flight
    *  `scanVolumeForConflicts` call). When `conflictResolution` is `'skip'`, the backend
    *  bulk-skips these upfront so the progress bar reflects them immediately. Ignored

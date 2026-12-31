@@ -2415,18 +2415,6 @@
   "@settings.fileExplorer.typeToJump.mode.keywords": {
     "sourceHash": "039893a"
   },
-  "settings.fileOperations.maxConflictsToShow.label": "Maximaal aantal conflicten om te tonen",
-  "@settings.fileOperations.maxConflictsToShow.label": {
-    "sourceHash": "d9cdb0c"
-  },
-  "settings.fileOperations.maxConflictsToShow.description": "Maximaal aantal bestandsconflicten om in de voorvertoning te tonen vóór een bewerking.",
-  "@settings.fileOperations.maxConflictsToShow.description": {
-    "sourceHash": "1f6bcb9"
-  },
-  "settings.fileOperations.maxConflictsToShow.keywords": "conflict, conflicten, maximaal, maximum, limiet, voorvertoning, bewerking",
-  "@settings.fileOperations.maxConflictsToShow.keywords": {
-    "sourceHash": "3b64816"
-  },
   "settings.fileOperations.progressUpdateInterval.label": "Interval voor voortgangsupdates",
   "@settings.fileOperations.progressUpdateInterval.label": {
     "sourceHash": "6bcefed"

@@ -208,29 +208,29 @@ describe('SettingNumberInput a11y', () => {
   beforeEach(() => {
     stubs.getSetting = () => 200
     stubs.settingDefinition = () => ({
-      label: 'Max conflicts to show',
+      label: 'Progress update interval',
       description: '',
-      constraints: { min: 10, max: 1000, step: 10 },
+      constraints: { min: 50, max: 5000, step: 50 },
     })
   })
 
   it('default has no a11y violations', async () => {
     const target = container()
-    mount(SettingNumberInput, { target, props: { id: 'fileOperations.maxConflictsToShow' } })
+    mount(SettingNumberInput, { target, props: { id: 'fileOperations.progressUpdateInterval' } })
     await tick()
     await expectNoA11yViolations(target)
   })
 
   it('with unit label has no a11y violations', async () => {
     const target = container()
-    mount(SettingNumberInput, { target, props: { id: 'fileOperations.maxConflictsToShow', unit: 'files' } })
+    mount(SettingNumberInput, { target, props: { id: 'fileOperations.progressUpdateInterval', unit: 'ms' } })
     await tick()
     await expectNoA11yViolations(target)
   })
 
   it('disabled has no a11y violations', async () => {
     const target = container()
-    mount(SettingNumberInput, { target, props: { id: 'fileOperations.maxConflictsToShow', disabled: true } })
+    mount(SettingNumberInput, { target, props: { id: 'fileOperations.progressUpdateInterval', disabled: true } })
     await tick()
     await expectNoA11yViolations(target)
   })

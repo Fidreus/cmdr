@@ -217,9 +217,8 @@ test.describe('Settings page', () => {
     )
     // 16 entries today; assert >= 10 so adding/removing a handful doesn't churn the test.
     expect(probe.rowCount).toBeGreaterThanOrEqual(10)
-    // Sample entries, including the three former mirrors now re-homed to Advanced-only.
+    // Sample entries, including the former mirrors now re-homed to Advanced-only.
     expect(probe.names).toContain('Prefetch buffer size')
-    expect(probe.names).toContain('Maximum conflicts to show')
     expect(probe.names).toContain('Progress update interval')
   })
 
