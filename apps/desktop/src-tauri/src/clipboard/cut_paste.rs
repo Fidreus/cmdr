@@ -55,6 +55,9 @@ pub(crate) enum MoveEnding {
     TookEverything,
     /// It was canceled, it failed, or it left something out.
     LeftSome,
+    /// [`Self::LeftSome`], canceled or failed with some of it at the destination: ❗ a cut folder that arrived in
+    /// part is still in its place whole, so what left it doesn't say so.
+    SomeArrived,
     /// It was canceled, and everything it had moved is back in its old place.
     PutBack,
     /// It was canceled while it waited for its turn.
@@ -72,17 +75,24 @@ pub(crate) enum CutEnd {
         /// ask through [`CutEnd::took`]. ❗ What has such a name now is somebody else's file, ❌ never
         /// part of the cut.
         gone: HashSet<String>,
+        /// Some of it is at the destination ([`MoveEnding::SomeArrived`]), so what stays cut is a rest, even where
+        /// that's every item.
+        arrived: bool,
     },
     /// All of it: the move never began, so nobody has to be asked what stayed.
     Untouched,
 }
 
 impl CutEnd {
+    pub(crate) fn some_arrived(&self) -> bool {
+        matches!(self, Self::Stopped { arrived: true, .. })
+    }
+
     /// Whether the move reported `path` gone, in either Unicode form.
     pub(crate) fn took(&self, path: &str) -> bool {
         match self {
             Self::UsedUp => true,
-            Self::Stopped { gone } => gone.contains(&*composed(path)),
+            Self::Stopped { gone, .. } => gone.contains(&*composed(path)),
             Self::Untouched => false,
         }
     }
@@ -218,8 +228,12 @@ impl<T> CutPastes<T> {
         let gone = self.gone.remove(operation_id).unwrap_or_default();
         let end = match ending {
             MoveEnding::TookEverything => CutEnd::UsedUp,
-            MoveEnding::LeftSome => CutEnd::Stopped { gone },
-            MoveEnding::PutBack => CutEnd::Stopped { gone: HashSet::new() },
+            MoveEnding::LeftSome => CutEnd::Stopped { gone, arrived: false },
+            MoveEnding::SomeArrived => CutEnd::Stopped { gone, arrived: true },
+            MoveEnding::PutBack => CutEnd::Stopped {
+                gone: HashSet::new(),
+                arrived: false,
+            },
             MoveEnding::NeverBegan => CutEnd::Untouched,
         };
         let Some(owed) = self.claimed.remove(operation_id) else {
@@ -442,6 +456,7 @@ mod tests {
     fn stopped(gone: &[&str]) -> CutEnd {
         CutEnd::Stopped {
             gone: texts(gone).into_iter().collect(),
+            arrived: false,
         }
     }
 

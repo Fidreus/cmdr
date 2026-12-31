@@ -20,8 +20,8 @@ use crate::clipboard::CutLeft;
 use crate::clipboard::cut_paste::CutEnd;
 use crate::clipboard::remote::EntryMark;
 
-/// `cut-rest-left`: a paste of cut files moved some of them and stopped, and the clipboard holds the others
-/// now, still cut. Sent once they're there, so after the move's own ending, and never when the clipboard
+/// `cut-rest-left`: a paste of cut files brought some of them and stopped, and the clipboard holds the others
+/// now, still cut, a folder that arrived in part among them. Sent once they're there, so after the move's own ending, and never when the clipboard
 /// had moved on.
 #[derive(Debug, Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "cut-rest-left")]
@@ -281,7 +281,7 @@ pub(super) fn of_local(natives: Vec<PathBuf>, paths: &[String], end: CutEnd) -> 
     let gone = match &end {
         CutEnd::UsedUp => return CutLeft::UsedUp,
         CutEnd::Untouched => return CutLeft::Files(natives),
-        CutEnd::Stopped { gone } => gone,
+        CutEnd::Stopped { gone, .. } => gone,
     };
     let found: Vec<Option<Found>> = natives
         .iter()
