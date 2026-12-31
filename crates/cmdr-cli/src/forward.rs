@@ -68,6 +68,8 @@ pub(crate) enum NotAsked {
 pub(crate) enum Next {
     /// The answer to the call with this number.
     Reply(u64, Reply),
+    /// Cmdr read what [`Talk::take_back`] told it.
+    TakenBack,
     /// The connection ended, so nobody knows what became of the calls still out.
     Gone,
     CtrlC,
@@ -102,6 +104,8 @@ pub(crate) struct Talk<W> {
     to_cmdr: W,
     heard: Receiver<Heard>,
     last_id: u64,
+    /// The `ping` of a [`Self::take_back`].
+    ping: Option<u64>,
 }
 
 impl<W: Write> Talk<W> {
@@ -120,6 +124,7 @@ impl<W: Write> Talk<W> {
             to_cmdr,
             heard,
             last_id: HELLO_ID,
+            ping: None,
         };
         // The limit is for all of it, so a Cmdr that keeps saying other things doesn't stretch it.
         let until = Instant::now() + limit;
@@ -153,6 +158,25 @@ impl<W: Write> Talk<W> {
         Ok(self.last_id)
     }
 
+    /// Tells Cmdr that nobody waits for call `asked` any more, which takes its question down. The end of the
+    /// connection alone does that seconds later, and a yes in between would run what was stopped.
+    ///
+    /// ❗ Stay until [`Next::TakenBack`]: Cmdr looks at who sent a message as it reads it, and drops the
+    /// message of a process that has ended by then. Cmdr reads in order, so its answer to a `ping` sent after
+    /// the news says that the news was read.
+    pub(crate) fn take_back(&mut self, asked: u64) -> std::io::Result<()> {
+        let cancelled = json!({
+            "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": asked },
+        });
+        send(&mut self.to_cmdr, &cancelled)?;
+        self.last_id += 1;
+        self.ping = Some(self.last_id);
+        send(
+            &mut self.to_cmdr,
+            &json!({ "jsonrpc": "2.0", "id": self.last_id, "method": "ping" }),
+        )
+    }
+
     /// The next answer to any call, past Cmdr's own notifications and requests. ❗ With no `until` it waits as
     /// long as it takes, as it has to while a person may be deciding.
     pub(crate) fn next(&mut self, until: Option<Instant>) -> Next {
@@ -160,6 +184,9 @@ impl<W: Write> Talk<W> {
             match self.hear(until) {
                 Ok(Heard::Said(mut message)) => {
                     if let Some(id) = answers(&message) {
+                        if self.ping == Some(id) {
+                            return Next::TakenBack;
+                        }
                         // An answer that isn't one is as good as none.
                         return reply_in(&mut message).map_or(Next::Gone, |reply| Next::Reply(id, reply));
                     }

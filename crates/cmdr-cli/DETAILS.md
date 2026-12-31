@@ -127,7 +127,7 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
   wait can end on time, so there's no limit to set per system. On Windows the two threads share one overlapped pipe (§
   The byte pump).
 - **No limit on the call itself**: a person may take the app's five minutes. A change with no answer after two seconds
-  says on stderr that Cmdr may be asking. Ctrl-C takes the question down with the connection.
+  says on stderr that Cmdr may be asking. Ctrl-C takes the question down.
 - **The wait** (`wait.rs`, `run.rs`): an answer that leaves jobs going names them in its `_meta`
   (`answer_code::WAIT_KEY`, from `exit_code.rs`), with the code for when they're all over (`cancel`) or none for the
   job's own. For each, `cmdr` asks `operation_status` with `untilProgress`, again after every answer, until Cmdr's code
@@ -143,7 +143,12 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
 - **Ctrl-C** (`ctrl_c.rs`, `platform::on_ctrl_c`): it ends the process until Cmdr was asked for something. Then the
   first one cancels the job (`queue cancel`, which keeps what arrived) and the command stays until it has stopped; the
   second ends the process. With the call still out, it gets a second to answer, so a job that just began is cancelled
-  too; a question doesn't answer by then, and goes with the connection.
+  too; a question doesn't answer by then, and is taken back.
+  - ❗ **`Talk::take_back` stays until Cmdr has read it** (`notifications/cancelled`, then a `ping`, whose answer says
+    that what came before it was read). Cmdr checks who sent a message as it reads it, so one from a process that has
+    ended is dropped, and `rmcp` keeps a call going for five seconds after its connection ends. A yes in those seconds
+    would still copy the file. After a `kill` or a second Ctrl-C the question does stand that long.
+  - **One that comes with the last answer** still ends with 130 (`CtrlC::is_over`): a 0 would let `&& rm a` run.
   - ❗ **The command ends by the signal itself** on Unix, not with a 130 of its own: a shell stops the script around a
     command only if the signal is what ended it, so `cmdr move a b; rm -r c` stops there as it does with `mv`. Windows
     has no such thing, so there it's the code.

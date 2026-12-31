@@ -50,7 +50,8 @@ const INVALID_PARAMS: i64 = -32602;
 const QUIET_FOR: Duration = Duration::from_millis(if cfg!(test) { 1 } else { 2_000 });
 
 /// How long a call that's still out gets to answer after Ctrl-C. One that just started a job answers by then,
-/// so there's an id to cancel. One that waits for a person doesn't, and the question goes with the connection.
+/// so there's an id to cancel. One that waits for a person doesn't, and is taken back, which Cmdr gets as long
+/// again to say it read.
 const LAST_CALL: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 1_000 });
 
 /// What a command ends with.
@@ -169,8 +170,19 @@ struct Command<'c, 'o, W> {
 }
 
 impl<W: Write> Command<'_, '_, W> {
+    /// The whole command, up to its end.
+    fn run(self) -> End {
+        let ctrl_c = self.ctrl_c;
+        let end = self.ask_and_stay();
+        // One that came with the last answer, which nobody waited for: ❗ a 0 would let a script go on.
+        match ctrl_c.is_over() {
+            true => End { code: CTRL_C, ..end },
+            false => end,
+        }
+    }
+
     /// Asks Cmdr, and stays with the job the answer names for as long as `line` says.
-    fn run(mut self) -> End {
+    fn ask_and_stay(mut self) -> End {
         let (verbs, verb, line) = (self.verbs, self.verb, self.line);
         // `cmdr job <id> --wait` asks for nothing but the wait.
         if let (Some(Waits::IfAsked), Wait::UntilOver(limit)) = (verb.waits, line.wait) {
@@ -187,12 +199,18 @@ impl<W: Write> Command<'_, '_, W> {
             return broke_off(None);
         };
         let mut interrupted = false;
+        let mut taking_back = false;
         let mut until = (verb.does == Does::Changes).then(|| Instant::now() + QUIET_FOR);
         let reply = loop {
             match self.talk.next(until) {
                 Next::Reply(replied, reply) if replied == asked => break reply,
                 Next::Reply(..) => {}
-                Next::Late | Next::Gone if interrupted => {
+                // An answer that crossed it still names the job to cancel.
+                Next::Late if interrupted && !taking_back && self.talk.take_back(asked).is_ok() => {
+                    taking_back = true;
+                    until = Some(Instant::now() + LAST_CALL);
+                }
+                Next::TakenBack | Next::Late | Next::Gone if interrupted => {
                     return End {
                         answer: None,
                         plain: None,
@@ -213,7 +231,7 @@ impl<W: Write> Command<'_, '_, W> {
                     interrupted = true;
                     until = Some(Instant::now() + LAST_CALL);
                 }
-                Next::Gone => return broke_off(None),
+                Next::Gone | Next::TakenBack => return broke_off(None),
             }
         };
         let jobs = match &reply {
@@ -308,6 +326,17 @@ impl<W: Write> Command<'_, '_, W> {
                     _ => Vec::new(),
                 };
                 of_status(&status, code, err)
+            }
+            // Cmdr keeps how a job ended that had begun, and forgets one that's taken out of the queue.
+            Ended::Unknown { status } if interrupted => {
+                return End {
+                    code: CTRL_C,
+                    ..of_status(
+                        &status,
+                        NOBODY_KNOWS,
+                        vec!["Cancelled before its turn came, so nothing happened.".to_string()],
+                    )
+                };
             }
             // The job this command started is gone from Cmdr's memory, so what became of it is too.
             Ended::Unknown { status } if waits == Waits::ForItsOwn => of_status(

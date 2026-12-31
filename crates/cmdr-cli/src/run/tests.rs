@@ -224,6 +224,10 @@ struct Fake {
     say: mpsc::Sender<Heard>,
     script: Script,
     calls: Vec<(String, Value)>,
+    /// The calls it was told nobody waits for any more.
+    taken_back: Vec<Value>,
+    /// Whether it was asked if it had read that.
+    pinged: bool,
 }
 
 impl Write for &mut Fake {
@@ -242,6 +246,17 @@ impl Write for &mut Fake {
                 let tool = tool.as_str().expect("a tool");
                 self.calls.push((tool.to_string(), arguments.clone()));
                 (self.script)(tool, arguments)
+            }
+            Some("notifications/cancelled") => {
+                self.taken_back.push(message["params"]["requestId"].clone());
+                vec![]
+            }
+            // What came in the meantime goes out ahead of the answer.
+            Some("ping") => {
+                self.pinged = true;
+                let mut answers = (self.script)("ping", &Value::Null);
+                answers.push(Heard::Said(json!({ "id": id, "result": {} })));
+                answers
             }
             _ => vec![],
         };
@@ -290,12 +305,25 @@ fn settled(ending: &str, exit: u8) -> Heard {
     answered(&status, exit, None)
 }
 
+/// `answer` as the one to call `id`, where another message is being answered.
+fn with_id(answer: Heard, id: u64) -> Heard {
+    match answer {
+        Heard::Said(mut answer) => {
+            answer["id"] = id.into();
+            Heard::Said(answer)
+        }
+        other => other,
+    }
+}
+
 /// What a whole command did.
 struct Ran {
     end: End,
     out: String,
     err: String,
     calls: Vec<(String, Value)>,
+    taken_back: Vec<Value>,
+    pinged: bool,
 }
 
 impl Ran {
@@ -317,6 +345,10 @@ fn ran(words: &[&str], live: bool, script: impl FnMut(&str, &Value) -> Vec<Heard
 
 /// [`ran`], for a script that also says things later.
 fn ran_with(words: &[&str], live: bool, script: impl FnOnce(mpsc::Sender<Heard>) -> Script) -> Ran {
+    ran_under(&CtrlC::unheard(), words, live, script)
+}
+
+fn ran_under(ctrl_c: &CtrlC, words: &[&str], live: bool, script: impl FnOnce(mpsc::Sender<Heard>) -> Script) -> Ran {
     let verbs = Verbs::read().expect("the embedded file reads");
     let (name, words) = words.split_first().expect("a verb");
     let verb = verbs.find(name).expect("a verb");
@@ -327,6 +359,8 @@ fn ran_with(words: &[&str], live: bool, script: impl FnOnce(mpsc::Sender<Heard>)
         script: script(say.clone()),
         say,
         calls: Vec::new(),
+        taken_back: Vec::new(),
+        pinged: false,
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let mut voice = Voice {
@@ -343,7 +377,7 @@ fn ran_with(words: &[&str], live: bool, script: impl FnOnce(mpsc::Sender<Heard>)
         line: &line,
         talk,
         voice: &mut voice,
-        ctrl_c: &CtrlC::unheard(),
+        ctrl_c,
     }
     .run();
     // The process ends by the signal there, and this one runs the tests.
@@ -355,6 +389,8 @@ fn ran_with(words: &[&str], live: bool, script: impl FnOnce(mpsc::Sender<Heard>)
         out: String::from_utf8(out).expect("UTF-8"),
         err: String::from_utf8(err).expect("UTF-8"),
         calls: fake.calls,
+        taken_back: fake.taken_back,
+        pinged: fake.pinged,
     }
 }
 
@@ -526,11 +562,99 @@ fn ctrl_c_before_the_answer_still_cancels_what_it_started() {
 
 #[test]
 fn ctrl_c_with_a_question_up_ends_at_once_with_nothing_started() {
-    let ran = ran(&COPY, false, |_, _| vec![Heard::CtrlC]);
+    let ran = ran(&COPY, false, |tool, _| match tool {
+        "ping" => vec![],
+        _ => vec![Heard::CtrlC],
+    });
     assert_eq!(ran.end.code, 130);
     assert_eq!(ran.end.answer, None);
     assert_eq!(ran.calls.len(), 1, "nothing to cancel");
+    // ❗ Cmdr keeps a call going for seconds after its connection ended, so a yes to the question then would
+    // still run what was stopped.
+    assert_eq!(ran.taken_back, [json!(2)]);
+    // ❗ Cmdr reads nothing more from a process that has ended, so this one stays until Cmdr read that.
+    assert!(ran.pinged);
     assert!(ran.end.err[0].contains("cmdr jobs"), "{:?}", ran.end.err);
+}
+
+/// A yes that came as the call was taken back.
+#[test]
+fn ctrl_c_cancels_a_job_that_began_as_its_question_was_taken_down() {
+    let ran = ran(&COPY, false, |tool, _| match tool {
+        "copy_items" => vec![Heard::CtrlC],
+        "ping" => vec![with_id(started(), 2)],
+        "queue" => vec![answered(&json!({ "action": "cancel" }), 0, None)],
+        "operation_status" => vec![settled("cancelled", 9)],
+        other => panic!("nobody asked for {other}"),
+    });
+    assert_eq!(ran.end.code, 130);
+    assert_eq!(ran.asked_for("queue"), 1);
+}
+
+/// ❗ `cmdr mkdir a && rm -r b`, with Ctrl-C as the answer comes in: nobody waits for a Ctrl-C any more, and
+/// a 0 would go on to the `rm`.
+#[test]
+fn a_ctrl_c_that_came_with_the_answer_is_no_zero() {
+    let made = || answered(&json!({ "created": "folder" }), 0, None);
+    for (words, last) in [(&["mkdir", "/a"][..], made()), (&COPY[..], settled("completed", 0))] {
+        let ctrl_c = CtrlC::unheard();
+        let pressed = ctrl_c.clone();
+        let mut last = Some(last);
+        let ran = ran_under(&ctrl_c, words, false, |_| {
+            Box::new(move |tool, _| match tool {
+                "copy_items" => vec![started()],
+                _ => {
+                    pressed.press();
+                    vec![last.take().expect("asked once"), Heard::CtrlC]
+                }
+            })
+        });
+        assert_eq!(ran.end.code, 130, "{words:?}");
+        assert!(ran.end.answer.is_some(), "what came in is still printed");
+    }
+}
+
+/// Cmdr forgets a job that's taken out of the queue, so this is what Ctrl-C on a waiting one comes to.
+#[test]
+fn ctrl_c_on_a_job_still_in_the_queue_says_that_it_never_began() {
+    let ran = ran(&COPY, false, |tool, _| match tool {
+        "copy_items" => vec![started()],
+        "operation_status" => vec![Heard::CtrlC, answered(&json!({ "state": "unknown" }), 6, None)],
+        _ => vec![],
+    });
+    assert_eq!(ran.end.code, 130);
+    assert_eq!(ran.end.err, ["Cancelled before its turn came, so nothing happened."]);
+}
+
+/// `--timeout` ends a wait for the job's end. After Ctrl-C the command stays until the job has stopped.
+#[test]
+fn a_timeout_doesnt_cut_the_cancel_short() {
+    let mut waits = 0;
+    let ran = ran(
+        &["copy", "/a", "/b", "--timeout", "0"],
+        false,
+        move |tool, _| match tool {
+            "copy_items" => vec![started()],
+            "operation_status" => {
+                waits += 1;
+                match waits {
+                    1 => vec![
+                        Heard::CtrlC,
+                        answered(&json!({ "operationId": "op-1", "state": "running" }), 10, None),
+                    ],
+                    _ => vec![settled("cancelled", 9)],
+                }
+            }
+            _ => vec![],
+        },
+    );
+    assert_eq!(ran.asked_for("operation_status"), 2);
+    assert_eq!(ran.end.answer.expect("the job's end")["state"], "settled");
+    assert!(
+        !ran.end.err.iter().any(|line| line.contains("goes on")),
+        "{:?}",
+        ran.end.err
+    );
 }
 
 /// Nothing is left to wait for: it stands still, and this command may not stop it.

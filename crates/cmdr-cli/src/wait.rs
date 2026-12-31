@@ -70,6 +70,8 @@ impl<W: Write> Waiting<'_, '_, W> {
     /// Cancels job `id`, for a Ctrl-C.
     pub(crate) fn cancel(&mut self, id: &str) {
         self.interrupted = true;
+        // From here on it's the job's stop that ends the wait.
+        self.until = None;
         self.voice
             .say("Cancelling. What has arrived stays. Ctrl-C again ends this command right away.");
         let cancel = json!({ "action": "cancel", "operationIds": [id] });
@@ -105,7 +107,7 @@ impl<W: Write> Waiting<'_, '_, W> {
                 Some("progress") => self.voice.progress(id, &status),
                 Some(_) if self.until.is_none_or(|until| Instant::now() < until) => {}
                 Some(_) => return Ended::TimeIsUp { status },
-                None if wait == 0 => return Ended::TimeIsUp { status },
+                None if wait == 0 && !self.interrupted => return Ended::TimeIsUp { status },
                 None if self.goes_on => return Ended::LeftAlone,
                 // Paused until it has stopped.
                 None if self.interrupted || self.waits == Waits::ForWhatItStops => std::thread::sleep(STOPPING),
@@ -125,7 +127,7 @@ impl<W: Write> Waiting<'_, '_, W> {
                     self.voice.say(&said(self.verbs, self.verb, &message, &[id]));
                     self.goes_on = true;
                 }
-                Next::Reply(..) => {}
+                Next::Reply(..) | Next::TakenBack => {}
                 Next::CtrlC if self.waits == Waits::ForItsOwn => self.cancel(id),
                 Next::CtrlC => return Err(Ended::LeftAlone),
                 Next::Late if !was_late => {

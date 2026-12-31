@@ -13,6 +13,7 @@ use crate::forward::Heard;
 use crate::platform;
 
 /// Whether the next Ctrl-C is somebody's to hear.
+#[derive(Clone)]
 pub(crate) struct CtrlC(Arc<AtomicBool>);
 
 impl CtrlC {
@@ -39,5 +40,17 @@ impl CtrlC {
     /// The next one goes to who waits, and the one after that ends the process.
     pub(crate) fn is_heard(&self) {
         self.0.store(true, Ordering::SeqCst);
+    }
+
+    /// Nobody waits for one any more, so the next one ends the process. Answers whether one came that nobody
+    /// acted on, after a [`Self::is_heard`].
+    pub(crate) fn is_over(&self) -> bool {
+        !self.0.swap(false, Ordering::SeqCst)
+    }
+
+    /// A Ctrl-C as the process gets it.
+    #[cfg(test)]
+    pub(crate) fn press(&self) {
+        self.0.store(false, Ordering::SeqCst);
     }
 }
