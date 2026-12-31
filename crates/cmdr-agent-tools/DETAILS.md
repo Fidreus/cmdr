@@ -189,10 +189,12 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
   `operationId` puts `devSummary` first in a row; the app's goldens pin that byte order
   (`apps/desktop/src-tauri/src/tool_cells/tests/operation_log_golden_tests.rs`).
 - **An `operations_list` row says what it worked on**: `from`, `to`, and up to three `names` (`newNames` when they
-  changed) from its first items by `seq`, one paged `get_operation` per row. They're examples: `itemCount` says how many
-  it did (`itemsSkipped` how many it left out, `null` where the journal doesn't know), and `operations_get` lists them
-  all. An operation that journaled no items has none of the four. Its times and bytes are spoken beside the raw ones, on
-  the host's calendar.
+  changed) from its first items by `seq`, one paged `get_operation` per row. A copied folder's rows are the files in it,
+  so the engine's note of what was picked (`query::picked_items`) says how deep a row lies: `from` is the folder that
+  holds the picked one, and `names` has the picked one. Without a note the first item speaks for itself. They're
+  examples: `itemCount` says how many it did (`itemsSkipped` how many it left out, `null` where the journal doesn't
+  know), and `operations_get` lists them all. An operation that journaled no items has none of the four. Its times and
+  bytes are spoken beside the raw ones, on the host's calendar.
 - **The journal's times are Unix SECONDS**: `startedAt` / `endedAt` in every job answer, and `since` / `until`, so a
   row's `startedAt` goes straight back in as a filter. The engine's live rows (`OperationRow.startedAt` over IPC) are
   milliseconds. ❌ Test these with a real date: `1_000` reads as 1970 either way.

@@ -302,9 +302,14 @@ fn item(source: &str, dest: Option<&str>) -> OperationItemView {
 }
 
 fn listed(first_items: Vec<OperationItemView>) -> Value {
+    listed_as_picked(first_items, None)
+}
+
+fn listed_as_picked(first_items: Vec<OperationItemView>, picked: Option<PickedItems>) -> Value {
     ListedOperation {
         row: logged_row(),
         first_items,
+        picked,
         days: host_without_engine().days_arc(),
     }
     .as_the_tool_says_it()
@@ -321,6 +326,7 @@ async fn a_listed_operations_times_are_spoken_from_unix_seconds() {
     let spoken = ListedOperation {
         row,
         first_items: Vec::new(),
+        picked: None,
         days: host_without_engine().days_arc(),
     }
     .as_the_tool_says_it();
@@ -369,6 +375,7 @@ async fn a_listed_operation_a_crash_cut_off_names_what_it_was_on() {
     let spoken = ListedOperation {
         row,
         first_items: Vec::new(),
+        picked: None,
         days: host_without_engine().days_arc(),
     }
     .as_the_tool_says_it();
@@ -400,6 +407,47 @@ async fn a_listed_operation_names_its_first_items_and_their_folders() {
     // A delete has no destination, and an operation with no items journaled names none.
     assert!(listed(vec![item("/test_user_1/a", None)]).get("to").is_none());
     assert!(listed(Vec::new()).get("from").is_none());
+}
+
+/// A copied folder's rows are the files in it, and the first one can lie in a folder of its own. What the
+/// person picked is still the folder.
+#[tokio::test]
+async fn a_picked_folder_is_named_by_the_folder_that_holds_it() {
+    let picked = |names: &[&str], folder: &str| {
+        Some(PickedItems {
+            names: names.iter().map(ToString::to_string).collect(),
+            folder: Some(folder.to_string()),
+        })
+    };
+    let copied = listed_as_picked(
+        vec![
+            item("/test_user_1/in/a/sub/x.txt", Some("/test_user_1/out/a (1)/sub/x.txt")),
+            item("/test_user_1/in/a/y.txt", Some("/test_user_1/out/a (1)/y.txt")),
+            item("/test_user_1/in/b.txt", Some("/test_user_1/out/b.txt")),
+        ],
+        picked(&["a", "b.txt"], "~/in"),
+    );
+    assert_eq!(copied["from"], "/test_user_1/in");
+    assert_eq!(copied["to"], "/test_user_1/out");
+    assert_eq!(copied["names"], json!(["a", "b.txt"]));
+    assert_eq!(copied["newNames"], json!(["a (1)", "b.txt"]));
+
+    // A folder on the way, and one inside, share its name.
+    let nested = listed_as_picked(
+        vec![item("/a/in/a/a/x.txt", Some("/a/out/a/a/x.txt"))],
+        picked(&["a"], "/a/in"),
+    );
+    assert_eq!((&nested["from"], &nested["to"]), (&json!("/a/in"), &json!("/a/out")));
+
+    // Picked in two folders: the note's folder is above both.
+    let apart = listed_as_picked(
+        vec![item("/test_user_1/one/a/x.txt", None)],
+        picked(&["a", "b"], "/test_user_1"),
+    );
+    assert_eq!(apart["from"], "/test_user_1/one");
+    // Nothing in the path is what was picked, so the item speaks for itself.
+    let unknown = listed_as_picked(vec![item("/test_user_1/in/a/x.txt", None)], picked(&["c"], "~/in"));
+    assert_eq!(unknown["from"], "/test_user_1/in/a");
 }
 
 /// Which agent did it is said with the name the OS gives it, how far to trust that, and the agent's

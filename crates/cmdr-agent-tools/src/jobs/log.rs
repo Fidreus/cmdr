@@ -17,6 +17,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::byte_size::format_size;
+use cmdr_operation_log::PickedItems;
 use cmdr_operation_log::query::{self, NameFilter, NameMatch, OperationItemView, OperationSearchFilters};
 use cmdr_operation_log::store::OperationRow;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
@@ -230,12 +231,14 @@ const NAMED_ITEMS: u32 = 3;
 pub(crate) struct ListedOperation {
     row: OperationRow,
     first_items: Vec<OperationItemView>,
+    /// What the person picked, which the items may lie deep inside. `None`: nobody knows.
+    picked: Option<PickedItems>,
     days: Arc<dyn LocalDays + Send + Sync>,
 }
 
 impl ListedOperation {
-    /// The row, its numbers spoken, and what it worked on: `from` and `to` are the first item's
-    /// folders, `names` the first items in that folder, and `newNames` what they became when that
+    /// The row, its numbers spoken, and what it worked on: `from` and `to` are the folders the first
+    /// item was picked in and went to, `names` the first items picked in that folder, and `newNames` what they became when that
     /// isn't the same. An operation that journaled no items has none of the four, but for one a crash cut off,
     /// whose lone item is in `names`.
     fn as_the_tool_says_it(&self) -> Value {
@@ -249,7 +252,16 @@ impl ListedOperation {
             say("endedAtHuman", minute(self.days.as_ref(), ended).into());
         }
         say("bytesTotalHuman", format_size(self.row.bytes_total).into());
-        let Some((from, _)) = self.first_items.first().and_then(|item| split(&item.source_path)) else {
+        // Each picked item once, however many of the files in it are among the first.
+        let mut worked_on: Vec<PickedPath<'_>> = Vec::new();
+        for item in &self.first_items {
+            if let Some(at) = PickedPath::of(item, self.picked.as_ref())
+                && !worked_on.contains(&at)
+            {
+                worked_on.push(at);
+            }
+        }
+        let Some(first) = worked_on.first() else {
             // One a crash cut off in its first item recorded none, but the journal knows what it was on.
             let cut_off = self.row.cut_off.as_ref().filter(|job| !job.in_sync);
             if let Some(name) = cut_off.and_then(|job| job.name.as_deref()) {
@@ -257,19 +269,13 @@ impl ListedOperation {
             }
             return value;
         };
-        say("from", shown_text(from).into());
-        let to = self.first_items[0].dest_path.as_deref().and_then(split);
-        if let Some((to, _)) = to {
+        say("from", shown_text(first.from.0).into());
+        if let Some((to, _)) = first.to {
             say("to", shown_text(to).into());
         }
-        let items: Vec<(&str, Option<&str>)> = self
-            .first_items
-            .iter()
-            .filter_map(|item| {
-                let (folder, name) = split(&item.source_path)?;
-                let new_name = item.dest_path.as_deref().and_then(split).map(|(_, name)| name);
-                (folder == from).then_some((name, new_name))
-            })
+        let items: Vec<(&str, Option<&str>)> = (worked_on.iter())
+            .filter(|at| at.from.0 == first.from.0)
+            .map(|at| (at.from.1, at.to.map(|(_, name)| name)))
             .collect();
         say("names", items.iter().map(|(name, _)| shown_text(name)).collect());
         if items.iter().any(|(name, new)| new.is_some_and(|new| new != *name)) {
@@ -283,6 +289,51 @@ impl ListedOperation {
         }
         value
     }
+}
+
+/// A picked item's folder and name, at its source and where it went.
+#[derive(Debug, PartialEq, Eq)]
+struct PickedPath<'a> {
+    from: (&'a str, &'a str),
+    to: Option<(&'a str, &'a str)>,
+}
+
+impl<'a> PickedPath<'a> {
+    /// The item somebody picked that `item` is, or lies in: the row of a file in a copied folder is about the folder.
+    fn of(item: &'a OperationItemView, picked: Option<&PickedItems>) -> Option<Self> {
+        let below = picked.map_or(0, |picked| levels_below_the_picked(&item.source_path, picked));
+        let source = without_last(&item.source_path, below)?;
+        let inside = &item.source_path[source.len()..];
+        // The copy has the same path inside its picked folder, else nobody knows where that one went.
+        let dest = (item.dest_path.as_deref()).map(|dest| dest.strip_suffix(inside).unwrap_or(dest));
+        Some(Self {
+            from: split(source)?,
+            to: dest.and_then(split),
+        })
+    }
+}
+
+/// How many levels below the picked item `path` lies. 0 where it's the item itself, or where nobody can tell.
+fn levels_below_the_picked(path: &str, picked: &PickedItems) -> usize {
+    let mut candidates = (path.match_indices('/'))
+        .map(|(at, _)| (&path[..at], &path[at + 1..]))
+        .filter(|(_, rest)| {
+            let name = rest.split('/').next().unwrap_or(rest);
+            picked.names.iter().any(|picked| picked == name)
+        });
+    // The note says the folder as a person reads it, so only what follows the home folder or the volume's name
+    // can be found in a path. A folder on the way can have the picked item's name.
+    let folder = picked.folder.as_deref().unwrap_or_default();
+    let tail = folder.find('/').map_or("", |at| folder[at..].trim_end_matches('/'));
+    let in_that_folder = candidates.clone().find(|(parent, _)| parent.ends_with(tail));
+    in_that_folder
+        .or_else(|| candidates.next())
+        .map_or(0, |(_, rest)| rest.matches('/').count())
+}
+
+/// `path` without its last `levels` names.
+fn without_last(path: &str, levels: usize) -> Option<&str> {
+    (0..levels).try_fold(path, |path, _| path.rsplit_once('/').map(|(above, _)| above))
 }
 
 /// A path's folder and last name; the root's own items keep `/` as their folder.
@@ -337,15 +388,12 @@ impl Tool for OperationsListTool {
             }?;
             rows.into_iter()
                 .map(|row| {
+                    let id = OperationId::from_wire(row.op_id.as_str());
                     Ok(ListedOperation {
-                        first_items: query::get_operation(
-                            conn,
-                            &OperationId::from_wire(row.op_id.as_str()),
-                            NAMED_ITEMS,
-                            0,
-                        )?
-                        .map(|detail| detail.items)
-                        .unwrap_or_default(),
+                        picked: query::picked_items(conn, &id)?,
+                        first_items: query::get_operation(conn, &id, NAMED_ITEMS, 0)?
+                            .map(|detail| detail.items)
+                            .unwrap_or_default(),
                         row,
                         days: Arc::clone(&days),
                     })

@@ -51,7 +51,35 @@ struct SaidSummary {
 struct SaidItems {
     count: u32,
     names: Vec<String>,
+    from: Option<String>,
     to: Option<String>,
+    #[serde(default)]
+    extracts: bool,
+}
+
+/// What a person picked for a copy, move, delete, or trash, as the engine's note says it. The operation's rows are
+/// the files inside, so they alone can't tell the picked folder from one below it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PickedItems {
+    /// The first of them, by name.
+    pub names: Vec<String>,
+    /// The deepest folder that holds them all, as a person reads it (`~/Dropbox`, `Backup/photos`).
+    pub folder: Option<String>,
+}
+
+/// What was picked for `op_id`. `None` where no note says it, and for an extract, whose files lie in the archive.
+pub(crate) fn picked(conn: &Connection, op_id: &OperationId) -> Result<Option<PickedItems>, OperationLogStoreError> {
+    let said = read(conn, op_id)?
+        .job
+        .and_then(|job| serde_json::from_str::<Said>(&job.text).ok())
+        .filter(|said| matches!(said.operation_type.as_str(), "copy" | "move" | "delete" | "trash"));
+    Ok(said
+        .and_then(|said| said.summary.items)
+        .filter(|items| !items.extracts)
+        .map(|items| PickedItems {
+            names: items.names,
+            folder: items.from,
+        }))
 }
 
 /// What `op_id` was doing when a crash cut it off. `None` where no note says it, or none that reads.

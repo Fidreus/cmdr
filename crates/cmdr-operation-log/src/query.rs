@@ -203,6 +203,14 @@ fn view_from_row(conn: &Connection, item: &OperationItemRow) -> Result<Operation
     })
 }
 
+/// What a person picked for `op_id`, where the log knows it.
+pub fn picked_items(
+    conn: &Connection,
+    op_id: &OperationId,
+) -> Result<Option<crate::PickedItems>, OperationLogStoreError> {
+    crate::store::job_notes::picked(conn, op_id)
+}
+
 /// The most recent operations by the time the list shows for each (newest first), paged: when it ended, or
 /// started while it still runs. So a long copy, and an edit's entry with each save, comes where its time says. This is the
 /// alpha UI's feed ("last 50 + load 50 more" = `limit = 50` with a growing
