@@ -186,7 +186,7 @@ impl Place {
 }
 
 fn app(path: &str) -> AppPathBuf {
-    AppPathBuf::from_wire(path).expect("an app path")
+    cmdr_fs::testing::app_path_of_wire(path)
 }
 
 /// A transfer that ended.
