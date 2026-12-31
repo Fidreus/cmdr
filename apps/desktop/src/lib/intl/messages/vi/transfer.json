@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, other {Đã bỏ qua {countText} tệp đặc biệt vì không có nội dung để sao chép.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, other {Đã bỏ qua {countText} mục để không thay thế mục khác bạn đã chọn.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {Se ha omitido {countText} archivo especial porque no tiene contenido que copiar.} many {Se han omitido {countText} archivos especiales porque no tienen contenido que copiar.} other {Se han omitido {countText} archivos especiales porque no tienen contenido que copiar.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, one {Se ha omitido {countText} elemento porque iba a reemplazar otro elemento que has elegido.} many {Se han omitido {countText} elementos porque iban a reemplazar otros elementos que has elegido.} other {Se han omitido {countText} elementos porque iban a reemplazar otros elementos que has elegido.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

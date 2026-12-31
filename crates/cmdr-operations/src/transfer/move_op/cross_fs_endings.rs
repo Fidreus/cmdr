@@ -15,7 +15,7 @@ use crate::state::WriteOperationState;
 /// A link back up its own path.
 const LINK_LOOP: NotLanded = NotLanded::because(SkipReason::LinkLoop);
 /// A pipe, a socket, or a device, which has nothing to copy.
-const SPECIAL_FILE: NotLanded = NotLanded::because(SkipReason::NoContent);
+const SPECIAL_FILE: NotLanded = NotLanded::because(SkipReason::SpecialFile);
 /// A Locked item the move leaves where it is.
 pub(super) const LOCKED: NotLanded = NotLanded::because(SkipReason::Locked);
 

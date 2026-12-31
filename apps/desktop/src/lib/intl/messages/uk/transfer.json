@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {Cmdr пропустив {countText} спеціальний файл, бо в ньому немає чого копіювати.} few {Cmdr пропустив {countText} спеціальні файли, бо в них немає чого копіювати.} many {Cmdr пропустив {countText} спеціальних файлів, бо в них немає чого копіювати.} other {Cmdr пропустив {countText} спеціального файлу, бо в них немає чого копіювати.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, =1 {Cmdr пропустив {countText} елемент, бо він замінив би інший елемент, який ви вибрали.} one {Cmdr пропустив {countText} елемент, бо вони замінили б інші елементи, які ви вибрали.} few {Cmdr пропустив {countText} елементи, бо вони замінили б інші елементи, які ви вибрали.} many {Cmdr пропустив {countText} елементів, бо вони замінили б інші елементи, які ви вибрали.} other {Cmdr пропустив {countText} елемента, бо вони замінили б інші елементи, які ви вибрали.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

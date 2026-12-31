@@ -249,6 +249,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "Cmdr hoppade över det här på grund av en specialfil, som inte har något innehåll att kopiera.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "Cmdr hoppade över det här eftersom det skulle ha ersatt ett annat objekt som du valde.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

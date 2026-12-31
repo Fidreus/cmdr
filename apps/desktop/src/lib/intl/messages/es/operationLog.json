@@ -248,6 +248,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "Cmdr omitió esto por un archivo especial, que no tiene contenido que copiar.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "Cmdr omitió esto porque iba a reemplazar otro elemento que has elegido.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

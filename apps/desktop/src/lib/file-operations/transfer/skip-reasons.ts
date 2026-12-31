@@ -28,6 +28,7 @@ type SkipSentence =
   | 'protected'
   | 'linkNotFollowed'
   | 'noContent'
+  | 'specialFile'
 
 /** Each sentence, in the order they're said: what the person may want to look at again first, then
  *  what stays the same however often they try. */
@@ -46,6 +47,7 @@ const SENTENCE_KEYS: Record<SkipSentence, MessageKey> = {
   protected: 'transfer.skipReason.protected',
   linkNotFollowed: 'transfer.skipReason.linkNotFollowed',
   noContent: 'transfer.skipReason.noContent',
+  specialFile: 'transfer.skipReason.specialFile',
 }
 
 /** The sentence for each reason, or `null` for one no finished operation reports here. Exhaustive, so a new reason can't go unsaid by accident. */
@@ -68,6 +70,7 @@ const SENTENCE_FOR: Record<SkipReason, SkipSentence | null> = {
   // (`operationLog.skipReason.failed`).
   failed: 'unfinished',
   noContent: 'noContent',
+  specialFile: 'specialFile',
   // A move that left Locked items says so in a sentence of its own, counted as the person picked
   // them (`transfer.lockedSkipped`), so they need none here (`SAID_ELSEWHERE`).
   locked: null,

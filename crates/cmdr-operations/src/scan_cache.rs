@@ -534,7 +534,7 @@ impl ScanResult {
     }
 
     /// Names each link and each special file the walk left out in the operation's skip list. A transfer settles
-    /// them as `SkipReason::LinkLoop` and `SkipReason::NoContent`. ❌ Not the whole operation state, which is
+    /// them as `SkipReason::LinkLoop` and `SkipReason::SpecialFile`. ❌ Not the whole operation state, which is
     /// built on this module.
     pub(super) fn note_left_out(&self, skips: &super::skip_list::SkipList) {
         for (paths, cause) in [

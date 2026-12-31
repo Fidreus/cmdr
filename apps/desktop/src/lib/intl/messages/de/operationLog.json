@@ -251,6 +251,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "Cmdr hat dieses Objekt wegen einer Spezialdatei übersprungen, die keinen Inhalt zum Kopieren hat.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "Cmdr hat dieses Objekt übersprungen, weil es ein anderes ausgewähltes Objekt ersetzt hätte.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

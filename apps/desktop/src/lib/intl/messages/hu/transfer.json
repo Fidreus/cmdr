@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {{countText} speciális fájl kihagyva, mert nincs átmásolható tartalma.} other {{countText} speciális fájl kihagyva, mert nincs átmásolható tartalmuk.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, one {{countText} elem kihagyva, mert egy másik kijelölt elemet cserélt volna le.} other {{countText} elem kihagyva, mert más kijelölt elemeket cserélt volna le.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

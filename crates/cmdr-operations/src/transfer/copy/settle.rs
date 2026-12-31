@@ -391,7 +391,7 @@ pub(super) fn leave_out_unwalked(
     for (left_out, reason, looks_like_a_folder) in [
         // The mount calls it a folder, and so did the selection.
         (&scan.loops_left_out, SkipReason::LinkLoop, true),
-        (&scan.special_left_out, SkipReason::NoContent, false),
+        (&scan.special_left_out, SkipReason::SpecialFile, false),
     ] {
         state.settle(NotLanded::because(reason).ending(0), left_out.len());
         for path in left_out.iter().filter(|path| picked.contains(path)) {

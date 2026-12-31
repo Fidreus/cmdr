@@ -1322,7 +1322,7 @@ rename.
 
 **Special files skipped.** Sockets, FIFOs, and device files are filtered out during scan. The walk names each one
 (`ScanResult::special_left_out`), the preview of a dialog as well as an operation's own, and a copy or a staged move
-counts and lists them (`SkipCause::SpecialFile`, `SkipReason::NoContent`), as it does a link back up its own path
+counts and lists them (`SkipCause::SpecialFile`, `SkipReason::SpecialFile`), as it does a link back up its own path
 (`copy/settle.rs::leave_out_unwalked`, `move_op/cross_fs_endings.rs::left_out_by_the_scan`). So the window's completion
 says what stayed, and `cmdr copy a b && rm -r a` stops. ❗ The sweep after a move takes none for a newcomer
 (`ScanResult::unwalked`). A move that renames takes a pipe along.

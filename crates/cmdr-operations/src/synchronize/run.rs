@@ -606,6 +606,7 @@ impl Runner {
                 let reason = match held.get(unit) {
                     Some(
                         why @ (SkipReason::NoContent
+                        | SkipReason::SpecialFile
                         | SkipReason::BrokenLink
                         | SkipReason::LinkNotHeld
                         | SkipReason::LinkToDestination

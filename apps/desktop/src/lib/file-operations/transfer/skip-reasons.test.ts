@@ -17,6 +17,20 @@ describe('the reasons in a completion toast', () => {
     )
   })
 
+  it('says of a pipe or a device that it has nothing to copy, and names no link', () => {
+    const said = (count: number) =>
+      composeTransferCompleteToast({
+        operationType: 'copy',
+        filesProcessed: 3,
+        filesSkipped: count,
+        fileCount: 0,
+        folderCount: 1,
+        skipReasons: [{ reason: 'specialFile', count }],
+      }).split('\n')[1]
+    expect(said(1)).toBe('Skipped 1 special file, since it has nothing to copy.')
+    expect(said(2)).toBe('Skipped 2 special files, since they have nothing to copy.')
+  })
+
   it('says only once that Locked items stayed, and still counts a clash beside them (#2339)', () => {
     const input = { filesProcessed: 5, filesSkipped: 3, fileCount: 1, folderCount: 1 }
     const locked = {

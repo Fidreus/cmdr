@@ -162,6 +162,7 @@ describe('the words never blame the person or reach for "error" and "failed"', (
     'targetChanged',
     'nameRefused',
     'noContent',
+    'specialFile',
     'brokenLink',
     'linkNotHeld',
     'linkLoop',

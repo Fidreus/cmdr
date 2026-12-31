@@ -33,7 +33,7 @@ const UNREADABLE: LeftOut = LeftOut::Because(SkipReason::UnverifiablePreconditio
 fn not_packable(is_link: bool) -> LeftOut {
     LeftOut::Because(match is_link {
         true => SkipReason::LinkNotHeld,
-        false => SkipReason::NoContent,
+        false => SkipReason::SpecialFile,
     })
 }
 

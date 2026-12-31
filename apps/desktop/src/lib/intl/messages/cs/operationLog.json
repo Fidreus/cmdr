@@ -248,6 +248,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "Cmdr položku přeskočil kvůli speciálnímu souboru, ve kterém není co kopírovat.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "Cmdr položku přeskočil, protože by nahradila jinou položku, kterou jste vybrali.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

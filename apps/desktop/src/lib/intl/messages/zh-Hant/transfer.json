@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, other {已略過 {countText} 個特殊檔案：沒有內容可以複製。}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, other {已略過 {countText} 個項目：否則會取代你選擇的其他項目。}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

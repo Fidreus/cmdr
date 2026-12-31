@@ -250,6 +250,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "Cmdr heeft dit onderdeel overgeslagen vanwege een speciaal bestand, dat geen inhoud heeft om te kopiëren.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "Cmdr heeft dit onderdeel overgeslagen omdat het een ander onderdeel zou vervangen dat je hebt gekozen.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

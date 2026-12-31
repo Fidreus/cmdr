@@ -98,7 +98,7 @@ async fn a_special_file_is_a_counted_skip_wherever_it_sits_and_whoever_walked() 
         let complete = events.complete.lock().unwrap();
         assert_eq!(complete[0].files_skipped, 2, "{case}");
         let reasons = complete[0].skip_reasons.iter().map(|said| (said.reason, said.count));
-        assert_eq!(reasons.collect::<Vec<_>>(), [(SkipReason::NoContent, 2)], "{case}");
+        assert_eq!(reasons.collect::<Vec<_>>(), [(SkipReason::SpecialFile, 2)], "{case}");
         let top_level = complete[0].top_level_skipped.expect("the picked one is counted");
         assert_eq!((top_level.files, top_level.folders), (1, 0), "{case}");
         // It was there all along, so it's no newcomer.

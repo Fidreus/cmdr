@@ -248,6 +248,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "Cmdr пропустил этот объект из-за специального файла, в котором нечего копировать.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "Cmdr пропустил этот объект, потому что он заменил бы другой объект, который вы выбрали.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

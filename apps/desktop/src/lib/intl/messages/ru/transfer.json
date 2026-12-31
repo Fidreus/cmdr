@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {Cmdr пропустил {countText} специальный файл, потому что в нем нечего копировать.} few {Cmdr пропустил {countText} специальных файла, потому что в них нечего копировать.} many {Cmdr пропустил {countText} специальных файлов, потому что в них нечего копировать.} other {Cmdr пропустил {countText} специального файла, потому что в них нечего копировать.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, =1 {Cmdr пропустил {countText} объект, потому что он заменил бы другой объект, который вы выбрали.} one {Cmdr пропустил {countText} объект, потому что они заменили бы другие объекты, которые вы выбрали.} few {Cmdr пропустил {countText} объекта, потому что они заменили бы другие объекты, которые вы выбрали.} many {Cmdr пропустил {countText} объектов, потому что они заменили бы другие объекты, которые вы выбрали.} other {Cmdr пропустил {countText} объекта, потому что они заменили бы другие объекты, которые вы выбрали.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {Hoppade över {countText} specialfil eftersom den inte har något innehåll att kopiera.} other {Hoppade över {countText} specialfiler eftersom de inte har något innehåll att kopiera.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, one {Hoppade över {countText} objekt eftersom det skulle ha ersatt ett annat objekt som du valde.} other {Hoppade över {countText} objekt eftersom de skulle ha ersatt andra objekt som du valde.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

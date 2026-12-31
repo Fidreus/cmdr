@@ -248,6 +248,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "A Cmdr ezt egy speciális fájl miatt hagyta ki, amelynek nincs átmásolható tartalma.",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "A Cmdr ezt kihagyta, mert egy másik kijelölt elemet cserélt volna le.",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

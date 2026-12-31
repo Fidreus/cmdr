@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {Cmdr přeskočil {countText} speciální soubor, protože v něm není co kopírovat.} few {Cmdr přeskočil {countText} speciální soubory, protože v nich není co kopírovat.} many {Cmdr přeskočil {countText} speciálního souboru, protože v něm není co kopírovat.} other {Cmdr přeskočil {countText} speciálních souborů, protože v nich není co kopírovat.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, one {Cmdr přeskočil {countText} položku, protože by nahradila jinou položku, kterou jste vybrali.} few {Cmdr přeskočil {countText} položky, protože by nahradily jiné položky, které jste vybrali.} many {Cmdr přeskočil {countText} položky, protože by nahradily jiné položky, které jste vybrali.} other {Cmdr přeskočil {countText} položek, protože by nahradily jiné položky, které jste vybrali.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

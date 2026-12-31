@@ -179,6 +179,10 @@
   "@transfer.skipReason.noContent": {
     "sourceHash": "3fddd94"
   },
+  "transfer.skipReason.specialFile": "{count, plural, one {{countText} speciaal bestand overgeslagen omdat het geen inhoud heeft om te kopiëren.} other {{countText} speciale bestanden overgeslagen omdat ze geen inhoud hebben om te kopiëren.}}",
+  "@transfer.skipReason.specialFile": {
+    "sourceHash": "09d637f"
+  },
   "transfer.skipReason.alsoPicked": "{count, plural, one {{countText} onderdeel overgeslagen omdat het een ander onderdeel zou vervangen dat je hebt gekozen.} other {{countText} onderdelen overgeslagen omdat ze andere onderdelen zouden vervangen die je hebt gekozen.}}",
   "@transfer.skipReason.alsoPicked": {
     "sourceHash": "50af998"

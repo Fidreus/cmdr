@@ -247,6 +247,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "有个特殊文件没有可供拷贝的内容，所以 Cmdr 跳过了这一项。",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "这一项会替换你选择的另一个项目，所以 Cmdr 跳过了它。",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"

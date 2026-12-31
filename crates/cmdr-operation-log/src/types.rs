@@ -397,10 +397,14 @@ token_enum! {
         /// stores it.
         NameRefused => "name_refused",
         /// A transfer left the item out because it has no contents to copy (a symbolic link
-        /// onto a share that has none, a device, fifo, or socket), or, for a folder, because
+        /// onto a share that has none, or a special file in a backup), or, for a folder, because
         /// everything in it is one. Only a transfer's `source_item_done` carries it; no
         /// rollback stores it.
         NoContent => "no_content",
+        /// A transfer left out a pipe, a socket, or a device, which has nothing to copy. Or, for a
+        /// folder, because everything in it is one. Only a transfer's `source_item_done` and its
+        /// counts carry it; no rollback stores it.
+        SpecialFile => "special_file",
         /// A transfer left the item out because it's a broken link: what it leads to is gone,
         /// so there's nothing to copy. Or, for a folder, because everything in it is one, or
         /// because one would have taken its place. Only a transfer's `source_item_done`

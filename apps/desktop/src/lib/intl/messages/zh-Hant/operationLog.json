@@ -247,6 +247,10 @@
   "@operationLog.skipReason.noContent": {
     "sourceHash": "47499fd"
   },
+  "operationLog.skipReason.specialFile": "有個特殊檔案沒有內容可以複製，所以 Cmdr 略過了這個項目。",
+  "@operationLog.skipReason.specialFile": {
+    "sourceHash": "1def777"
+  },
   "operationLog.skipReason.alsoPicked": "這個項目會取代你選擇的另一個項目，所以 Cmdr 略過了它。",
   "@operationLog.skipReason.alsoPicked": {
     "sourceHash": "c9afd9a"
