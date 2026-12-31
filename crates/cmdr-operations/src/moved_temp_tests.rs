@@ -7,6 +7,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 
 use super::*;
+use crate::transfer::volume::stats_through_links::StatsThroughLinks;
 
 pub(crate) async fn share(folders: &[&AppPath], files: &[&AppPath]) -> Arc<InMemoryVolume> {
     let share = Arc::new(InMemoryVolume::new("Testnas"));
@@ -82,4 +83,45 @@ async fn nothing_but_the_file_itself_goes() {
 
     assert_eq!(files_on(&share).await, before);
     assert!(share.exists(app_path!("/New/a.jpg.cmdr-tmp-44444444")).await);
+}
+
+/// A link a transfer carries is made under a temp name too, and a server's stat (SFTP) follows it to the
+/// folder it leads to.
+#[tokio::test]
+async fn a_links_temp_goes_from_a_renamed_folder_and_what_it_leads_to_stays() {
+    let share = share(
+        &[app_path!("/New"), app_path!("/Elsewhere")],
+        &[app_path!("/Elsewhere/kept.txt"), app_path!("/New/a.jpg")],
+    )
+    .await;
+    share.plant_symlink(
+        std::path::Path::new("/New/link.cmdr-tmp-66666666"),
+        std::path::Path::new("/Elsewhere"),
+    );
+    let server = StatsThroughLinks::over(&share);
+
+    let gone = delete_left_temp(&*server, app_path!("/Old/link.cmdr-tmp-66666666")).await;
+
+    assert!(gone.is_ok(), "it's found there: {gone:?}");
+    assert_eq!(files_on(&share).await, ["/Elsewhere/kept.txt", "/New/a.jpg"]);
+}
+
+/// The person works in a folder they reach by a link, and renames one in it.
+#[tokio::test]
+async fn a_temp_goes_from_a_folder_renamed_below_a_link() {
+    let dir = cmdr_fs::testing::TestDir::new("moved-temp-link");
+    std::fs::create_dir_all(dir.join("Real/New")).expect("mkdir");
+    for file in ["a.jpg.cmdr-tmp-77777777", "b.jpg"] {
+        std::fs::write(dir.join("Real/New").join(file), b"half").expect("write");
+    }
+    cmdr_fs::testing::symlink(dir.join("Real"), dir.join("Link")).expect("symlink");
+    let disk =
+        cmdr_local::LocalVolume::local_folder("Disk", dir.to_path_buf(), crate::host::testing::pane_order_host());
+
+    let asked = crate::testing::app_path_of(&dir.join("Link/Old/a.jpg.cmdr-tmp-77777777"));
+    let gone = delete_left_temp(&disk, &asked).await;
+
+    assert!(gone.is_ok(), "it's found there: {gone:?}");
+    assert!(!dir.join("Real/New/a.jpg.cmdr-tmp-77777777").exists());
+    assert!(dir.join("Real/New/b.jpg").exists());
 }

@@ -68,6 +68,8 @@ async fn under_a_renamed_folder(volume: &dyn Volume, temp: &AppPath) -> Result<O
         }
         match kind_of(volume, asked).await? {
             Some(EntryKind::Directory) => break,
+            // The temp was written through this link, to a folder below it that's missing now.
+            Some(EntryKind::Symlink) if missing.is_some() => break,
             // A link or a file is nobody's renamed folder.
             Some(_) => return Ok(None),
             None => missing = Some(asked),
@@ -128,10 +130,11 @@ async fn temp_under(
     Ok(holds_it.then_some(there))
 }
 
-/// What's at `path`, `None` for nothing.
+/// What's at `path`, `None` for nothing. ❗ `entry_kind`, ❌ never `get_metadata`: a server's stat may
+/// follow a link, and a link's own temp then looks like the folder it leads to.
 async fn kind_of(volume: &dyn Volume, path: &AppPath) -> Result<Option<EntryKind>, VolumeError> {
-    match volume.get_metadata(path).await {
-        Ok(entry) => Ok(Some(EntryKind::of(&entry))),
+    match volume.entry_kind(path).await {
+        Ok(kind) => Ok(Some(kind)),
         Err(VolumeError::NotFound(_)) => Ok(None),
         Err(error) => Err(error),
     }
