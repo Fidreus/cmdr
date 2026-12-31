@@ -16,7 +16,8 @@ use crate::types::{ConflictResolution, StartAnswers, VolumeCopyConfig};
 /// confirmed replace (`force`) runs under Overwrite.
 ///
 /// Anything else meets a clash only by a race, since the name was checked free just
-/// above. A person's then asks, and a folder merges, as their moves do. ❗ An agent's
+/// above. A person's then asks, and a folder merges, as their moves do, unless they
+/// answered about the item there (`asked_about`). ❗ An agent's
 /// answers for itself (`StartAnswers`): nobody may be there to ask, so what met the taken
 /// name stays where it is, and two folders never merge, `force` or not.
 pub(super) async fn start_rename_as_move(
@@ -44,7 +45,9 @@ pub(super) async fn start_rename_as_move(
         ..VolumeCopyConfig::default()
     }
     .held_to_its_answers();
-    let folder_clash = if by_agent {
+    // ❗ A person who answered about one item never agreed to a merge: under Overwrite, it replaces files
+    // inside a folder that took the name since.
+    let folder_clash = if by_agent || asked_about.is_some() {
         FolderClash::Skip
     } else {
         FolderClash::Merge

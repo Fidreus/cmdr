@@ -1492,7 +1492,8 @@ one on screen is no yes to that. So the validity check hands out a token for the
   new facts. A free name goes through: there's nothing left to lose.
 - **A file replace runs as a move and can wait in the queue**, so the move looks once more when it decides the clash
   (`TopLevelClash::asked_about`, `transfer/volume/conflict.rs::is_the_one`). By then nobody is there to ask, so another
-  item stays, and the renamed file is left out as `SkipReason::TargetChanged`.
+  item stays, and the renamed file is left out as `SkipReason::TargetChanged`. ❗ A folder that took the name never takes
+  a renamed folder in either (`FolderClash::Skip`): a merge under Overwrite replaces files inside it.
 - The token is read BEFORE the facts the dialog shows, so a change between the two reads asks once too often, ❌ never
   once too seldom. A caller with no token (an agent, a batch) replaces as it asked to.
 

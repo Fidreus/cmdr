@@ -399,6 +399,53 @@ async fn a_replace_that_waited_in_the_queue_leaves_a_file_that_came_meanwhile() 
     );
 }
 
+/// ❗ The question was about a file, and a folder took its name while the replace waited. The renamed folder
+/// never merges into it: under Overwrite that would replace files inside that nobody was asked about.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_replace_that_waited_in_the_queue_never_merges_into_a_folder_that_came_meanwhile() {
+    let log = TestOperationLog::opened("rename_replace_queued_folder");
+    let sink = Arc::new(CollectorEventSink::new());
+    let engine = engine(&log, &sink);
+    let volume = Arc::new(InMemoryVolume::new("Testnas"));
+    let id = test_volume_id("testnas-queued-folder");
+    for folder in [app_path!("/dir"), app_path!("/dir/a"), app_path!("/dir/b")] {
+        volume.create_directory(folder).await.unwrap();
+    }
+    volume
+        .create_file(app_path!("/dir/a/notes.txt"), b"incoming")
+        .await
+        .unwrap();
+    volume
+        .create_file(app_path!("/dir/b/notes.txt"), b"never asked about")
+        .await
+        .unwrap();
+    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+
+    as_move::start_rename_as_move(
+        &engine,
+        (app_path!("/dir/a"), app_path!("/dir/b")),
+        Replacing {
+            force: true,
+            asked_about: Some(SeenItem::from_text("the file the person was asked about")),
+        },
+        &id,
+        Initiator::User,
+    )
+    .await
+    .expect("the move starts");
+
+    wait_until_async(WAIT, "the move to end", || !sink.complete.lock().unwrap().is_empty()).await;
+    assert_eq!(
+        volume.get_metadata(app_path!("/dir/b/notes.txt")).await.unwrap().size,
+        Some("never asked about".len() as u64),
+        "the file in the new folder stays"
+    );
+    assert!(
+        volume.exists(app_path!("/dir/a/notes.txt")).await,
+        "and so does the renamed folder"
+    );
+}
+
 /// The trash takes only the file the question showed.
 #[test]
 fn the_trash_refuses_a_file_that_took_the_name_since() {
