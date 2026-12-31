@@ -536,19 +536,20 @@ describe('drag-drop-controller', () => {
       expect(dropEventProps()).toMatchObject({ outcome: 'transfer', op: 'copy' })
     })
 
-    it('copies out of an archive, and the drag label said so first', async () => {
-      // The label once read the pasteboard path (Copy) while the drop read the source
-      // volume's root (Move, the zip sits on the target's disk), so the Move dialog opened.
-      const inZip = '/Users/x/backup.zip/a.txt'
+    // The label once read the pasteboard path (Copy) and the drop the volume's root (Move). A tar gives nothing away.
+    it.each([
+      ['a zip', '/Users/x/backup.zip/a.txt', false],
+      ['a tar, with the move key held', '/Users/x/backup.tar/a.txt', true],
+    ])('copies out of %s, and the drag label said so first', async (_, inside, cmdHeld) => {
       resolveDropTargetSpy.mockReturnValue(folderTarget('/Users/x/dest', 'right'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)
-      getSelfDragIdentitySpy.mockReturnValue({ sourceVolumeId: 'root', sourcePaths: [inZip], startedAt: 1 })
+      getSelfDragIdentitySpy.mockReturnValue({ sourceVolumeId: 'root', sourcePaths: [inside], startedAt: 1 })
+      getModifierStateSpy.mockReturnValue({ altHeld: false, cmdHeld, ctrlHeld: false, shiftHeld: false })
       const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
-
       controller.handleDragOver({ x: 5, y: 5 })
       expect(lastOverlayArgs()[4]).toBe('copy')
 
-      controller.handleDrop([inZip], { x: 5, y: 5 })
+      controller.handleDrop([inside], { x: 5, y: 5 })
       await flushDrop()
       expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
     })
@@ -565,24 +566,6 @@ describe('drag-drop-controller', () => {
       expect(lastOverlayArgs()[4]).toBe('copy')
 
       controller.handleDrop([SAME_VOL_PATH_A], { x: 5, y: 5 })
-      await flushDrop()
-      expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
-    })
-
-    it.each([
-      ['a tar', '/Users/x/backup.tar/a.txt'],
-      ['a git snapshot', '/Users/x/repo/.git/commits/abc1234/a.txt'],
-    ])('copies out of %s with the move key held too, and the drag label said so first', async (_, inside) => {
-      resolveDropTargetSpy.mockReturnValue(folderTarget('/Users/x/dest', 'right'))
-      getIsDraggingFromSelfSpy.mockReturnValue(true)
-      getSelfDragIdentitySpy.mockReturnValue({ sourceVolumeId: 'root', sourcePaths: [inside], startedAt: 1 })
-      getModifierStateSpy.mockReturnValue({ altHeld: false, cmdHeld: true, ctrlHeld: false, shiftHeld: false })
-      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
-
-      controller.handleDragOver({ x: 5, y: 5 })
-      expect(lastOverlayArgs()[4]).toBe('copy')
-
-      controller.handleDrop([inside], { x: 5, y: 5 })
       await flushDrop()
       expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
     })

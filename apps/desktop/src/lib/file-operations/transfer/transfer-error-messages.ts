@@ -293,11 +293,6 @@ function sourceRefusedKey(op: TransferOperationType, path: string): string {
   return op === 'move' ? `sourceMove${named}` : 'other'
 }
 
-/** A source that didn't read, by the item it stopped at where the backend knows it. */
-function unreadableMessage(path: string): string {
-  return path === '' ? w('readError.message') : w('readError.messageNamed', { path: pathHtml(path) })
-}
-
 /** The advice half of `permissionDeniedMessage`: the errno's answer first, then the operation's. */
 function permissionSuggestionKey(refusal: PermissionRefusal, op: TransferOperationType, sourceSide: boolean): string {
   // A refusal from the far side has the same advice whichever side or operation
@@ -668,7 +663,7 @@ function operationWordedMessage(
     case 'source_damaged':
       return {
         title: titleForOperation('readError.title', operationType),
-        message: unreadableMessage(error.path),
+        message: w(error.path === '' ? 'readError.message' : 'readError.messageNamed', { path: pathHtml(error.path) }),
         suggestion: w('readError.suggestion'),
       }
     default:

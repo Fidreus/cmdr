@@ -183,6 +183,7 @@ describe('pickDropOperation', () => {
     expect(
       pickDropOperation({
         sourcePath: null,
+        sourceLetsNothingGo: false,
         sourceInsideArchive: false,
         targetInsideArchive: false,
         targetPath: '/Users/b',
@@ -196,6 +197,7 @@ describe('pickDropOperation', () => {
     expect(
       pickDropOperation({
         sourcePath: '/Users/a',
+        sourceLetsNothingGo: false,
         sourceInsideArchive: false,
         targetInsideArchive: false,
         targetPath: null,
@@ -209,6 +211,7 @@ describe('pickDropOperation', () => {
     expect(
       pickDropOperation({
         sourcePath: '/Users/me/Desktop/photo.jpg',
+        sourceLetsNothingGo: false,
         sourceInsideArchive: false,
         targetInsideArchive: false,
         targetPath: '/Users/me/Documents',
@@ -224,6 +227,7 @@ describe("pickDropOperation with Explorer's keys (Windows and Linux)", () => {
 
   const sameVolume = {
     sourcePath: '/Users/a',
+    sourceLetsNothingGo: false,
     sourceInsideArchive: false,
     targetPath: '/Users/b',
     targetInsideArchive: false,

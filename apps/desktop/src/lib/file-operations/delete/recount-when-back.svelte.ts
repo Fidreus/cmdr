@@ -15,35 +15,41 @@
 
 import { untrack } from 'svelte'
 import { isLiveSession } from '#lib/file-explorer/navigation/connection-state.js'
-import type { VolumeInfo } from '#lib/file-explorer/types.js'
+import { getAppLogger } from '#lib/logging/logger.js'
+import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import type { CountStopped } from './delete-scan-state.svelte'
 
+const log = getAppLogger('deleteDialog')
+
 export interface RecountDeps {
-  /** The items' volume as the volume list has it now. */
-  getVolumeInfo: () => VolumeInfo | undefined
-  getCountStopped: () => CountStopped | null
+  /** The items' volume. */
+  getVolumeId: () => string
+  scan: { readonly countStopped: CountStopped | null; recount: () => void }
   /** Whether a confirm is on its way: it names the walk it saw, so no new one may take its place. */
   getConfirming: () => boolean
-  recount: () => void
 }
 
 /** Call it before the first walk starts, while the component initializes. */
 export function recountWhenBack(deps: RecountDeps): void {
   /** The live spell the last walk belongs to, `null` for one that began with the server away. */
-  let walkedIn = spellOf(deps.getVolumeInfo())
+  let walkedIn = spellOf(deps.getVolumeId())
 
   $effect(() => {
-    const spell = spellOf(deps.getVolumeInfo())
+    const spell = spellOf(deps.getVolumeId())
     // Away: whatever comes next is a new spell, also when it's live the same way as before.
     if (spell === null) walkedIn = null
-    if (deps.getCountStopped() === null || deps.getConfirming()) return
+    if (deps.scan.countStopped === null || deps.getConfirming()) return
     if (spell === null || spell === walkedIn) return
     walkedIn = spell
-    untrack(deps.recount)
+    log.info('The volume is back, so the items are counted again')
+    untrack(() => {
+      deps.scan.recount()
+    })
   })
 }
 
-/** How the volume is live, as one text, or `null` while it isn't. */
-function spellOf(info: VolumeInfo | undefined): string | null {
+/** How the volume is live, as the volume list has it now, or `null` while it isn't. */
+function spellOf(volumeId: string): string | null {
+  const info = getVolumes().find((volume) => volume.id === volumeId)
   return info && isLiveSession(info.connectionState) ? `${info.path}:${info.connectionState ?? ''}` : null
 }

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   checkTransferDestinationGuard,
   checkTransferSourceGuard,
+  letsNothingGo,
   resolveSourceVolumeId,
   sourceVolumeIdOrToast,
 } from './transfer-entry'
@@ -334,5 +335,24 @@ describe('sourceVolumeIdOrToast', () => {
     const broken = vi.fn(() => Promise.reject(new Error('the bridge is gone')))
     expect(await sourceVolumeIdOrToast(['/mnt/elsewhere/a.txt'], [EXT], broken)).toBeNull()
     expect(getToasts()).toHaveLength(1)
+  })
+})
+
+describe('letsNothingGo', () => {
+  const image = { id: 'image', name: 'Test image', path: '/Volumes/Test image', mountIsReadOnly: true }
+  const disk = { id: 'root', name: 'Macintosh HD', path: '/', mountIsReadOnly: false }
+  const camera = { id: 'mtp-0-5:65537', name: 'Test camera', path: 'mtp://mtp-0-5/65537', mountIsReadOnly: true }
+  const volumes = [disk, image, camera] as unknown as VolumeInfo[]
+
+  it.each([
+    ['a git snapshot', 'root', '/x/repo/.git/commits/abc1234/a.txt', true],
+    ['a tar', 'root', '/x/backup.tar/a.txt', true],
+    ['a tar itself, in an ordinary folder', 'root', '/x/backup.tar', false],
+    ['a zip', 'root', '/x/backup.zip/a.txt', false],
+    ['a read-only disk another app drags from', undefined, '/Volumes/Test image/a.txt', true],
+    ['an ordinary folder another app drags from', undefined, '/x/a.txt', false],
+    ['a camera that takes no new files', 'mtp-0-5:65537', '/DCIM/a.jpg', false],
+  ])('%s', (_, volumeId, path, answer) => {
+    expect(letsNothingGo({ volumeId, paths: [path] }, volumes)).toBe(answer)
   })
 })
