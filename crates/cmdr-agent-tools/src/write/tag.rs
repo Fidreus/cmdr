@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 use super::intent::{ReversibilityView, plan};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::transfer_refusal::SourceState;
 use crate::budget::fit_to_result_budget;
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Credited, Host, TagAction, TagChange, TagColor, TagSkip, TagSkipReason, TagsWritten};
@@ -29,6 +30,8 @@ const MAX_PATHS: usize = 200;
 /// How many skipped files an answer names before counting the rest, so a selection of unreadable
 /// files can't flood the caller's context.
 const MAX_SKIPS_NAMED: usize = 10;
+/// A skipped file's `reason` when nothing is at its path.
+const GONE: &str = "gone";
 
 // What `tag` does. (A plain comment: a doc comment on an enum would become its field's
 // description on the wire.)
@@ -124,8 +127,8 @@ pub(crate) struct TagItemsRequest {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SkippedFile {
     path: String,
-    /// `unreadable` (the store refused, or nothing here stores tags) or `undecodable` (the value
-    /// isn't a list of names Cmdr can write back whole).
+    /// `gone` (nothing is there), `unreadable` (the store refused, or nothing here stores tags), or
+    /// `undecodable` (the value isn't a list of names Cmdr can write back whole).
     reason: &'static str,
 }
 
@@ -136,6 +139,7 @@ impl From<&TagSkip> for SkippedFile {
             reason: match skip.reason {
                 TagSkipReason::Unreadable => "unreadable",
                 TagSkipReason::Undecodable => "undecodable",
+                TagSkipReason::Gone => GONE,
             },
         }
     }
@@ -187,6 +191,8 @@ pub(crate) enum TagRefusal {
     /// The paths are on more than one volume. One call is one operation and one undo, so send a
     /// call per volume.
     SourcesSpanVolumes { groups: Vec<SourceGroup> },
+    /// Not one of the files is there: `path` is the first.
+    SourceUnavailable { path: String, state: SourceState },
     /// Not one file could be tagged: each was left alone (`skipped`, capped; `skippedTotal`).
     NothingTagged {
         skipped: Vec<SkippedFile>,
@@ -201,16 +207,28 @@ impl WireRefusal for TagRefusal {
                 "These paths are on {} volumes. One call tags files on one volume: send a call per group in groups.",
                 groups.len()
             ),
-            Self::NothingTagged { skipped_total, .. } => format!(
-                "Nothing was tagged: {} left alone, since their existing tags couldn't be read whole (see skipped).",
-                cmdr_fs::pluralize::pluralize(*skipped_total as u64, "file")
-            ),
+            Self::SourceUnavailable { path, .. } => format!("{path} isn't there. Nothing happened."),
+            Self::NothingTagged { skipped, skipped_total } => {
+                let why = if skipped.iter().any(|file| file.reason == GONE) {
+                    "since they aren't there, or their existing tags couldn't be read whole"
+                } else {
+                    "since their existing tags couldn't be read whole"
+                };
+                format!(
+                    "Nothing was tagged: {} left alone, {why} (see skipped).",
+                    cmdr_fs::pluralize::pluralize(*skipped_total as u64, "file")
+                )
+            }
         }
     }
 
     fn every_variant() -> Vec<Self> {
         vec![
             Self::SourcesSpanVolumes { groups: Vec::new() },
+            Self::SourceUnavailable {
+                path: String::new(),
+                state: SourceState::Gone,
+            },
             Self::NothingTagged {
                 skipped: Vec::new(),
                 skipped_total: 0,
@@ -377,6 +395,14 @@ impl Tool for TagItemsTool {
                 return Err(Failure::Internal(format!(
                     "Couldn't write the tags on {path}, so nothing changed."
                 )));
+            }
+            if let Some(first) = written.skipped.first()
+                && written.skipped.iter().all(|skip| skip.reason == TagSkipReason::Gone)
+            {
+                return Err(Failure::Tool(TagRefusal::SourceUnavailable {
+                    path: first.path.clone(),
+                    state: SourceState::Gone,
+                }));
             }
             if !written.skipped.is_empty() {
                 return Err(Failure::Tool(TagRefusal::NothingTagged {

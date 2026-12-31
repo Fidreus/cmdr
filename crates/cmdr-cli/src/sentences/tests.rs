@@ -290,6 +290,11 @@ fn what_is_done_at_once_says_so_too() {
             json!({ "tagged": 1, "skipped": [{ "path": "/a/b", "reason": "unreadable" }], "skippedTotal": 1, "stoppedAt": "/a/c", "notTagged": 2 }),
             "Tagged 1 file.\nLeft out 1 file:\n  /a/b: its tags can't be read\n2 files not reached: the drive stopped answering at /a/c.",
         ),
+        (
+            "tag",
+            json!({ "tagged": 1, "skipped": [{ "path": "/a/typo", "reason": "gone" }], "skippedTotal": 1 }),
+            "Tagged 1 file.\nLeft out 1 file:\n  /a/typo: it isn't there",
+        ),
     ] {
         assert_eq!(said(verb, &answer), sentence);
     }

@@ -234,6 +234,48 @@ async fn nothing_tagged_is_a_refusal_never_an_ok() {
     );
 }
 
+/// A mistyped name is the usual reason, so it reads as it does for every other change to a file.
+#[tokio::test(flavor = "multi_thread")]
+async fn files_that_are_not_there_are_said_to_be_gone_never_to_have_unreadable_tags() {
+    let gone = |path: &str| TagSkip {
+        path: path.into(),
+        reason: TagSkipReason::Gone,
+    };
+    let call = json!({ "paths": ["/Users/test/typo.txt"], "action": "clear" });
+
+    let (host, _engine) = host_with(scripted(TagsWritten {
+        skipped: vec![gone("/Users/test/typo.txt"), gone("/Users/test/typo-2.txt")],
+        ..TagsWritten::default()
+    }));
+    let (code, token, data) = refused(tag_items(&host, &agent_call(), &call).await);
+    assert_eq!((code, token.as_str()), (-32602, "sourceUnavailable"));
+    assert_eq!(
+        (data["path"].as_str(), data["state"].as_str()),
+        (Some("/Users/test/typo.txt"), Some("gone"))
+    );
+
+    // Beside one whose tags can't be read, neither reason speaks for both.
+    let (host, _engine) = host_with(scripted(TagsWritten {
+        skipped: vec![
+            gone("/Users/test/typo.txt"),
+            TagSkip {
+                path: "/Users/test/a.txt".into(),
+                reason: TagSkipReason::Unreadable,
+            },
+        ],
+        ..TagsWritten::default()
+    }));
+    let (_, token, data) = refused(tag_items(&host, &agent_call(), &call).await);
+    assert_eq!(token, "nothingTagged");
+    assert_eq!(
+        data["skipped"],
+        json!([
+            { "path": "/Users/test/typo.txt", "reason": "gone" },
+            { "path": "/Users/test/a.txt", "reason": "unreadable" },
+        ])
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_partial_write_names_the_skips_and_where_it_stopped() {
     let skipped: Vec<TagSkip> = (0..12)

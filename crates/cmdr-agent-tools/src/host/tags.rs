@@ -66,6 +66,8 @@ pub enum TagSkipReason {
     /// The existing value isn't a list of names Cmdr can write back whole, so a write would drop
     /// tags nobody saw.
     Undecodable,
+    /// Nothing is at the path.
+    Gone,
 }
 
 /// A file a tag change left alone.

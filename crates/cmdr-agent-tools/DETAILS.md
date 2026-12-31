@@ -315,11 +315,12 @@ engine's `plan_reversibility` verdict), so a `dryRun` answers the plan and the r
   `operation_status`) instead of `created`. Both predicates read the engine's own routing. A cell pins the verdict,
   another the `started` shape; the zip edit itself is pinned by the engine's cells.
 - **`tag` never reports an `OK` on nothing done**: every file left alone (an unreadable or undecodable value, a volume
-  that stores no tags) is the refusal `nothingTagged`; a partial write answers what changed, the skips (ten named, the
-  rest counted), and `stoppedAt` with `notTagged` (that file and all after it) and `next`; files already as asked count
-  as `alreadyAsAsked` and journal nothing. A first write the share left in the middle of answers `tagged: 0` with its
-  `stoppedAt` and `operationId`, ❌ never "nothing changed": the file may hold the new tags. `clear` takes no colors,
-  `set` and `toggle` need at least one.
+  that stores no tags) is the refusal `nothingTagged`, and `sourceUnavailable` when not one of them is there (a mistyped
+  name, as for every other change); a skip's `reason` tells the three apart. A partial write answers what changed, the
+  skips (ten named, the rest counted), and `stoppedAt` with `notTagged` (that file and all after it) and `next`; files
+  already as asked count as `alreadyAsAsked` and journal nothing. A first write the share left in the middle of answers
+  `tagged: 0` with its `stoppedAt` and `operationId`, ❌ never "nothing changed": the file may hold the new tags.
+  `clear` takes no colors, `set` and `toggle` need at least one.
 - **Path fields come from the types** (`path_fields.rs`): `WriteTargetText` (a create's `parent`) and `WriteSourceText`
   (a tag's `paths`) are strings on the wire, marked in the derived schema with `x-cmdr-path`, which the tidy pass
   strips; `path_fields(tool)` walks the raw schema (arrays as `*`, options and branches included) and the app's path

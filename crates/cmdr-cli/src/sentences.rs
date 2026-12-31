@@ -405,6 +405,7 @@ fn about_tags(verb: &Verb, answer: &Value) -> Vec<String> {
             |_| 1,
             |item| {
                 let why = match text(item, "reason") {
+                    Some("gone") => "it isn't there".to_string(),
                     Some("unreadable") => "its tags can't be read".to_string(),
                     Some("undecodable") => "it has tags that Cmdr couldn't write back whole".to_string(),
                     other => other.map_or_else(|| "nobody knows why".to_string(), in_words),

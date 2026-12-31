@@ -472,7 +472,7 @@ pub(crate) const PARENT_NOT_WRITABLE: RefusalToken = refusal("parentNotWritable"
 /// `sipProtected` (from `create_folder` and `create_file`): System Integrity Protection owns the path; no permission grant unlocks it.
 pub(crate) const SIP_PROTECTED: RefusalToken = refusal("sipProtected");
 
-/// `sourceUnavailable` (from a transfer): A source couldn't be read when the write was planned; `path` names it and `state` says `gone` or `unreadable`.
+/// `sourceUnavailable` (from a transfer, and from `tag` when none of the files is there): A source couldn't be read when the write was planned; `path` names it and `state` says `gone` or `unreadable`.
 pub(crate) const SOURCE_UNAVAILABLE: RefusalToken = refusal("sourceUnavailable").exits(NotThere);
 
 /// `sourceUnchecked` (from a transfer): Nothing proved where a source is (a hung mount, no native spelling), so it failed closed.

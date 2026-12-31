@@ -80,7 +80,8 @@ async fn write_colors(change: TagChange) -> TagsWritten {
                     .map(|skip| TagSkip {
                         path: skip.path.clone(),
                         reason: match skip.reason {
-                            TagReadError::Unreadable(_) | TagReadError::Gone(_) => TagSkipReason::Unreadable,
+                            TagReadError::Unreadable(_) => TagSkipReason::Unreadable,
+                            TagReadError::Gone(_) => TagSkipReason::Gone,
                             TagReadError::Undecodable => TagSkipReason::Undecodable,
                         },
                     })
@@ -173,6 +174,7 @@ mod tests {
         let paths = vec![
             plain.to_string_lossy().into_owned(),
             garbled.to_string_lossy().into_owned(),
+            dir.join("typo.txt").to_string_lossy().into_owned(),
         ];
         let change = |action, colors: Vec<TagColor>| TagChange {
             volume_id: test_volume_id(DISK),
@@ -184,9 +186,10 @@ mod tests {
 
         let first = write_colors(change(TagAction::Set, vec![TagColor::Red])).await;
         assert_eq!((first.changed, first.unchanged), (1, 0));
-        assert_eq!(first.skipped.len(), 1);
+        assert_eq!(first.skipped.len(), 2);
         assert_eq!(first.skipped[0].path, paths[1]);
         assert_eq!(first.skipped[0].reason, TagSkipReason::Undecodable);
+        assert_eq!(first.skipped[1].reason, TagSkipReason::Gone);
         assert!(first.stopped_at.is_none());
         assert!(
             xattr::get(&plain, TAGS_XATTR).unwrap().is_some(),
