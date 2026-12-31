@@ -38,13 +38,11 @@ import {
   cancelConflictCheck,
   type KnownClash,
   type NameFilter,
-  type SourceItemInput,
   type VolumeConflictInfo,
 } from '#lib/tauri-commands/index.js'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { withTimeout } from '#lib/utils/timing.js'
 import type { Logger } from '#lib/logging/logger.js'
-import { lastName } from '#lib/path/grammar.js'
 
 /** The frontend's own bound on the check, in ms.
  *
@@ -147,38 +145,23 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
     const checkId = crypto.randomUUID()
     liveCheckId = checkId
     status = 'checking'
-    // Build source item info from the source paths. We extract the
-    // filename from each path for name matching. The real per-item
-    // `is_directory` and size come from the backend, which resolves
-    // them authoritatively from the source volume (one batched stat)
-    // when we pass `sourceVolumeId` + `sourcePaths`. We still send
-    // placeholders here so name matching works even if that resolution
-    // is unavailable (e.g. the source volume vanished).
     const sourcePaths = deps.getSourcePaths()
-    const sourceItems: SourceItemInput[] = sourcePaths.map((path) => {
-      const name = deps.getDestinationName?.() ?? (lastName(path) || path)
-      return {
-        name,
-        size: 0,
-        modified: null,
-        isDirectory: deps.getSourceIsDirectory?.() ?? false,
-      }
-    })
 
     let foundConflicts: VolumeConflictInfo[] | null
     try {
       // `null` is the fallback, and no real answer can be null, so it reads
       // unambiguously as "the call never came back".
       foundConflicts = await withTimeout(
-        scanVolumeForConflicts(
+        scanVolumeForConflicts({
           checkId,
-          deps.getSelectedVolumeId(),
-          sourceItems,
-          deps.getEditedPath(),
-          deps.getSourceVolumeId(),
+          volumeId: deps.getSelectedVolumeId(),
+          destPath: deps.getEditedPath(),
+          sourceVolumeId: deps.getSourceVolumeId(),
           sourcePaths,
-          deps.getOnlyFiles(),
-        ),
+          destinationName: deps.getDestinationName?.(),
+          sourceIsDirectory: deps.getSourceIsDirectory?.(),
+          onlyFiles: deps.getOnlyFiles(),
+        }),
         CONFLICT_CHECK_TIMEOUT_MS,
         null,
       )

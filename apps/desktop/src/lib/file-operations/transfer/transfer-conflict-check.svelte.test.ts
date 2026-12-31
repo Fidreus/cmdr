@@ -4,36 +4,29 @@
  *
  * A same-folder copy is a duplicate, not a conflict, and the backend is what
  * decides that (`commands/file_system/volume_copy.rs`). It can only decide it
- * when the check forwards `sourceVolumeId` AND `sourcePaths` — the names alone
- * are matched against the destination listing, where every source of a
- * same-folder copy appears as its own clash. So the `scanVolumeForConflicts`
+ * when the check sends `sourceVolumeId` AND `sourcePaths`: by name alone every
+ * source of a same-folder copy appears as its own clash. So the `scanVolumeForConflicts`
  * mock here behaves like that backend rather than answering a canned list: it
- * applies the self-collision filter when it's given source paths, and can't when
- * it isn't. Drop the forwarding and the dialog silently grows a conflict count
+ * applies the self-collision filter off the source paths. Drop them and the dialog silently grows a conflict count
  * and the overwrite/skip/rename radios again, with the bulk-skip names to match.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { SourceItemInput, VolumeConflictInfo } from '#lib/tauri-commands/index.js'
+import type { ConflictCheckRequest, VolumeConflictInfo } from '#lib/tauri-commands/index.js'
 import { createTransferConflictCheck } from './transfer-conflict-check.svelte'
 
 /** Stands in for the destination listing: every name the destination holds. */
 let namesAtDestination: string[] = []
 
 const scanVolumeForConflictsMock = vi.fn(
-  (
-    _volumeId: string,
-    sourceItems: SourceItemInput[],
-    destPath: string,
-    _sourceVolumeId?: string,
-    sourcePaths?: string[],
-  ): Promise<VolumeConflictInfo[]> => {
+  ({ sourcePaths, destinationName, destPath }: ConflictCheckRequest): Promise<VolumeConflictInfo[]> => {
+    const names = sourcePaths.map((path) => destinationName ?? path.slice(path.lastIndexOf('/') + 1))
     // What the per-backend check does: match by NAME against one dest listing.
-    const byName = sourceItems
-      .filter((item) => namesAtDestination.includes(item.name))
-      .map((item) => ({
-        sourcePath: item.name,
-        destPath: `${destPath}/${item.name}`,
+    const byName = names
+      .filter((name) => namesAtDestination.includes(name))
+      .map((name) => ({
+        sourcePath: name,
+        destPath: `${destPath}/${name}`,
         sourceIsDirectory: false,
         destIsDirectory: false,
         sourceSize: 0,
@@ -41,9 +34,7 @@ const scanVolumeForConflictsMock = vi.fn(
         sourceModified: null,
         destModified: null,
       })) as unknown as VolumeConflictInfo[]
-    // What the layer above it does: drop the collisions that name the source
-    // itself. Impossible without the source paths.
-    if (!sourcePaths?.length) return Promise.resolve(byName)
+    // What the layer above it does: drop the collisions that name the source itself.
     return Promise.resolve(byName.filter((conflict) => !sourcePaths.includes(`${destPath}/${conflict.sourcePath}`)))
   },
 )
@@ -54,16 +45,9 @@ let checkIds: string[] = []
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   cancelConflictCheck: (checkId: string) => cancelConflictCheckMock(checkId),
-  scanVolumeForConflicts: (
-    checkId: string,
-    volumeId: string,
-    sourceItems: SourceItemInput[],
-    destPath: string,
-    sourceVolumeId?: string,
-    sourcePaths?: string[],
-  ) => {
-    checkIds.push(checkId)
-    return scanVolumeForConflictsMock(volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths)
+  scanVolumeForConflicts: (request: ConflictCheckRequest) => {
+    checkIds.push(request.checkId)
+    return scanVolumeForConflictsMock(request)
   },
 }))
 
@@ -121,18 +105,23 @@ describe('createTransferConflictCheck', () => {
     expect(check.conflictCheckComplete).toBe(true)
   })
 
-  it('forwards the source volume and the source paths, which is what lets the backend answer that', async () => {
+  // Every path once: 200,000 names beside them were another 15 MB, which held the copy's start back (#1975).
+  it('sends the source volume and each path once, which is all the backend needs to answer that', async () => {
     const check = makeCheck(['/photos/photo.jpg'], '/photos')
 
     await check.check()
 
     expect(scanVolumeForConflictsMock).toHaveBeenCalledTimes(1)
-    const [volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths] = scanVolumeForConflictsMock.mock.calls[0]
-    expect(volumeId).toBe('volume-1')
-    expect(sourceItems.map((item) => item.name)).toEqual(['photo.jpg'])
-    expect(destPath).toBe('/photos')
-    expect(sourceVolumeId).toBe('volume-1')
-    expect(sourcePaths).toEqual(['/photos/photo.jpg'])
+    expect(scanVolumeForConflictsMock.mock.calls[0][0]).toEqual({
+      checkId: checkIds[0],
+      volumeId: 'volume-1',
+      destPath: '/photos',
+      sourceVolumeId: 'volume-1',
+      sourcePaths: ['/photos/photo.jpg'],
+      destinationName: undefined,
+      sourceIsDirectory: undefined,
+      onlyFiles: null,
+    })
   })
 
   it('still reports a genuine clash from another folder, names and all', async () => {
@@ -192,7 +181,7 @@ it('probes the requested filename but keeps the original source name as the bulk
   await check.check()
   expect(check.totalConflictCount).toBe(1)
   expect(check.conflictNames).toEqual(['notes.txt'])
-  expect(scanVolumeForConflictsMock.mock.calls[0][1][0].name).toBe('backup.txt')
+  expect(scanVolumeForConflictsMock.mock.calls[0][0].destinationName).toBe('backup.txt')
 })
 
 it('discards a slow conflict answer after the destination changes', async () => {

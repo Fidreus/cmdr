@@ -182,9 +182,10 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     const osJunkFiles = deps.getOsJunkFiles()
     const onlyFiles = deps.getOnlyFiles()
     walkedOnlyFiles = onlyFiles
-    // Subscribe to events BEFORE starting scan (avoid missing fast completions)
-    keepListener(
-      await onScanPreviewProgress((event) => {
+    // Subscribe to events BEFORE starting the scan (avoid missing fast completions), all four at
+    // once: one after another, each waited behind the conflict check's paths (#1975).
+    await Promise.all([
+      onScanPreviewProgress((event) => {
         if (!isOurScanEvent(event.previewId)) return
         filesFound = event.filesFound
         dirsFound = event.dirsFound
@@ -193,10 +194,8 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
         const rates = throughput.push({ timestampMs: Date.now(), files: event.filesFound, bytes: event.bytesFound })
         filesPerSecond = rates.filesPerSecond
         bytesPerSecond = rates.bytesPerSecond
-      }),
-    )
-    keepListener(
-      await onScanPreviewComplete((event) => {
+      }).then(keepListener),
+      onScanPreviewComplete((event) => {
         if (!isOurScanEvent(event.previewId)) return
         filesFound = event.filesTotal
         dirsFound = event.dirsTotal
@@ -209,10 +208,8 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
         isScanning = false
         scanComplete = true
         clearRates()
-      }),
-    )
-    keepListener(
-      await onScanPreviewError((event) => {
+      }).then(keepListener),
+      onScanPreviewError((event) => {
         if (!isOurScanEvent(event.previewId)) return
         isScanning = false
         clearRates()
@@ -220,15 +217,13 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
         // owes the user the difference between "that's all of it" and "I lost
         // the volume partway through".
         scanFailure = { timedOut: event.timedOut ?? false }
-      }),
-    )
-    keepListener(
-      await onScanPreviewCancelled((event) => {
+      }).then(keepListener),
+      onScanPreviewCancelled((event) => {
         if (!isOurScanEvent(event.previewId)) return
         isScanning = false
         clearRates()
-      }),
-    )
+      }).then(keepListener),
+    ])
 
     if (isOvertaken()) return
 

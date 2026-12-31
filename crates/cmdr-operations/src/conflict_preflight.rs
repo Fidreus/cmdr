@@ -566,7 +566,7 @@ fn stats_from_watched_panes(
 /// onto each collision's source side, matched by base filename.
 ///
 /// The match key is the path's final component, which is exactly the `name`
-/// the FE derives for each `SourceItemInput` and the backend echoes as the
+/// [`SourceItemInput::of_sources`] gives each item and the backend echoes as the
 /// collision's `source_path`. A collision with no stat hit keeps the values the
 /// caller sent (the safe fallback). A directory keeps the caller's `size` too: a
 /// directory's conflict-UI size is meaningless and the dir-dir case never
@@ -622,9 +622,9 @@ const SOURCE_STAT_CONCURRENCY: usize = 16;
 /// The log target every conflict-check line carries.
 const CONFLICT_LOG_TARGET: &str = "conflict_scan";
 
-/// Input type for source item information (used by `scan_volume_for_conflicts`).
-#[derive(Debug, Clone, serde::Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+/// One item a transfer would land, as the conflict check matches it: by name, with the
+/// kind and size as hints until the source's own are read for the names that collide.
+#[derive(Debug, Clone)]
 pub struct SourceItemInput {
     /// File/directory name.
     pub name: String,
@@ -632,11 +632,36 @@ pub struct SourceItemInput {
     pub size: u64,
     /// Modification time (Unix timestamp in seconds).
     pub modified: Option<i64>,
-    /// `true` when the source item is a directory. The FE has this from the
-    /// `FileEntry` it already holds; it lets `scan_for_conflicts` flag a
-    /// dir-vs-dir collision the FE can classify as a silent merge.
-    #[serde(default)]
+    /// `true` when the source item is a directory, which lets `scan_for_conflicts`
+    /// flag a dir-vs-dir collision the frontend can classify as a silent merge.
     pub is_directory: bool,
+}
+
+impl SourceItemInput {
+    /// The items a transfer of `source_paths` lands: each under its own last name, or under
+    /// `destination_name` where the dialog named the target. The one place both hosts read
+    /// them, so the page sends each path once (200,000 names on top were another 15 MB).
+    #[must_use]
+    pub fn of_sources(source_paths: &[String], destination_name: Option<&str>, is_directory: bool) -> Vec<Self> {
+        source_paths
+            .iter()
+            .map(|path| Self {
+                name: destination_name.unwrap_or_else(|| last_name_of(path)).to_string(),
+                size: 0,
+                modified: None,
+                is_directory,
+            })
+            .collect()
+    }
+}
+
+/// The text after `path`'s last `/`, a trailing one aside; the whole text where that leaves
+/// nothing. Read as text, so a path the edge refuses still has a name to check.
+fn last_name_of(path: &str) -> &str {
+    match path.trim_end_matches('/').rsplit('/').next() {
+        Some(name) if !name.is_empty() => name,
+        _ => path,
+    }
 }
 
 #[cfg(test)]

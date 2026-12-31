@@ -146,12 +146,24 @@ export interface VolumeCopyConfig {
   acceptHiddenLinks?: boolean
 }
 
-/** Input for source item in conflict scanning. */
-export interface SourceItemInput {
-  name: string
-  isDirectory?: boolean
-  size: number
-  modified: number | null
+/** What the transfer dialog's conflict check asks. */
+export interface ConflictCheckRequest {
+  /** The caller's own id, so `cancelConflictCheck(checkId)` stops the check, even before it arrives. */
+  checkId: string
+  /** The destination volume. */
+  volumeId: string
+  /** The destination folder's path on that volume. */
+  destPath: string
+  /** The volume the sources are on, which the backend reads each colliding source's kind and size from. */
+  sourceVolumeId: string
+  /** The sources. Each is checked under its own last name, which the backend reads: ❌ don't send names beside them. */
+  sourcePaths: string[]
+  /** The name a single item gets at the destination, when the dialog gave it one. */
+  destinationName?: string
+  /** Whether the sources are folders, as far as the caller knows: a hint until the source volume answers. */
+  sourceIsDirectory?: boolean
+  /** The copy's name filter: a file it leaves out is no conflict. */
+  onlyFiles?: NameFilter | null
 }
 
 /**
@@ -320,42 +332,17 @@ export const destinationWriteAccess = forwardIpc(() => commands.destinationWrite
  */
 export const destinationRootEcho = forwardIpc(() => commands.destinationRootEcho)
 
-/**
- * Scans destination volume for conflicts with source items.
- * Checks if any of the source item names already exist at the destination path.
- *
- * When `sourceVolumeId` and `sourcePaths` are both provided, the backend
- * resolves each item's real `is_directory` and size authoritatively from the
- * source volume (one batched stat, never a subtree walk), so the FE can
- * classify dir-vs-dir collisions as silent merges. Omit them for the legacy
- * name-only check.
- *
- * @param checkId - The caller's own id, so `cancelConflictCheck(checkId)` stops the check, even before it arrives
- * @param volumeId - ID of the destination volume to scan
- * @param sourceItems - List of source items to check
- * @param destPath - Destination directory path on the volume
- * @param sourceVolumeId - ID of the source volume, for authoritative type/size resolution
- * @param sourcePaths - Source paths on `sourceVolumeId`, aligned with `sourceItems` by name
- * @param onlyFiles - The copy's name filter: a file it leaves out is no conflict
- * @returns List of conflicts found
- */
-export async function scanVolumeForConflicts(
-  checkId: string,
-  volumeId: string,
-  sourceItems: SourceItemInput[],
-  destPath: string,
-  sourceVolumeId?: string,
-  sourcePaths?: string[],
-  onlyFiles?: NameFilter | null,
-): Promise<VolumeConflictInfo[]> {
+/** Which of the sources already have a namesake in the destination folder. */
+export async function scanVolumeForConflicts(request: ConflictCheckRequest): Promise<VolumeConflictInfo[]> {
   const res = await commands.scanVolumeForConflicts(
-    checkId,
-    volumeId,
-    sourceItems,
-    destPath,
-    sourceVolumeId ?? null,
-    sourcePaths ?? null,
-    onlyFiles ?? null,
+    request.checkId,
+    request.volumeId,
+    request.destPath,
+    request.sourceVolumeId,
+    request.sourcePaths,
+    request.destinationName ?? null,
+    request.sourceIsDirectory ?? false,
+    request.onlyFiles ?? null,
   )
   if (res.status === 'error') throwIpcError(res.error)
   return res.data

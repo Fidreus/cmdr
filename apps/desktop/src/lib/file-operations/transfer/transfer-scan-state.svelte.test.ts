@@ -132,6 +132,15 @@ describe('createTransferScanState', () => {
     expect(commands.startScanPreview).toHaveBeenCalledOnce()
   })
 
+  it('asks for its four listeners at once, so the preview goes out one round trip later, not four', () => {
+    scan.start()
+
+    expect(commands.onScanPreviewProgress).toHaveBeenCalledOnce()
+    expect(commands.onScanPreviewComplete).toHaveBeenCalledOnce()
+    expect(commands.onScanPreviewError).toHaveBeenCalledOnce()
+    expect(commands.onScanPreviewCancelled).toHaveBeenCalledOnce()
+  })
+
   describe('closed before its scan preview is under way', () => {
     it('reads no props and keeps no listener when it closes while its listeners are still registering', async () => {
       scan.start()

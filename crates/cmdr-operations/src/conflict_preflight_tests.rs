@@ -538,6 +538,24 @@ async fn source_stats_come_from_the_watched_pane_they_were_picked_in() {
     );
 }
 
+/// The page sends the paths alone, so the names it used to send come from here.
+#[test]
+fn the_items_of_a_check_are_named_by_their_paths_or_by_the_name_the_dialog_gave() {
+    let names = |paths: &[&str], given: Option<&str>| -> Vec<String> {
+        let paths: Vec<String> = paths.iter().map(ToString::to_string).collect();
+        let items = SourceItemInput::of_sources(&paths, given, false);
+        items.into_iter().map(|item| item.name).collect()
+    };
+    assert_eq!(
+        names(
+            &["/a/b.txt", "/a/dir/", "bare.jpg", "sftp://h:22/x", "/a/../c", "/"],
+            None
+        ),
+        ["b.txt", "dir", "bare.jpg", "x", "c", "/"]
+    );
+    assert_eq!(names(&["/a/b.txt"], Some("backup.txt")), ["backup.txt"]);
+}
+
 fn input(name: &str) -> SourceItemInput {
     SourceItemInput {
         name: name.to_string(),

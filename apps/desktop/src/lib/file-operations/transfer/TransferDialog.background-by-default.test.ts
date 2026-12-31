@@ -11,7 +11,6 @@ import {
   flushMicrotasks,
   mountDialog,
   settingOverrides,
-  settleExistsCheck,
   type ConfirmFn,
 } from './test-transfer-dialog-harness'
 
@@ -189,8 +188,14 @@ describe('the dialog with the background as the default', () => {
     mountDialog({ onConfirm: onEnter, queuedKey: 'Enter' })
     const onF2 = vi.fn<ConfirmFn>()
     mountDialog({ onConfirm: onF2, queuedKey: 'F2' })
-    await settleExistsCheck()
-    await flushMicrotasks()
+    // Both dialogs' destination checks have to answer first, on a busy machine one well after the other.
+    await vi.waitFor(
+      () => {
+        expect(onEnter).toHaveBeenCalled()
+        expect(onF2).toHaveBeenCalled()
+      },
+      { timeout: 4000 },
+    )
 
     expect(onEnter.mock.calls[0][0].startInBackground).toBe(true)
     expect(onF2.mock.calls[0][0].startInBackground).toBeUndefined()

@@ -163,56 +163,40 @@ describe('commands.cancelWriteOperation', () => {
 })
 
 describe('commands.scanVolumeForConflicts', () => {
-  // Six positional args (the check's own id first), the last two added to let the backend resolve real
-  // per-item types/sizes from the source volume. Pin the ordering so a future
-  // arg swap (sourceVolumeId ↔ sourcePaths, or either landing in destPath)
-  // fails loudly rather than silently degrading the dir-merge classification.
-  it('sends all seven args in order with the source-resolution pair populated', async () => {
+  // Pin the ordering, so an arg swap (`sourceVolumeId` for `destPath`, say) fails loudly.
+  it('sends its args in order, each path once', async () => {
     const ipc = installIpcMock()
     ipc.mock('scan_volume_for_conflicts', () => [])
 
+    const checkId = 'check-1'
     const volumeId = 'ext'
-    const sourceItems = [{ name: 'photos', size: 0, modified: null, isDirectory: false }]
     const destPath = '/dest'
     const sourceVolumeId = 'root'
     const sourcePaths = ['/Users/test/photos']
+    const destinationName = 'backup'
+    const sourceIsDirectory = true
     const onlyFiles = { include: ['*.jpg'], exclude: [] }
 
     await commands.scanVolumeForConflicts(
-      'check-1',
+      checkId,
       volumeId,
-      sourceItems,
       destPath,
       sourceVolumeId,
       sourcePaths,
+      destinationName,
+      sourceIsDirectory,
       onlyFiles,
     )
 
     expect(ipc.lastCall('scan_volume_for_conflicts')?.payload).toEqual({
-      checkId: 'check-1',
+      checkId,
       volumeId,
-      sourceItems,
       destPath,
       sourceVolumeId,
       sourcePaths,
+      destinationName,
+      sourceIsDirectory,
       onlyFiles,
-    })
-  })
-
-  it('passes the source-resolution pair as null when omitted (back-compat)', async () => {
-    const ipc = installIpcMock()
-    ipc.mock('scan_volume_for_conflicts', () => [])
-
-    await commands.scanVolumeForConflicts('check-1', 'ext', [], '/dest', null, null, null)
-
-    expect(ipc.lastCall('scan_volume_for_conflicts')?.payload).toEqual({
-      checkId: 'check-1',
-      volumeId: 'ext',
-      sourceItems: [],
-      destPath: '/dest',
-      sourceVolumeId: null,
-      sourcePaths: null,
-      onlyFiles: null,
     })
   })
 })

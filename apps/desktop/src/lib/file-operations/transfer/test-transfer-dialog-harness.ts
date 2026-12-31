@@ -7,7 +7,7 @@ import * as commands from '#lib/tauri-commands/index.js'
 import type { ArchiveExamination } from '#lib/ipc/bindings.js'
 import type { DialogOperation } from '../write-operation-types'
 import type { ExtractableRows } from './extract-types'
-import type { MoveDoubt, NameFilter, VolumeConflictInfo } from '#lib/tauri-commands/index.js'
+import type { ConflictCheckRequest, MoveDoubt, VolumeConflictInfo } from '#lib/tauri-commands/index.js'
 import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 export const startScanPreviewMock = vi.mocked(commands.startScanPreview)
@@ -32,26 +32,16 @@ interface ScanCompleteEvent {
   leftOutByFilter?: number
 }
 
-// `scanVolumeForConflicts`'s real signature (`mtp.ts`) is positional all the way down to
-// the raw IPC binding, so the exposed mock (below, in the `#lib/tauri-commands` factory)
-// stays positional too; this inner mock is what tests actually assert against, as a named
-// payload so a future edit can't silently swap `volumeId` and `destPath`.
-export const scanVolumeForConflictsMock = vi.fn<
-  (payload: {
-    volumeId: string
-    sourceItems: unknown[]
-    destPath: string
-    sourceVolumeId?: string
-    sourcePaths?: string[]
-    onlyFiles?: NameFilter | null
-  }) => Promise<VolumeConflictInfo[]>
->(() => Promise.resolve([]))
+export const scanVolumeForConflictsMock = vi.fn<(request: ConflictCheckRequest) => Promise<VolumeConflictInfo[]>>(() =>
+  Promise.resolve([]),
+)
 
 // Destination-existence probe (`destinationExists`, which counts a name the
 // volume holds in another Unicode spelling) behind the "this folder will be
 // created" warning.
-// Defaults to "exists" so most tests see no warning; a test overrides it. Same
-// positional-real-signature reasoning as `scanVolumeForConflictsMock` above.
+// Defaults to "exists" so most tests see no warning; a test overrides it. The real
+// signature is positional, so the exposed mock is too; this inner one takes a named
+// payload, so an edit can't silently swap `path` and `volumeId`.
 export const destinationExistsMock = vi.fn<
   (payload: { path: string; volumeId?: string }) => Promise<{ data: boolean; timedOut: boolean }>
 >(() => Promise.resolve({ data: true, timedOut: false }))
@@ -146,15 +136,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   }),
   onScanPreviewError: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewCancelled: vi.fn(() => Promise.resolve(() => {})),
-  scanVolumeForConflicts: (
-    _checkId: string,
-    volumeId: string,
-    sourceItems: unknown[],
-    destPath: string,
-    sourceVolumeId?: string,
-    sourcePaths?: string[],
-    onlyFiles?: NameFilter | null,
-  ) => scanVolumeForConflictsMock({ volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths, onlyFiles }),
+  scanVolumeForConflicts: (request: ConflictCheckRequest) => scanVolumeForConflictsMock(request),
   destinationExists: (path: string, volumeId?: string) => destinationExistsMock({ path, volumeId }),
   examineArchive: (volumeId: string, archivePath: string) => examineArchiveMock({ volumeId, archivePath }),
   freeArchivePath: (path: string, volumeId: string) => freeArchivePathMock({ path, volumeId }),

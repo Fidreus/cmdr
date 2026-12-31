@@ -836,10 +836,11 @@ async fn a_copy_preflight_onto_a_phone_nobody_dialed_says_it_is_not_connected() 
     let refused = scan_volume_for_conflicts(
         "adb-undialed-check".to_string(),
         phone.volume_id.to_string(),
-        vec![],
         phone.sdcard.to_string_lossy().into_owned(),
-        Some(local.volume_id.to_string()),
-        Some(vec!["photo.jpg".to_string()]),
+        local.volume_id.to_string(),
+        vec!["photo.jpg".to_string()],
+        None,
+        false,
         None,
     )
     .await

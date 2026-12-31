@@ -201,8 +201,8 @@ async fn a_dialogs_checks_take_null_for_a_choice_nobody_made() {
     let check = |only_files: Value| {
         json!({
             "checkId": "check", "volumeId": "root", "destPath": "/Users/you",
-            "sourceItems": [{ "name": "a.txt", "size": 1, "modified": null, "isDirectory": false }],
-            "sourceVolumeId": null, "sourcePaths": null, "onlyFiles": only_files,
+            "sourceVolumeId": "root", "sourcePaths": ["/Users/you/Documents/a.txt"],
+            "destinationName": null, "sourceIsDirectory": false, "onlyFiles": only_files,
         })
     };
     for (only_files, clashes) in [(Value::Null, 1), (json!({ "include": ["*.jpg"], "exclude": [] }), 0)] {

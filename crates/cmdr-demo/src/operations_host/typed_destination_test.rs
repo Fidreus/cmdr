@@ -116,10 +116,9 @@ async fn the_conflict_scan_looks_in_the_parent_a_dot_dot_names() {
         "scan_volume_for_conflicts",
         json!({
             "checkId": "check-1", "volumeId": "root", "destPath": "/Users/you/Documents/..",
-            "sourceItems": [
-                { "name": "a.txt", "size": 7, "modified": null },
-                { "name": "only here.txt", "size": 7, "modified": null },
-            ],
+            "sourceVolumeId": "root",
+            "sourcePaths": ["/Users/you/Documents/a.txt", "/Users/you/Documents/only here.txt"],
+            "sourceIsDirectory": false,
         }),
     )
     .await;

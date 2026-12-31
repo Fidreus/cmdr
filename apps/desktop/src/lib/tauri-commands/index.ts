@@ -1037,7 +1037,7 @@ export type {
   MtpDeviceDisconnectedEvent,
   VolumeConflictInfo,
   VolumeCopyConfig,
-  SourceItemInput,
+  ConflictCheckRequest,
 } from './mtp'
 
 // Rename

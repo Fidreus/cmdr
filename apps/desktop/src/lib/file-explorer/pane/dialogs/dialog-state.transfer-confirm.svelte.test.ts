@@ -299,28 +299,27 @@ describe('an MCP confirm on the transfer dialog', () => {
     expect(commands.scanVolumeForConflicts).not.toHaveBeenCalled()
   })
 
-  it('waits for a scan that is still registering its listeners, and hands its preview over', async () => {
+  it('starts at once while its scan is still registering its listeners, and lets that scan go', async () => {
     const { dialogs, target, onDismissAll } = openTransferDialog()
     await vi.waitFor(() => {
       expect(commands.onScanPreviewProgress).toHaveBeenCalled()
     })
 
     confirmFromMcp(dialogs)
-    await settle()
-    expect(dialogs.showTransferProgressDialog).toBe(false)
-    registrations.resolve(undefined)
     await operationStarted(dialogs, target)
+    // Nothing was sent, so there's no preview to hand over: the copy walks its sources itself.
+    expect(dialogs.transferProgressProps?.previewId).toBeNull()
+    registrations.resolve(undefined)
     await settle()
 
     expect(rejections).toEqual([])
     expect(onDismissAll).not.toHaveBeenCalled()
-    expect(dialogs.transferProgressProps?.previewId).toBe('preview-1')
-    expect(commands.cancelScanPreview).not.toHaveBeenCalled()
+    expect(commands.startScanPreview).not.toHaveBeenCalled()
     expect(unlistens.length).toBeGreaterThan(0)
     for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
   })
 
-  it('waits for a preview start still on its way, and hands the dialog’s id over uncancelled', async () => {
+  it('starts at once with a preview start still on its way, and hands the dialog’s id over uncancelled', async () => {
     const preview = deferred<{ previewId: string }>()
     vi.mocked(commands.startScanPreview).mockReturnValue(preview.promise)
     registrations.resolve(undefined)
@@ -330,15 +329,13 @@ describe('an MCP confirm on the transfer dialog', () => {
     })
 
     confirmFromMcp(dialogs)
-    await settle()
-    expect(dialogs.showTransferProgressDialog).toBe(false)
-    preview.resolve({ previewId: 'preview-late' })
     await operationStarted(dialogs, target)
+    expect(dialogs.transferProgressProps?.previewId).toBe('preview-1')
+    preview.resolve({ previewId: 'preview-late' })
     await settle()
 
     expect(rejections).toEqual([])
     expect(onDismissAll).not.toHaveBeenCalled()
-    expect(dialogs.transferProgressProps?.previewId).toBe('preview-1')
     expect(commands.cancelScanPreview).not.toHaveBeenCalled()
   })
 

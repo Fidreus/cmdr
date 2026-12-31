@@ -639,10 +639,11 @@ the backend drops identity moves. The frontend check is lexical; the backend set
 instead compares complete destinations, as described in § "Single-item destinations".
 
 What the pre-confirm conflict check owes that backend is the SOURCE side of the question:
-`transfer-conflict-check.svelte.ts` forwards `sourceVolumeId` and `sourcePaths` to `scanVolumeForConflicts`, and only
-with those can the command drop the collisions that name a source itself. Without them the check matches by name alone,
-every source of a same-folder copy comes back as its own clash, and the dialog grows a conflict count, the
-overwrite/skip/rename radios, and a bulk-skip list naming the files the user asked to duplicate.
+`transfer-conflict-check.svelte.ts` sends `sourceVolumeId` and `sourcePaths` to `scanVolumeForConflicts`, and only with
+those can the command drop the collisions that name a source itself. Each path goes once, and the backend reads the
+names off them (`SourceItemInput::of_sources`): 200,000 names beside the paths are another 15 MB in front of the copy's
+start. Matched by name alone, every source of a same-folder copy comes back as its own clash, and the dialog grows a
+conflict count, the overwrite/skip/rename radios, and a bulk-skip list naming the files the user asked to duplicate.
 `transfer-conflict-check.svelte.test.ts` pins it with a mock that behaves like that backend rather than answering a
 canned list.
 

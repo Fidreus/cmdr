@@ -377,15 +377,12 @@ pub async fn destination_root_echo(dest_volume_id: String, dest_path: String) ->
     })
 }
 
-/// Checks which source items already exist at the destination. Returns conflict details for UI.
+/// Checks which sources already exist at the destination. Returns conflict details for UI.
 ///
-/// When `source_volume_id` and `source_paths` are both provided, each item's
-/// `is_directory` and `size` are resolved authoritatively on the source volume
-/// via one `get_metadata` per top-level path (see `stat_source_paths`: strictly
-/// O(top-level items), never a subtree walk), overriding whatever the caller
-/// passed in `source_items`. This lets the dialog classify dir-vs-dir collisions
-/// as silent merges without the FE having to plumb per-item types. Callers that
-/// don't pass the source volume keep the legacy name-only behavior.
+/// The sources are matched by name (`SourceItemInput::of_sources`), and each one that
+/// collides has its real kind and size read from the source volume (one `get_metadata`
+/// per colliding top-level path, never a subtree walk), so the dialog can tell a
+/// dir-vs-dir merge from a clash.
 ///
 /// A thin wrapper: the budgeted scan itself is
 /// `Operations::scan_volume_for_conflicts_within`,
@@ -397,15 +394,18 @@ pub async fn scan_volume_for_conflicts(
     // when it closes or its target changes, even before this call arrives.
     check_id: String,
     volume_id: String,
-    source_items: Vec<SourceItemInput>,
     dest_path: String,
-    source_volume_id: Option<String>,
-    source_paths: Option<Vec<String>>,
+    source_volume_id: String,
+    source_paths: Vec<String>,
+    // The name the dialog gave a single item at the destination; `None` keeps its own.
+    destination_name: Option<String>,
+    // Whether the sources are folders, as far as the dialog knows: a hint until the volume answers.
+    source_is_directory: bool,
     // The files a copy takes, by name: one it leaves out is no conflict. `None` takes all.
     only_files: Option<NameFilter>,
 ) -> Result<Vec<ScanConflict>, VolumeScanError> {
     let volume_id = VolumeId::from_wire(volume_id);
-    let source_volume_id = source_volume_id.map(VolumeId::from_wire);
+    let source_volume_id = VolumeId::from_wire(source_volume_id);
     // Before `install` no volume is registered, so the destination isn't found.
     let Ok(engine) = operations() else {
         return Err(VolumeScanError::DestinationVolumeNotFound { volume_id });
@@ -416,10 +416,11 @@ pub async fn scan_volume_for_conflicts(
         Ok(None) => dest_path,
         Err(refusal) => return Err(refusal.into_scan_error(dest_path)),
     };
-    // The sources are only hints for the dialog (types and sizes, the self-collision
-    // filter): a set the edge refuses (a `..` no pane sends) falls back to the
-    // name-only check the caller's items already allow, ❌ never a failed scan.
-    let source_paths = source_paths.and_then(|texts| wire_path::start_paths(texts.iter().map(String::as_str)).ok());
+    let source_items = SourceItemInput::of_sources(&source_paths, destination_name.as_deref(), source_is_directory);
+    // The names above are the check. The places are only hints for the dialog (types and
+    // sizes, the self-collision filter): a set the edge refuses (a `..` no pane sends)
+    // falls back to the name-only check, ❌ never a failed scan.
+    let source_paths = wire_path::start_paths(source_paths.iter().map(String::as_str)).ok();
     engine
         .scan_volume_for_conflicts_within(
             Deadline::new(CONFLICT_CHECK_BUDGET),
@@ -427,7 +428,7 @@ pub async fn scan_volume_for_conflicts(
             volume_id,
             source_items,
             dest_path,
-            source_volume_id,
+            Some(source_volume_id),
             source_paths,
         )
         .await

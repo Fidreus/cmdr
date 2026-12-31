@@ -363,5 +363,5 @@ text only (`../ask-cmdr/DETAILS.md` § The "Why this name" column).
   two values across the whole range), and those say so at the call site.
 
 `VolumeCopyConfig.destinationName` preserves the named local-copy request across IPC. Contract:
-`../file-operations/transfer/DETAILS.md` § "Single-item destinations". `SourceItemInput.isDirectory` can supply the
-known selection kind when a conflict probe checks an alternate name.
+`../file-operations/transfer/DETAILS.md` § "Single-item destinations". `ConflictCheckRequest.sourceIsDirectory` can
+supply the known selection kind when a conflict probe checks an alternate name.

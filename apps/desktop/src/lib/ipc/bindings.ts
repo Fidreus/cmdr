@@ -3963,15 +3963,12 @@ export const commands = {
   examineArchive: (volumeId: string, archivePath: string) =>
     __TAURI_INVOKE<ArchiveExamination>('examine_archive', { volumeId, archivePath }),
   /**
-   *  Checks which source items already exist at the destination. Returns conflict details for UI.
+   *  Checks which sources already exist at the destination. Returns conflict details for UI.
    *
-   *  When `source_volume_id` and `source_paths` are both provided, each item's
-   *  `is_directory` and `size` are resolved authoritatively on the source volume
-   *  via one `get_metadata` per top-level path (see `stat_source_paths`: strictly
-   *  O(top-level items), never a subtree walk), overriding whatever the caller
-   *  passed in `source_items`. This lets the dialog classify dir-vs-dir collisions
-   *  as silent merges without the FE having to plumb per-item types. Callers that
-   *  don't pass the source volume keep the legacy name-only behavior.
+   *  The sources are matched by name (`SourceItemInput::of_sources`), and each one that
+   *  collides has its real kind and size read from the source volume (one `get_metadata`
+   *  per colliding top-level path, never a subtree walk), so the dialog can tell a
+   *  dir-vs-dir merge from a clash.
    *
    *  A thin wrapper: the budgeted scan itself is
    *  `Operations::scan_volume_for_conflicts_within`,
@@ -3980,10 +3977,11 @@ export const commands = {
   scanVolumeForConflicts: (
     checkId: string,
     volumeId: string,
-    sourceItems: SourceItemInput[],
     destPath: string,
-    sourceVolumeId: string | null,
-    sourcePaths: string[] | null,
+    sourceVolumeId: string,
+    sourcePaths: string[],
+    destinationName: string | null,
+    sourceIsDirectory: boolean,
     onlyFiles: {
       // Patterns a name must match one of; empty takes every name.
       include?: string[]
@@ -3995,10 +3993,11 @@ export const commands = {
       __TAURI_INVOKE('scan_volume_for_conflicts', {
         checkId,
         volumeId,
-        sourceItems,
         destPath,
         sourceVolumeId,
         sourcePaths,
+        destinationName,
+        sourceIsDirectory,
         onlyFiles,
       }),
     ),
@@ -30957,22 +30956,6 @@ export type SourceItemDone = {
   outcome: SourceItemOutcome
   // Why a `skipped` item was left alone, when the engine knows a typed reason.
   skipReason: SkipReason | null
-}
-
-// Input type for source item information (used by `scan_volume_for_conflicts`).
-export type SourceItemInput = {
-  // File/directory name.
-  name: string
-  // Size in bytes.
-  size: number
-  // Modification time (Unix timestamp in seconds).
-  modified: number | null
-  /**
-   *  `true` when the source item is a directory. The FE has this from the
-   *  `FileEntry` it already holds; it lets `scan_for_conflicts` flag a
-   *  dir-vs-dir collision the FE can classify as a silent merge.
-   */
-  isDirectory?: boolean
 }
 
 /**

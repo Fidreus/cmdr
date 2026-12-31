@@ -189,10 +189,14 @@ impl DemoOperations {
                         Deadline::new(CONFLICT_CHECK_BUDGET),
                         a.check_id,
                         a.volume_id,
-                        a.source_items,
+                        SourceItemInput::of_sources(
+                            &a.source_paths,
+                            a.destination_name.as_deref(),
+                            a.source_is_directory,
+                        ),
                         dest_path,
-                        a.source_volume_id,
-                        a.source_paths.and_then(|texts| self.wire_paths(&texts).ok()),
+                        Some(a.source_volume_id),
+                        self.wire_paths(&a.source_paths).ok(),
                     )
                     .await
                     .map(|conflicts| CopyFilter::of(&a.only_files.unwrap_or_default()).conflicts_it_meets(conflicts)),
@@ -356,11 +360,12 @@ struct ConflictScanArgs {
     check_id: String,
     #[serde(with = "cmdr_fs::volume::stored_volume_id")]
     volume_id: VolumeId,
-    source_items: Vec<SourceItemInput>,
     dest_path: String,
-    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
-    source_volume_id: Option<VolumeId>,
-    source_paths: Option<Vec<String>>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    source_volume_id: VolumeId,
+    source_paths: Vec<String>,
+    destination_name: Option<String>,
+    source_is_directory: bool,
     only_files: Option<NameFilter>,
 }
 
