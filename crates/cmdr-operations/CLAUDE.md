@@ -49,7 +49,7 @@ Full: `DETAILS.md` § "Must-knows, in full".
 - **Each delete, rename, or replace proves itself** (`operations-removals`).
 - **Every mutation journals through its `OpScope`**, a VOLUME op with its REAL volume id. ❌ No rotation temp as
   `ItemKind::Temp`. A landed row's node (`journal_landed.rs`) is read AFTER the item's last date write.
-- **A drive that LEFT: ask the mount table**, ❌ no errno.
+- **A drive that LEFT: ask the mount table**, ❌ errno.
 - **Copy reserves `total_bytes`**, ❌ never `dedup_bytes`; NSURL only on a `statvfs` shortfall.
 - **❌ The `types` floor `use`s no sibling.** `LifecycleStatus` is the ONE lifecycle answer.
 - **A local start reads each source ONCE** (`preflight.rs`: cancellable, reporting `Preparing`); ❌ no second pass.
