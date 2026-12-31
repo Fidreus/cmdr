@@ -358,6 +358,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "the agent view tests read the tool-label key list (`cmdr-tools/src/tests/agent_view_tests.rs`)"},
 	{Glob: "apps/desktop/test/fixtures/encodings/**", Effect: scopeReaders, Readers: []string{"cmdr", "cmdr-tools"},
 		Why: "the encoding-inspect tests read these fixtures (`cmdr-tools/src/read/inspect/tests.rs`)"},
+	{Glob: "apps/desktop/src-tauri/resources/bin/cmdr", Effect: scopeReaders, Readers: []string{"cmdr", "cmdr-cli"},
+		Why: "`cmdr-cli` holds the script's list of verbs to its own, and runs the script end to end"},
 	{Glob: "apps/desktop/scripts/download-llama-server.go", Effect: scopeReaders, Readers: []string{"cmdr"},
 		Why: "the app's `build.rs` reruns on it"},
 	{Glob: "apps/website/public/mdm/**", Effect: scopeReaders, Readers: []string{"cmdr"},
