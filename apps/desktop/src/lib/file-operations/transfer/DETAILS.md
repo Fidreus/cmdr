@@ -368,7 +368,8 @@ destinations".
      paths the answer takes a moment (#1952). A copy or move answers before its checks and says `phase: 'preparing'`,
      none of all of them, at once (`crates/cmdr-operations/DETAILS.md` § "An id before the checks"), so Cancel works
      from there, and a check that refuses arrives as `write-error` rather than as a refused start (both open the same
-     error dialog; an MCP confirm has heard "started" by then). Then a local start reads each source once
+     error dialog). ❗ Only where this dialog shows it: an MCP confirm and a background start send `answersAfterChecks`
+     (`transfer-dispatch.ts`), so they hear the refusal as the start's answer. Then a local start reads each source once
      (`crates/cmdr-operations/src/preflight.rs`) and counts up, items checked of all of them: the title says "Checking
      the selected items…" and the shared readout shows the count bar (`progressCountKind` counts items; no bytes, so no
      size bar).

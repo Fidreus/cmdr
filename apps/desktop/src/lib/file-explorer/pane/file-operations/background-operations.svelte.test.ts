@@ -131,6 +131,14 @@ describe('starting in the background', () => {
     )
   })
 
+  it('asks for the answer after the checks, since no dialog would show a later refusal', async () => {
+    const { background } = makeBackground()
+
+    await background.start(copyProps())
+
+    expect(vi.mocked(copyBetweenVolumes).mock.lastCall?.[4]?.answersAfterChecks).toBe(true)
+  })
+
   it('claims nothing in the foreground, so a clash in the job is the conflict host’s to ask', async () => {
     let claimDuringDispatch: boolean | null = null
     vi.mocked(copyBetweenVolumes).mockImplementationOnce(() => {

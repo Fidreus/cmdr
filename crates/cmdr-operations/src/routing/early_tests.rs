@@ -118,12 +118,14 @@ impl Rig {
             dest_path: asked.dest,
             config: asked.config,
             initiator: Initiator::User,
-            read: Box::new(move |config| {
-                let _ = waits.recv();
-                let says = Box::new(move |_: &OperationId, prepared| {
-                    let _ = says.send(prepared);
-                });
-                Ok((sources, config, says))
+            with_id: Box::new(move |_| {
+                Box::new(move |config| {
+                    let _ = waits.recv();
+                    let says = Box::new(move |_: &OperationId, prepared| {
+                        let _ = says.send(prepared);
+                    });
+                    Ok((sources, config, says))
+                })
             }),
         };
         let started = match asked.is_move {
@@ -474,6 +476,72 @@ async fn a_volume_thats_gone_and_a_place_that_isnt_there_are_refused_before_the_
     }
 }
 
+/// With nobody watching it, a start says no itself: typed, once, and nothing else to hear. Its id is known
+/// to its caller before its row is out all the same.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_that_answers_after_its_checks_hears_every_refusal() {
+    use std::sync::Mutex;
+    for (sources, unread) in [
+        (vec!["people/me"], false),
+        (vec!["from/a.txt"], true),
+        (vec!["from/a.txt"], false),
+    ] {
+        let rig = Rig::new();
+        let mut asked = rig.asked(true, &sources, "to");
+        asked.config.answers_after_checks = true;
+        let before = rig.everything();
+        let sources = app_paths_of(&asked.sources);
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let (hears_id, hears_end) = (Arc::clone(&told), Arc::clone(&told));
+        let engine = (*rig.engine).clone();
+        let transfer = EarlyTransfer {
+            events: Arc::clone(&rig.heard) as Arc<dyn OperationEventSink>,
+            source_volume_id: root_volume_id(),
+            item_count: 1,
+            first_sources: sources.clone(),
+            dest_volume_id: root_volume_id(),
+            dest_path: asked.dest,
+            config: asked.config,
+            initiator: Initiator::User,
+            with_id: Box::new(move |id| {
+                assert!(engine.list_operations().is_empty(), "before anyone sees it");
+                hears_id.lock_ignore_poison().push((id.clone(), None));
+                Box::new(move |config| {
+                    if unread {
+                        return Err(WriteOperationError::SourceNotFound { path: "x/../y".into() });
+                    }
+                    let says = Box::new(move |id: &OperationId, prepared| {
+                        hears_end.lock_ignore_poison().push((id.clone(), Some(prepared)));
+                    });
+                    Ok((sources, config, says))
+                })
+            }),
+        };
+
+        let answer = transfer.begin_move(&rig.engine).await;
+
+        let told = told.lock_ignore_poison().clone();
+        match answer {
+            Ok(started) => {
+                let id = OperationId::from_wire(started.operation_id.as_str());
+                assert_eq!(told, [(id.clone(), None), (id, Some(PreparedAs::Started))]);
+                rig.settled().await;
+                assert!(rig.dir.join("to/a.txt").exists());
+            }
+            Err(refused) => {
+                match unread {
+                    true => assert!(matches!(refused, WriteOperationError::SourceNotFound { .. })),
+                    false => assert!(matches!(refused, WriteOperationError::HomeFolder { .. })),
+                }
+                assert_eq!(told.len(), if unread { 1 } else { 2 });
+                assert!(rig.heard.errors.lock_ignore_poison().is_empty(), "said once");
+                assert!(rig.heard.settled.lock_ignore_poison().is_empty(), "said once");
+                rig.assert_no_trace("refused", &before);
+            }
+        }
+    }
+}
+
 /// A list the app can't read is the operation's ending too.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_list_that_cant_be_read_ends_the_operation() {
@@ -488,7 +556,7 @@ async fn a_list_that_cant_be_read_ends_the_operation() {
         dest_path: app_path_of(&rig.dir.join("to")).wire().into_owned(),
         config: VolumeCopyConfig::default(),
         initiator: Initiator::User,
-        read: Box::new(|_| Err(WriteOperationError::SourceNotFound { path: "x/../y".into() })),
+        with_id: Box::new(|_| Box::new(|_| Err(WriteOperationError::SourceNotFound { path: "x/../y".into() }))),
     };
     transfer.begin_move(&rig.engine).await.expect("it has its id");
     rig.settled().await;
@@ -511,7 +579,7 @@ async fn a_panic_in_the_checks_still_ends_the_operation() {
         dest_path: app_path_of(&rig.dir.join("to")).wire().into_owned(),
         config: VolumeCopyConfig::default(),
         initiator: Initiator::User,
-        read: Box::new(|_| panic!("on purpose")),
+        with_id: Box::new(|_| Box::new(|_| panic!("on purpose"))),
     };
     transfer.begin_copy(&rig.engine).await.expect("it has its id");
     rig.settled().await;

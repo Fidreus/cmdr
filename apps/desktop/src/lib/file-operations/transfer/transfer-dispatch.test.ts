@@ -490,6 +490,17 @@ describe('startTransferOperation', () => {
     expect(emit).toHaveBeenCalledWith('mcp-response', { requestId: 'req-1', ok: true, operationId: 'op-1' })
   })
 
+  it.each(['copy', 'move'] as const)('has a %s answer after its checks only when an agent waits', async (kind) => {
+    const command = kind === 'copy' ? copyBetweenVolumes : moveBetweenVolumes
+    const sent = () => vi.mocked(command).mock.lastCall?.[4]?.answersAfterChecks ?? false
+
+    await startTransferOperation({ ...makeConfig({ operationType: kind }), mcpRequestId: 'req-4' })
+    expect(sent()).toBe(true)
+
+    await startTransferOperation(makeConfig({ operationType: kind }))
+    expect(sent()).toBe(false)
+  })
+
   it('stays quiet on MCP when no agent is waiting', async () => {
     await startTransferOperation(makeConfig())
 

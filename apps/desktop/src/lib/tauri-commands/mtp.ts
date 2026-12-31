@@ -140,6 +140,8 @@ export interface VolumeCopyConfig {
   firstStartedByAgent?: boolean
   /** Move only: a paste of cut files, which goes on from what a stopped one of the same cut brought. */
   pastesCut?: boolean
+  /** Copy and move only: answer once every check ended, so a refusal is the start's own answer. */
+  answersAfterChecks?: boolean
   /** The person was told folders here may be links to other folders, and chose to go on. */
   acceptHiddenLinks?: boolean
 }

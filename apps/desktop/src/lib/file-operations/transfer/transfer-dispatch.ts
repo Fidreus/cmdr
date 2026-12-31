@@ -120,6 +120,9 @@ export interface TransferDispatchConfig {
   askFinderToTrash?: boolean
   /** `true` from the person's "Go on anyway" where nobody can tell a share's links from its folders. */
   acceptHiddenLinks?: boolean
+  /** Copy and move only: no dialog will show this operation, so the backend answers once its checks
+   *  ended, and a refusal is this start's. Without it, a refusal the checks come to is a `write-error`. */
+  answersAfterChecks?: boolean
 }
 
 /** The sources split by kind for the backend's queue summary, when the caller knew. */
@@ -187,7 +190,9 @@ export async function startTransferOperation(config: TransferStartConfig): Promi
     sourcesNoun: pluralize(config.sourcePaths.length, 'source'),
   })
   try {
-    const { operationId } = await dispatchTransferOperation(config)
+    // An agent hears only this answer, so it's the whole one.
+    const answersAfterChecks = config.answersAfterChecks ?? config.mcpRequestId !== undefined
+    const { operationId } = await dispatchTransferOperation({ ...config, answersAfterChecks })
     log.info('{op} operation started with operationId: {operationId}', { op: config.operationType, operationId })
     if (config.mcpRequestId) answerOperationStarted(config.mcpRequestId, operationId)
     return { started: true, operationId }
@@ -305,6 +310,7 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
       firstStartedByAgent: config.firstStartedByAgent ?? false,
       pastesCut: config.pastesCut ?? false,
       acceptHiddenLinks: config.acceptHiddenLinks,
+      answersAfterChecks: config.answersAfterChecks,
     }
     // A rename that copies, confirmed in the Move dialog: one source, one volume.
     if (config.newName !== undefined) {
@@ -358,6 +364,7 @@ function dispatchCopy(
     sourceKinds,
     osJunkFiles,
     acceptHiddenLinks: config.acceptHiddenLinks,
+    answersAfterChecks: config.answersAfterChecks,
   }
   if (config.extract) {
     const { archivePath, landing } = config.extract

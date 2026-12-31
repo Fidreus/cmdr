@@ -2506,7 +2506,8 @@ the checks still read the selection (#1975; at 200,000 files they take about hal
 Two doors:
 
 - **The window's, `EarlyTransfer::begin_copy` / `begin_move`**: answers with the id, and reads the list and checks it on
-  the host's runtime. The caller hands over the first few sources, the count, and a closure that reads the rest.
+  the host's runtime. The caller hands over the first few sources, the count, and `with_id`: it hears the id before the
+  row is out, takes what the operation has to hold from then on (a pasted cut), and answers how to read the rest.
   - **Refused before the id**, so the dialog hears it as the start's answer: a volume that's gone, a destination that
     isn't there, takes no writes, or can't be told, a move out of a snapshot, a filter on a move, a bad path among the
     first few.
@@ -2516,6 +2517,11 @@ Two doors:
     kept row of one has no Retry: nothing of it is known to go on from.
   - A folder into itself, a link that leads back into it, a missing source, and a destination that can't be written were
     the running operation's before too (§ "One read of each source").
+  - **With `VolumeCopyConfig::answers_after_checks`** it's the same start, its row and its Cancel included, but the
+    command answers once the checks end, so every refusal is typed and nothing is emitted. The frontend sets it for a
+    start no dialog shows (F2 in the setup dialog) and one an agent waits for: they'd hear "started" and then nothing. A
+    job the person sends to the background while it's being checked has answered already: a refusal is its failed row
+    and toast.
   - It says `Preparing`, 0 of all of them, right after the row is out. ❌ No count of its own while the route runs: the
     pass that follows counts the same items, and a number that falls back to zero is a lie.
 - **Everyone else's, `start_volume_copy` / `start_volume_move`** (an agent, the shell's `cmdr move`, an approved

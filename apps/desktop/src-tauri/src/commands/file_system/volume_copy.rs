@@ -112,19 +112,21 @@ async fn early_transfer(
         dest_path,
         config: config.unwrap_or_default(),
         initiator,
-        read: Box::new(move |mut config| {
-            let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
-            drop(source_paths);
-            if is_move && config.pastes_cut {
-                // The same cut again after a stop goes on from there, as "Move the rest" does.
-                let last = crate::clipboard::cut_paste::last_paste(&sources);
-                config.landed_before.go_on_from(last);
-            }
-            let its_sources = sources.clone();
-            let once_prepared = Box::new(move |operation_id: &OperationId, prepared| {
-                claim_what_it_takes(operation_id, prepared, &its_sources, is_move);
-            });
-            Ok((sources, config, once_prepared))
+        with_id: Box::new(move |_| {
+            Box::new(move |mut config| {
+                let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
+                drop(source_paths);
+                if is_move && config.pastes_cut {
+                    // The same cut again after a stop goes on from there, as "Move the rest" does.
+                    let last = crate::clipboard::cut_paste::last_paste(&sources);
+                    config.landed_before.go_on_from(last);
+                }
+                let its_sources = sources.clone();
+                let once_prepared = Box::new(move |operation_id: &OperationId, prepared| {
+                    claim_what_it_takes(operation_id, prepared, &its_sources, is_move);
+                });
+                Ok((sources, config, once_prepared))
+            })
         }),
     })
 }

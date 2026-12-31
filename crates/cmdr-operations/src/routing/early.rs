@@ -6,7 +6,9 @@
 //!
 //! - **The window's** ([`EarlyTransfer::begin_copy`], [`EarlyTransfer::begin_move`]) answers
 //!   with the id at once. What it can ask without the whole list still refuses before the id. A later
-//!   refusal is the operation's own ending: `write-error`, then `write-settled`.
+//!   refusal is the operation's own ending: `write-error`, then `write-settled`. ❗ Only a view that
+//!   shows the operation hears that, so a start with none asks for its answer after the checks
+//!   ([`VolumeCopyConfig::answers_after_checks`]) and gets every refusal as the start's.
 //! - **Everyone else's** ([`Operations::start_volume_copy`], [`Operations::start_volume_move`]: an
 //!   agent, the shell, a Retry) waits for the checks, so a refusal comes back typed to whoever asked.
 //!   The operation is on the list meanwhile, and a Cancel there ends it as it does the window's.
@@ -28,7 +30,11 @@ use crate::types::{
 };
 use crate::wire_paths::text_without_trailing_separators;
 
-/// Reads the rest of an [`EarlyTransfer`], off the caller's path. Its refusal is the operation's.
+/// Hears the id of an [`EarlyTransfer`] before anyone else does, and answers how to read the rest.
+type WithItsId = Box<dyn FnOnce(&OperationId) -> ReadTransfer + Send>;
+
+/// Reads the rest of an [`EarlyTransfer`], off the caller's path. Its refusal is the operation's. ❗ It's
+/// dropped unasked when a panic ends the checks, so whatever it holds goes back by itself.
 type ReadTransfer = Box<dyn FnOnce(VolumeCopyConfig) -> Result<WholeTransfer, WriteOperationError> + Send>;
 
 /// Hears how the checks of an [`EarlyTransfer`] ended, once.
@@ -67,8 +73,9 @@ pub struct EarlyTransfer {
     pub config: VolumeCopyConfig,
     /// Who started it.
     pub initiator: Initiator,
-    /// Reads the rest.
-    pub read: ReadTransfer,
+    /// Hears the id, and reads the rest. What the operation has to hold from its first moment on is
+    /// taken here.
+    pub with_id: WithItsId,
 }
 
 impl EarlyTransfer {
@@ -76,11 +83,12 @@ impl EarlyTransfer {
     pub const SOURCES_AHEAD: usize = ITEM_NAMES_SHOWN;
 
     /// Gives a copy its id and answers at once; the checks that read every source go on behind it.
+    /// With [`VolumeCopyConfig::answers_after_checks`] it answers once they end.
     ///
     /// # Errors
     ///
     /// What it can tell without the whole list: a volume that's gone, a destination that isn't there,
-    /// takes no writes, or can't be told.
+    /// takes no writes, or can't be told. Every refusal, when it answers after the checks.
     pub async fn begin_copy(self, engine: &Operations) -> Result<WriteOperationStartResult, WriteOperationError> {
         engine.begin(Kind::Copy, self).await
     }
@@ -128,6 +136,24 @@ struct Asked {
     to: AppPathBuf,
 }
 
+/// Why nothing started, when the checks didn't say.
+fn ended_without_a_word() -> WriteOperationError {
+    WriteOperationError::IoError {
+        path: String::new(),
+        message: "The start ended without starting anything".into(),
+    }
+}
+
+impl Prepared {
+    /// What a caller who waited for the checks hears. One canceled had started: it ended as canceled.
+    fn answer(self, refusal: Option<WriteOperationError>) -> Result<(), WriteOperationError> {
+        match self {
+            Self::HandedOver | Self::Canceled => Ok(()),
+            Self::NotStarted => Err(refusal.unwrap_or_else(ended_without_a_word)),
+        }
+    }
+}
+
 /// A start whose id is reserved. ❗ However its checks end, a dropped caller or a panic included, the
 /// reservation goes with them.
 struct Reserved {
@@ -155,10 +181,7 @@ impl Reserved {
             manager.free_reserved(&self.operation_id);
             return prepared;
         };
-        let error = refusal.cloned().unwrap_or_else(|| WriteOperationError::IoError {
-            path: String::new(),
-            message: "The start ended without starting anything".into(),
-        });
+        let error = refusal.cloned().unwrap_or_else(ended_without_a_word);
         // As an operation that runs ends: told while it's on the list, settled once it's off.
         events.emit_error(WriteErrorEvent::new(&self.operation_id, self.operation_type, error));
         manager.free_reserved(&self.operation_id);
@@ -205,12 +228,12 @@ impl Operations {
     /// Gives a start its id and puts it on the list.
     fn reserve(
         &self,
+        operation_id: OperationId,
         shown: Shown<'_>,
         (events, tells): (Arc<dyn OperationEventSink>, bool),
         (source_volume_id, dest_volume_id): (&VolumeId, &VolumeId),
         preview_id: Option<String>,
     ) -> Reserved {
-        let operation_id = cmdr_operation_log::new_operation_id();
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
             operation_type: shown.operation_type,
@@ -333,7 +356,8 @@ impl Operations {
                 destination: &destination,
             };
             let ends = (&source_volume_id, &dest_volume_id);
-            self.reserve(shown, (Arc::clone(&events), false), ends, config.preview_id.clone())
+            let id = cmdr_operation_log::new_operation_id();
+            self.reserve(id, shown, (Arc::clone(&events), false), ends, config.preview_id.clone())
         });
         let engine = reserved.as_ref().map_or(self, |reserved| &reserved.engine);
         let started = engine
@@ -419,7 +443,7 @@ impl Operations {
             dest_path,
             config,
             initiator,
-            read,
+            with_id,
         } = transfer;
         let Asked {
             operation_type,
@@ -456,7 +480,12 @@ impl Operations {
             items,
         };
         let ends = (&source_volume_id, &dest_volume_id);
-        let mut reserved = self.reserve(shown, (Arc::clone(&events), true), ends, config.preview_id.clone());
+        let answers_after_checks = config.answers_after_checks;
+        let tells = (Arc::clone(&events), !answers_after_checks);
+        let id = cmdr_operation_log::new_operation_id();
+        // ❗ Before the row is out: whoever sees it finds what it holds taken.
+        let read = with_id(&id);
+        let mut reserved = self.reserve(id, shown, tells, ends, config.preview_id.clone());
         let started = reserved.started();
         // ❗ After the list has the row: a view drops progress for an id it doesn't know.
         self.new_operation_state(std::time::Duration::from_millis(config.progress_interval_ms))
@@ -473,13 +502,10 @@ impl Operations {
                     0,
                 ),
             );
-        self.host().runtime().spawn(async move {
+        let checks = async move {
             let (source_paths, config, once_prepared) = match read(config) {
                 Ok(whole) => whole,
-                Err(refusal) => {
-                    reserved.end(Some(&refusal));
-                    return;
-                }
+                Err(refusal) => return reserved.end(Some(&refusal)).answer(Some(refusal)),
             };
             // Canceled while it read: nobody needs the checks.
             let refusal = if reserved.engine.start_was_canceled() {
@@ -498,13 +524,26 @@ impl Operations {
                 );
                 started.await.err()
             };
-            let prepared = match reserved.end(refusal.as_ref()) {
-                Prepared::HandedOver => PreparedAs::Started,
-                Prepared::Canceled => PreparedAs::Canceled,
-                Prepared::NotStarted => PreparedAs::Refused,
-            };
-            once_prepared(&reserved.operation_id, prepared);
-        });
+            let prepared = reserved.end(refusal.as_ref());
+            once_prepared(
+                &reserved.operation_id,
+                match prepared {
+                    Prepared::HandedOver => PreparedAs::Started,
+                    Prepared::Canceled => PreparedAs::Canceled,
+                    Prepared::NotStarted => PreparedAs::Refused,
+                },
+            );
+            prepared.answer(refusal)
+        };
+        if answers_after_checks {
+            // Boxed: a caller's future holds this one by value.
+            Box::pin(checks).await?;
+        } else {
+            self.host().runtime().spawn(async move {
+                // allowed-discarded-outcome: `Reserved` told the refusal as the operation's ending
+                let _ = checks.await;
+            });
+        }
         Ok(started)
     }
 

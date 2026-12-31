@@ -3500,6 +3500,12 @@ export const commands = {
        *  paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
        */
       pastesCut?: boolean
+      /**
+       *  Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+       *  start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+       *  answers with its id first, and a later refusal is a `write-error`.
+       */
+      answersAfterChecks?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -3601,6 +3607,12 @@ export const commands = {
        *  paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
        */
       pastesCut?: boolean
+      /**
+       *  Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+       *  start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+       *  answers with its id first, and a later refusal is a `write-error`.
+       */
+      answersAfterChecks?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -3702,6 +3714,12 @@ export const commands = {
        *  paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
        */
       pastesCut?: boolean
+      /**
+       *  Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+       *  start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+       *  answers with its id first, and a later refusal is a `write-error`.
+       */
+      answersAfterChecks?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -3799,6 +3817,12 @@ export const commands = {
        *  paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
        */
       pastesCut?: boolean
+      /**
+       *  Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+       *  start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+       *  answers with its id first, and a later refusal is a `write-error`.
+       */
+      answersAfterChecks?: boolean
     } | null,
     encryption: {
       // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
@@ -3911,6 +3935,12 @@ export const commands = {
        *  paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
        */
       pastesCut?: boolean
+      /**
+       *  Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+       *  start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+       *  answers with its id first, and a later refusal is a `write-error`.
+       */
+      answersAfterChecks?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -35766,6 +35796,12 @@ export type VolumeCopyConfig = {
    *  paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
    */
   pastesCut?: boolean
+  /**
+   *  Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+   *  start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+   *  answers with its id first, and a later refusal is a `write-error`.
+   */
+  answersAfterChecks?: boolean
 }
 
 /**

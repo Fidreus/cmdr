@@ -14,7 +14,8 @@
  * "Starting in the background"):
  *
  * - **A refused start** (the backend said no before anything ran) goes to the
- *   owner, which opens the error dialog with a Retry. Nothing else would say it.
+ *   owner, which opens the error dialog with a Retry. Nothing else would say it,
+ *   so the start answers only once its checks end (`answersAfterChecks`).
  * - **An archive password.** A copy out of an encrypted zip stops with
  *   `archive_needs_password`, which the backend does NOT retain as a failure: it
  *   is a question, and the progress dialog is normally who asks it. With no
@@ -152,7 +153,7 @@ export function createBackgroundOperations(deps: BackgroundOperationsDeps) {
     // Before the round trip: what's pressed during it isn't what started this.
     const press = keepsSelection ? null : pressBehind(props)
     log.info('{op} starting in the background', { op: transferOpLabel(props.operationType) })
-    const result = await startTransferOperation(props)
+    const result = await startTransferOperation({ ...props, answersAfterChecks: true })
     if (!result.started) {
       deps.onStartRefused(props, result.error, press)
       return

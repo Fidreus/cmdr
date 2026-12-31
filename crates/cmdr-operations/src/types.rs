@@ -681,6 +681,11 @@ pub struct VolumeCopyConfig {
     /// paste leaves alone what an earlier one of the same cut brought here already, and finishes it.
     #[serde(default)]
     pub pastes_cut: bool,
+    /// Copy and move only: answer once the checks that read the whole selection end, so a refusal is the
+    /// start's own answer. For a start no progress dialog watches, or one an agent waits for. Absent, it
+    /// answers with its id first, and a later refusal is a `write-error`.
+    #[serde(default)]
+    pub answers_after_checks: bool,
     /// The answers an operation nobody is watching starts with, so it never
     /// parks on a person. ❌ Never on the wire. See [`StartAnswers`].
     #[serde(skip)]
