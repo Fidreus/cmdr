@@ -160,3 +160,33 @@ async fn a_name_holding_an_escape_range_code_point_stats_by_the_devices_spelling
 
     device.teardown(test_connection_manager()).await;
 }
+
+/// The storage's own URL is its root, ❌ never an item in it: read as one, making a new folder in
+/// a new folder also left a folder named after the storage (`65537`) at the top of the phone.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn virtual_mtp_a_new_folder_in_a_new_folder_by_url_leaves_nothing_beside_it() {
+    let _guard = device_lock().await;
+    let device = connect_virtual_device(test_connection_manager()).await;
+    let volume = volume_for(test_connection_manager(), &device, None).await;
+    let internal = device.root().join("internal");
+    let names = || {
+        let mut names: Vec<_> = cmdr_fs::dir_read::read_dir(&internal)
+            .expect("the storage's folder lists")
+            .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = names();
+
+    let url = format!("{}/new/deeper", volume.root().wire().trim_end_matches('/'));
+    let asked = app_path::AppPathBuf::from_wire(&url).expect("a storage URL");
+    volume.create_directory_all(&asked).await.expect("both folders");
+
+    assert!(internal.join("new/deeper").is_dir());
+    let mut after = names();
+    after.retain(|name| name != "new");
+    assert_eq!(after, before);
+    assert!(volume.get_metadata(volume.root()).await.expect("the root").is_directory);
+    device.teardown(test_connection_manager()).await;
+}
