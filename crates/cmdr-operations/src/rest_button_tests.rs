@@ -540,8 +540,7 @@ async fn a_folders_rest_canceled_at_a_question_says_that_copies_are_there() {
 
         let said = run.events.cancelled.lock_ignore_poison()[1]
             .rollback
-            .originals_still_in_place
-            .clone();
+            .originals_still_in_place;
         let files = said
             .and_then(|said| said.files)
             .expect("❗ it says what's in both places");
