@@ -62,7 +62,7 @@
       "reason": "The setup shell: about 1,000 lines of script that wire one controller per concern (scan, conflict check, destination checks, extract, compress, operation keys, each in its own `.svelte.ts`) to one form. Every block that stands on its own is a component already (`TransferScanTallies`, `TransferScanNotice`, `TransferConflictsSection`, `CompressSection`, `ExtractSection`). What stays is the `Props` contract, the deriveds that combine several controllers into the box's one line of warnings, and `handleConfirm` / `handleCancel`, whose order across awaits is the data-safety part of this file and reads worse when it's spread out."
     },
     "apps/desktop/src/lib/file-operations/transfer/TransferProgressDialog.svelte": {
-      "lines": 886,
+      "lines": 978,
       "reason": "The execution shell, split where the seam was real: the title, the two footers, the milestones, the stall notice, the clash body, the readout, and the tree each have their own file, and `transfer-progress-state.svelte.ts` holds the state. What is left is the `Props` contract with its why-comments and the handover to that state (about 210 lines), the key and close handling, and one body template whose branches pick between those parts."
     },
     "apps/desktop/src/lib/file-operations/transfer/transfer-error-messages.parity.test.ts": {
