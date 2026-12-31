@@ -31,6 +31,12 @@ pub(crate) trait Along: Send + Sync {
         false
     }
 
+    /// Whether [`takes`](Self::takes) is asked about a file's row listed right before it goes. For
+    /// who has a review to hold it to: the folder's listing can be many files old by then.
+    fn asks_again(&self) -> bool {
+        false
+    }
+
     /// Whether `file`, read a moment ago, is one to move. One that isn't stays where it is
     /// ([`Carried::InPart`], or [`Carried::Stayed`] for a lone file).
     fn takes(&self, _file: &FileEntry) -> bool {
@@ -50,6 +56,10 @@ impl Along for ToTheEnd {}
 impl<A: Along> Along for Option<A> {
     fn stops(&self) -> bool {
         self.as_ref().is_some_and(Along::stops)
+    }
+
+    fn asks_again(&self) -> bool {
+        self.as_ref().is_some_and(Along::asks_again)
     }
 
     fn takes(&self, file: &FileEntry) -> bool {
@@ -183,7 +193,15 @@ async fn one_file(
     to: &AppPath,
     along: &dyn Along,
 ) -> Result<Carried, VolumeError> {
-    if !along.takes(entry) {
+    // The listing's row again, ❌ never a stat: an object store dates the two differently.
+    let again = match along.asks_again() {
+        true => match listed_again(volume, from).await? {
+            Some(row) => Some(row),
+            None => return Ok(Carried::Stayed),
+        },
+        false => None,
+    };
+    if !along.takes(again.as_ref().unwrap_or(entry)) {
         return Ok(Carried::Stayed);
     }
     let carried = move_one(volume, from, to).await?;
@@ -191,6 +209,18 @@ async fn one_file(
         along.moved(from);
     }
     Ok(carried)
+}
+
+/// The row `file` has in its folder's listing now. `None` when it's gone.
+async fn listed_again(volume: &dyn Volume, file: &AppPath) -> Result<Option<FileEntry>, VolumeError> {
+    let Some(folder) = file.parent() else {
+        return Ok(None);
+    };
+    match volume.list_files_again(folder, &[file.to_owned()]).await {
+        Ok(rows) => Ok(rows.into_iter().find(|row| row.path.as_app_path() == file)),
+        Err(VolumeError::NotFound(_)) => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<Carried, VolumeError> {

@@ -19,6 +19,9 @@ use super::query::body_error;
 use crate::ops::{self, ListObjectsParams};
 use crate::xml::parse_list_objects;
 
+/// How many keys to ask for when one file is asked about.
+const ONE_FILE_PAGE: u32 = 10;
+
 impl S3Volume {
     /// `Volume::list_files_again`. A file whose path means a folder by now has no row.
     pub(super) async fn list_files_again_impl(
@@ -60,7 +63,8 @@ impl S3Volume {
                 delimiter: Some("/"),
                 continuation_token: token.as_deref(),
                 start_after: start_after.as_deref().filter(|_| token.is_none()),
-                max_keys: None,
+                // One file's row, ❌ not the thousand after it. A key between makes it one more page.
+                max_keys: (files.len() == 1).then_some(ONE_FILE_PAGE),
             };
             let request = ops::list_objects(client.profile(), bucket, &params)
                 .map_err(|_| VolumeError::NotFound(remote.clone()))?;

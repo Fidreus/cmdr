@@ -115,6 +115,10 @@ impl Along for GoingAside<'_> {
         self.state.work_stopped()
     }
 
+    fn asks_again(&self) -> bool {
+        true
+    }
+
     fn takes(&self, file: &FileEntry) -> bool {
         let live = TargetExpectation::of_entry(file);
         self.reviewed

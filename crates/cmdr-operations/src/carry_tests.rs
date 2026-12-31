@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{InMemoryVolume, StreamWritten, Volume, VolumeError};
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, StreamWritten, Volume, VolumeError};
 
 use super::*;
 use crate::testing::app_path_buf;
@@ -306,4 +306,72 @@ async fn a_file_on_a_store_without_dates_stays() {
     assert_eq!(folder.expect("nothing failed"), Carried::InPart);
     assert!(there(&volume, "/d/a.txt").await && there(&volume, "/d/deep/b.txt").await);
     assert!(!there(&volume, "/a").await && !there(&volume, "/kept/a.txt").await);
+}
+
+/// Goes along the way a run that reviewed the folder does: each file has to be `reviewed` at this
+/// date and size.
+struct Reviewed {
+    at: u64,
+    size: u64,
+}
+
+impl Along for Reviewed {
+    fn asks_again(&self) -> bool {
+        true
+    }
+
+    fn takes(&self, file: &FileEntry) -> bool {
+        file.modified_at == Some(self.at) && file.size == Some(self.size)
+    }
+}
+
+/// A store where another app saves `victim` again, as long as before, right after the first folder
+/// was listed.
+struct SavedOnceListed {
+    inner: Arc<InMemoryVolume>,
+    victim: &'static AppPath,
+    saved: std::sync::atomic::AtomicBool,
+}
+
+crate::forward_volume_methods!(impl Volume for SavedOnceListed, inner => every_other_method {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn list_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        on_progress: Option<&'a (dyn Fn(ListingProgress) + Sync)>,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            let listed = self.inner.list_directory(path, on_progress).await;
+            if !self.saved.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                self.inner.replace_file_from_outside(self.victim, b"s".to_vec(), 4_000_000_000);
+            }
+            listed
+        })
+    }
+});
+
+/// ❗ A file saved again after its folder was listed stays, also at the same size, and the rest goes.
+#[tokio::test]
+async fn a_file_saved_after_its_folder_was_listed_stays() {
+    const REVIEWED: u64 = 1_700_000_000;
+    let inner = holding_a_folder(object_store()).await;
+    for path in ["/d/a.txt", "/d/deep/b.txt"] {
+        inner.set_modified_at(&app_path_buf(path), Some(REVIEWED));
+    }
+    let volume = SavedOnceListed {
+        inner,
+        victim: app_path!("/d/a.txt"),
+        saved: false.into(),
+    };
+
+    let along = Reviewed { at: REVIEWED, size: 1 };
+    let carried = carry(&volume, app_path!("/d"), app_path!("/kept"), &along).await;
+
+    assert_eq!(carried.expect("nothing failed"), Carried::InPart);
+    assert!(there(&volume, "/d/a.txt").await, "the save stays where it was made");
+    assert!(!there(&volume, "/kept/a.txt").await);
+    assert!(there(&volume, "/kept/deep/b.txt").await, "what nobody touched goes");
 }
