@@ -132,8 +132,7 @@
     const isQueued = $derived(status === 'queued')
     const isActionable = $derived(status === 'running' || status === 'paused' || status === 'queued')
 
-    /** The operation stopped and the backend kept its reason. The row is a
-     *  record now: nothing to pause, cancel, roll back, or select in bulk. */
+    /** It stopped, and the backend kept why: a record now, with nothing to pause, cancel, or select. */
     const isFailed = $derived(status === 'failed')
     /** It went through and left files behind. A record too, and never red: the rest is there. */
     const isPartlyDone = $derived(status === 'partly_done')
