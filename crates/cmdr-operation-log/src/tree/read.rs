@@ -79,6 +79,15 @@ pub(super) fn sql_first_rows() -> String {
     )
 }
 
+/// The op's last few rows, newest first: items picked in several folders come one folder after another,
+/// so a big first one hides the others from [`sql_first_rows`].
+pub(super) fn sql_last_rows() -> String {
+    format!(
+        "SELECT {FACT_COLUMNS}, item_id FROM operation_items \
+         WHERE op_id = ?1 AND {IS_HISTORY_SQL} ORDER BY seq DESC LIMIT ?2"
+    )
+}
+
 /// Which way a listing reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Direction {
@@ -408,13 +417,16 @@ impl<'c> OpReader<'c> {
         Ok(path)
     }
 
-    /// The op's first `n` rows by `seq`, for working out where the other side starts.
-    pub(crate) fn first_rows(&mut self, n: i64) -> Result<Vec<FileRow>, OperationLogStoreError> {
+    /// The op's first `n` rows by `seq`, then its last `n`, for working out where the other side starts.
+    /// A short op's rows come twice.
+    pub(crate) fn rows_at_both_ends(&mut self, n: i64) -> Result<Vec<FileRow>, OperationLogStoreError> {
         let mut out = Vec::new();
-        let mut stmt = self.conn.prepare_cached(&sql_first_rows())?;
-        let mut rows = stmt.query(rusqlite::params![self.op_id, n])?;
-        while let Some(row) = rows.next()? {
-            out.push(map_file(row)?);
+        for sql in [sql_first_rows(), sql_last_rows()] {
+            let mut stmt = self.conn.prepare_cached(&sql)?;
+            let mut rows = stmt.query(rusqlite::params![self.op_id, n])?;
+            while let Some(row) = rows.next()? {
+                out.push(map_file(row)?);
+            }
         }
         Ok(out)
     }

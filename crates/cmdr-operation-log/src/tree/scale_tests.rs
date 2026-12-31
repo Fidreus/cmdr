@@ -23,6 +23,7 @@ use super::TreeAxis;
 use super::read::{
     FileSql, OpReader, SQL_CHILD_DIR_AT, SQL_CHILD_DIR_AT_DESC, SQL_CHILD_DIRS_FROM, SQL_CHILD_DIRS_UPTO,
     SQL_COUNT_DIRS_AFTER, SQL_COUNT_DIRS_BEFORE, SQL_DIR, SQL_DIR_NAME, SQL_ROOTS, sql_first_rows, sql_item,
+    sql_last_rows,
 };
 use super::rollback_filter::{Narrowed, narrow};
 use super::selection::{RollbackSelection, Selection, SelectionBase, SelectionToggle};
@@ -455,7 +456,7 @@ fn no_interactive_read_scans_an_op() {
     ]
     .iter()
     .map(|s| s.to_string())
-    .chain([sql_item(), sql_first_rows()])
+    .chain([sql_item(), sql_first_rows(), sql_last_rows()])
     .collect();
     for axis in [TreeAxis::Source, TreeAxis::Dest] {
         let files = FileSql::for_axis(axis);

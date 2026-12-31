@@ -263,7 +263,7 @@ impl Layout {
 
     /// Where the other side's rows sit: read off the first of the op's first rows that
     /// has both sides, when its relative path below that folder is its other path, and only while the
-    /// rows after it sit there too: items from several folders have no one place, and each row then
+    /// others of its first and last rows sit there too: items from several folders have no one place, and each row then
     /// names its own ([`Self::other_end`]). ❗ The
     /// folder is found by walking up from the row's, ❌ not by cutting the path's text: what's
     /// left of `C:/a.txt` or `/a.txt` without its `/a.txt` names no folder.
@@ -273,7 +273,7 @@ impl Layout {
             return Ok(None);
         }
         let mut found: Option<String> = None;
-        for row in reader.first_rows(PROBE)? {
+        for row in reader.rows_at_both_ends(PROBE)? {
             let facts = &row.facts;
             let Some((mut other_dir, _)) = self.other_side(facts) else {
                 continue;

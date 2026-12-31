@@ -164,6 +164,23 @@ fn a_copy_from_several_folders_names_no_single_one() {
     assert_eq!(ends, [Some("/one/a.txt"), Some("/two/b.txt")]);
 }
 
+/// A first folder of many files says nothing of the ones picked after it.
+#[test]
+fn a_big_first_folder_does_not_speak_for_the_others() {
+    let j = journal();
+    j.open("op", OpKind::Copy);
+    let mut rows: Vec<_> = (0..100)
+        .map(|seq| {
+            // The fixture's rows hold `'static` names, and which file it is doesn't matter here.
+            file(seq, ("v", "/one", "a.txt"), ("w", "/dst", "a.txt"))
+        })
+        .collect();
+    rows.push(file(100, ("v", "/two", "b.txt"), ("w", "/dst", "b.txt")));
+    j.record("op", rows);
+    finish(&j, "op", RollbackState::Rollbackable, SearchCoverage::Full, None);
+    assert_eq!(tree(&j, "op", &request()).other_root, None);
+}
+
 #[test]
 fn a_folder_copy_opens_on_the_folder_it_copied() {
     let j = folder_copy();
