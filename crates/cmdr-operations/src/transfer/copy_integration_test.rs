@@ -37,36 +37,10 @@ fn test_copy_single_file() {
         use super::macos_copy::copy_single_file_native;
 
         let dst_file = dst_dir.join("file.txt");
-        let result = copy_single_file_native(&src_file, &dst_file, false, None);
+        let result = copy_single_file_native(&src_file, &dst_file, None);
         assert!(result.is_ok());
         assert!(dst_file.exists());
         assert_eq!(fs::read_to_string(&dst_file).unwrap(), "Hello, world!");
-    }
-}
-
-#[test]
-fn test_copy_directory_recursive() {
-    let temp_dir = create_temp_dir("copy_recursive");
-    let src_dir = temp_dir.join("src");
-    let dst_dir = temp_dir.join("dst");
-
-    // Create nested structure
-    fs::create_dir_all(src_dir.join("subdir1/subdir2")).unwrap();
-    fs::write(src_dir.join("file1.txt"), "file1").unwrap();
-    fs::write(src_dir.join("subdir1/file2.txt"), "file2").unwrap();
-    fs::write(src_dir.join("subdir1/subdir2/file3.txt"), "file3").unwrap();
-
-    fs::create_dir_all(&dst_dir).unwrap();
-
-    #[cfg(target_os = "macos")]
-    {
-        use super::macos_copy::{CopyOptions, copy_file_native};
-
-        let result = copy_file_native(&src_dir, &dst_dir.join("src"), CopyOptions::default(), None);
-        assert!(result.is_ok());
-        assert!(dst_dir.join("src/file1.txt").exists());
-        assert!(dst_dir.join("src/subdir1/file2.txt").exists());
-        assert!(dst_dir.join("src/subdir1/subdir2/file3.txt").exists());
     }
 }
 
@@ -99,7 +73,7 @@ fn test_copy_into_nonexistent_nested_dest_creates_it_and_lands_files() {
         use super::macos_copy::copy_single_file_native;
 
         let dst_file = dst_dir.join("file.txt");
-        let result = copy_single_file_native(&src_file, &dst_file, false, None);
+        let result = copy_single_file_native(&src_file, &dst_file, None);
         assert!(result.is_ok());
         assert_eq!(fs::read_to_string(&dst_file).unwrap(), "Hello, new folder!");
     }
@@ -122,7 +96,7 @@ fn test_copy_preserves_permissions() {
         use super::macos_copy::copy_single_file_native;
 
         let dst_file = dst_dir.join("script.sh");
-        let result = copy_single_file_native(&src_file, &dst_file, false, None);
+        let result = copy_single_file_native(&src_file, &dst_file, None);
         assert!(result.is_ok());
 
         let dst_perms = fs::metadata(&dst_file).unwrap().permissions().mode();
@@ -240,33 +214,10 @@ fn test_special_characters_in_paths() {
             use super::macos_copy::copy_single_file_native;
 
             let dst_file = dst_dir.join(name);
-            let result = copy_single_file_native(&src_file, &dst_file, false, None);
+            let result = copy_single_file_native(&src_file, &dst_file, None);
             assert!(result.is_ok(), "Failed to copy file: {}", name);
             assert!(dst_file.exists());
         }
-    }
-}
-
-#[test]
-fn test_empty_directory() {
-    let temp_dir = create_temp_dir("empty_dir");
-    let src_dir = temp_dir.join("src");
-    let dst_dir = temp_dir.join("dst");
-    fs::create_dir_all(&src_dir).unwrap();
-    fs::create_dir_all(&dst_dir).unwrap();
-
-    // Create empty subdirectory
-    let empty_subdir = src_dir.join("empty");
-    fs::create_dir_all(&empty_subdir).unwrap();
-
-    #[cfg(target_os = "macos")]
-    {
-        use super::macos_copy::{CopyOptions, copy_file_native};
-
-        let result = copy_file_native(&empty_subdir, &dst_dir.join("empty"), CopyOptions::default(), None);
-        assert!(result.is_ok());
-        assert!(dst_dir.join("empty").exists());
-        assert!(dst_dir.join("empty").is_dir());
     }
 }
 
@@ -288,7 +239,7 @@ fn test_readonly_source() {
         use super::macos_copy::copy_single_file_native;
 
         let dst_file = dst_dir.join("readonly.txt");
-        let result = copy_single_file_native(&src_file, &dst_file, false, None);
+        let result = copy_single_file_native(&src_file, &dst_file, None);
         assert!(result.is_ok());
         assert!(dst_file.exists());
 
@@ -332,7 +283,7 @@ fn test_long_paths() {
         fs::create_dir_all(&dst_nested).unwrap();
         let dst_file = dst_nested.join("file.txt");
 
-        let result = copy_single_file_native(&long_file, &dst_file, false, None);
+        let result = copy_single_file_native(&long_file, &dst_file, None);
         assert!(result.is_ok());
         assert!(dst_file.exists());
     }
@@ -358,7 +309,7 @@ fn test_readonly_destination() {
         use super::macos_copy::copy_single_file_native;
 
         let dst_file = dst_dir.join("file.txt");
-        let result = copy_single_file_native(&src_file, &dst_file, false, None);
+        let result = copy_single_file_native(&src_file, &dst_file, None);
 
         // Should fail with permission denied
         assert!(result.is_err());
@@ -399,7 +350,7 @@ fn test_copy_preserves_xattrs() {
         }
 
         let dst_file = dst_dir.join("file.txt");
-        let result = copy_single_file_native(&src_file, &dst_file, false, None);
+        let result = copy_single_file_native(&src_file, &dst_file, None);
         assert!(result.is_ok());
 
         // Verify xattr was preserved

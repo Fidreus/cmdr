@@ -276,8 +276,7 @@ pub(super) fn copy_file_using(
             let landed = stage_and_land_file(state, dest, onto, post_landing, |target| {
                 #[cfg(test)]
                 misread_anywhere(state, source)?;
-                copy_single_file_native(source, target, false, Some(&context))
-                    .map(super::super::overwrite::Staged::bytes)
+                copy_single_file_native(source, target, Some(&context)).map(super::super::overwrite::Staged::bytes)
             })?;
             // Clonefile shares CoW extents with the source: flushing is moot.
             Ok(StrategyCopyOutcome {
@@ -311,7 +310,6 @@ pub(super) fn copy_file_using(
             let landed = stage_and_land_file(state, dest, onto, post_landing, |target| match copy_single_file_linux(
                 source,
                 target,
-                false,
                 state,
                 progress_callback,
             )? {

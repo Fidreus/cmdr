@@ -38,7 +38,6 @@ const COPYFILE_STAT: CopyfileFlagsT = 1 << 1;
 const COPYFILE_XATTR: CopyfileFlagsT = 1 << 2;
 const COPYFILE_DATA: CopyfileFlagsT = 1 << 3;
 const COPYFILE_ALL: CopyfileFlagsT = COPYFILE_ACL | COPYFILE_STAT | COPYFILE_XATTR | COPYFILE_DATA;
-const COPYFILE_RECURSIVE: CopyfileFlagsT = 1 << 15;
 const COPYFILE_EXCL: CopyfileFlagsT = 1 << 17;
 const COPYFILE_NOFOLLOW_SRC: CopyfileFlagsT = 1 << 18;
 const COPYFILE_CLONE: CopyfileFlagsT = 1 << 24;
@@ -239,28 +238,9 @@ extern "C" fn copy_progress_callback(
 // Public API
 // ============================================================================
 
-/// Options for copy operations.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct CopyOptions {
-    /// If true, fail if destination exists
-    pub exclusive: bool,
-    /// If true, copy directories recursively
-    pub recursive: bool,
-    /// If true, preserve symlinks (don't follow them)
-    pub preserve_symlinks: bool,
-}
-
-impl Default for CopyOptions {
-    fn default() -> Self {
-        Self {
-            exclusive: false,
-            recursive: true,
-            preserve_symlinks: true,
-        }
-    }
-}
-
-/// Copies a file or directory using macOS copyfile(3).
+/// Copies a single file using macOS copyfile(3), and answers its size.
+/// Whatever already sits at `destination` stays, and the copy is refused: replacing a file is
+/// `overwrite::stage_and_land_file`'s, which hands this a fresh temp.
 ///
 /// This preserves:
 /// - Extended attributes (xattrs)
@@ -270,53 +250,19 @@ impl Default for CopyOptions {
 /// - Uses clonefile on APFS for instant copies
 ///
 /// # Arguments
-/// * `source` - Source file or directory path
-/// * `destination` - Destination path (will be created)
-/// * `options` - Copy options
+/// * `source` - Source file path
+/// * `destination` - Destination path (must be free)
 /// * `context` - Progress context for cancellation and callbacks (optional)
-///
-/// # Returns
-/// * `Ok(())` on success
-/// * `Err(WriteOperationError)` on failure
-pub(crate) fn copy_file_native(
+pub(crate) fn copy_single_file_native(
     source: &Path,
     destination: &Path,
-    options: CopyOptions,
     context: Option<&CopyProgressContext>,
-) -> Result<(), WriteOperationError> {
+) -> Result<u64, WriteOperationError> {
     let src_cstring = path_to_cstring(source)?;
     let dst_cstring = path_to_cstring(destination)?;
 
-    // Build flags
-    let mut flags: CopyfileFlagsT = COPYFILE_ALL | COPYFILE_CLONE;
-
-    if options.preserve_symlinks {
-        flags |= COPYFILE_NOFOLLOW_SRC;
-    }
-
-    if options.exclusive {
-        flags |= COPYFILE_EXCL;
-    }
-
-    if options.recursive && cmdr_fs::disk::is_dir(source) {
-        flags |= COPYFILE_RECURSIVE;
-    }
-
-    // If not exclusive and destination exists, remove it first
-    // (copyfile doesn't have a built-in overwrite mode)
-    if !options.exclusive && cmdr_fs::disk::exists(destination) {
-        if cmdr_fs::disk::is_dir(destination) {
-            cmdr_fs::dir_read::remove_dir_all(destination).map_err(|e| WriteOperationError::IoError {
-                path: crate::wire_paths::engine_text(destination),
-                message: format!("Failed to remove existing destination: {}", e).into(),
-            })?;
-        } else {
-            cmdr_fs::disk::remove_file(destination).map_err(|e| WriteOperationError::IoError {
-                path: crate::wire_paths::engine_text(destination),
-                message: format!("Failed to remove existing destination: {}", e).into(),
-            })?;
-        }
-    }
+    // `EXCL`: ❌ never a copy that clears the destination first.
+    let flags: CopyfileFlagsT = COPYFILE_ALL | COPYFILE_CLONE | COPYFILE_NOFOLLOW_SRC | COPYFILE_EXCL;
 
     // Set up state for progress callbacks if context provided.
     // SAFETY: `copyfile_state_alloc` takes no inputs and returns a fresh state handle or null.
@@ -376,30 +322,11 @@ pub(crate) fn copy_file_native(
         return Err(WriteOperationError::cancelled());
     }
 
-    if result == 0 {
-        Ok(())
-    } else {
+    if result != 0 {
         // Get the actual error
         let err = std::io::Error::last_os_error();
-        Err(classify_copy_io_error(&err, source, destination))
+        return Err(classify_copy_io_error(&err, source, destination));
     }
-}
-
-/// Copies a single file using macOS copyfile(3) without recursive support.
-/// This is more efficient for single files.
-pub(crate) fn copy_single_file_native(
-    source: &Path,
-    destination: &Path,
-    overwrite: bool,
-    context: Option<&CopyProgressContext>,
-) -> Result<u64, WriteOperationError> {
-    let options = CopyOptions {
-        exclusive: !overwrite,
-        recursive: false,
-        preserve_symlinks: true,
-    };
-
-    copy_file_native(source, destination, options, context)?;
 
     // Return the file size
     let metadata = cmdr_fs::disk::metadata(destination).with_path(destination)?;
@@ -484,7 +411,7 @@ mod tests {
 
         fs::write(&src, "Hello, world!").unwrap();
 
-        let result = copy_single_file_native(&src, &dst, false, None);
+        let result = copy_single_file_native(&src, &dst, None);
         assert!(result.is_ok());
         assert!(dst.exists());
         assert_eq!(fs::read_to_string(&dst).unwrap(), "Hello, world!");
@@ -502,7 +429,7 @@ mod tests {
         let src = temp_dir.join("shortcut.lnk");
         fs::write(&src, "lnk").unwrap();
 
-        let result = copy_single_file_native(&src, Path::new("/cmdr-read-only-probe.lnk"), false, None);
+        let result = copy_single_file_native(&src, Path::new("/cmdr-read-only-probe.lnk"), None);
 
         assert!(
             matches!(
@@ -524,7 +451,7 @@ mod tests {
         fs::write(&src, "x").unwrap();
         let dst = temp_dir.join("n".repeat(300));
 
-        let result = copy_single_file_native(&src, &dst, false, None);
+        let result = copy_single_file_native(&src, &dst, None);
 
         assert!(
             matches!(result, Err(WriteOperationError::NameTooLong { .. })),
@@ -541,7 +468,7 @@ mod tests {
         fs::write(&src, "#!/bin/bash\necho hello").unwrap();
         fs::set_permissions(&src, fs::Permissions::from_mode(0o755)).unwrap();
 
-        let result = copy_single_file_native(&src, &dst, false, None);
+        let result = copy_single_file_native(&src, &dst, None);
         assert!(result.is_ok());
 
         let dst_perms = fs::metadata(&dst).unwrap().permissions().mode();
@@ -587,7 +514,7 @@ mod tests {
     }
 
     #[test]
-    fn test_copy_fails_on_existing_exclusive() {
+    fn a_copy_onto_an_existing_file_is_refused_and_leaves_it() {
         let temp_dir = create_temp_dir("exclusive");
         let src = temp_dir.join("source.txt");
         let dst = temp_dir.join("dest.txt");
@@ -595,47 +522,11 @@ mod tests {
         fs::write(&src, "source").unwrap();
         fs::write(&dst, "existing").unwrap();
 
-        // Should fail with exclusive = true (overwrite = false)
-        let result = copy_single_file_native(&src, &dst, false, None);
+        let result = copy_single_file_native(&src, &dst, None);
         assert!(result.is_err());
 
         // Original content should be preserved
         assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
-    }
-
-    #[test]
-    fn test_copy_overwrites_when_allowed() {
-        let temp_dir = create_temp_dir("overwrite");
-        let src = temp_dir.join("source.txt");
-        let dst = temp_dir.join("dest.txt");
-
-        fs::write(&src, "new content").unwrap();
-        fs::write(&dst, "old content").unwrap();
-
-        let result = copy_single_file_native(&src, &dst, true, None);
-        assert!(result.is_ok());
-        assert_eq!(fs::read_to_string(&dst).unwrap(), "new content");
-    }
-
-    #[test]
-    fn test_copy_directory_recursive() {
-        let temp_dir = create_temp_dir("recursive");
-        let src_dir = temp_dir.join("source_dir");
-        let dst_dir = temp_dir.join("dest_dir");
-
-        // Create nested structure
-        fs::create_dir_all(src_dir.join("subdir")).unwrap();
-        fs::write(src_dir.join("file1.txt"), "file1").unwrap();
-        fs::write(src_dir.join("subdir/file2.txt"), "file2").unwrap();
-
-        let options = CopyOptions::default();
-        let result = copy_file_native(&src_dir, &dst_dir, options, None);
-        assert!(result.is_ok());
-
-        assert!(dst_dir.join("file1.txt").exists());
-        assert!(dst_dir.join("subdir/file2.txt").exists());
-        assert_eq!(fs::read_to_string(dst_dir.join("file1.txt")).unwrap(), "file1");
-        assert_eq!(fs::read_to_string(dst_dir.join("subdir/file2.txt")).unwrap(), "file2");
     }
 
     #[test]
@@ -649,7 +540,7 @@ mod tests {
         let cancelled = IntentCell::reading(crate::OperationIntent::RollingBack); // Pre-cancelled
         let context = CopyProgressContext::with_cancellation(cancelled);
 
-        let _result = copy_single_file_native(&src, &dst, false, Some(&context));
+        let _result = copy_single_file_native(&src, &dst, Some(&context));
         // Note: cancellation is checked in the callback, so for small files it may complete
         // before the callback runs. This test verifies the mechanism exists.
     }

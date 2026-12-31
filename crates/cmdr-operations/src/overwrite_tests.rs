@@ -45,7 +45,7 @@ fn copy_through_staging(source: &Path, dest: &Path, replacing: bool) -> Result<u
         PostLanding::Apply,
         |target| {
             #[cfg(target_os = "macos")]
-            let bytes = super::super::transfer::macos_copy::copy_single_file_native(source, target, false, None);
+            let bytes = super::super::transfer::macos_copy::copy_single_file_native(source, target, None);
             #[cfg(not(target_os = "macos"))]
             let bytes = {
                 use super::super::error_classification::IoResultExt;

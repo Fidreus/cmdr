@@ -396,16 +396,15 @@
         "calls": {
           "remove_file": 2
         },
-        "safe": "Cmdr's own: the unfinished temp that this very call created (`create_new`). The `overwrite` branch, which nothing shipped reaches, is #2684."
+        "safe": "Cmdr's own: the unfinished temp that this very call created (`create_new`)."
       }
     ],
     "transfer/macos_copy.rs": [
       {
         "calls": {
-          "remove_dir_all": 1,
-          "remove_file": 2
+          "remove_file": 1
         },
-        "safe": "TODO: the two in the overwrite branch have no reason, and nothing shipped reaches it (#2684). The third takes back a canceled copy's own temp."
+        "safe": "Cmdr's own: the temp a canceled copy was writing (`overwrite::stage_and_land_file` hands it a fresh name, and `COPYFILE_EXCL` refuses a taken one)."
       }
     ],
     "transfer/move_op/both_places.rs": [

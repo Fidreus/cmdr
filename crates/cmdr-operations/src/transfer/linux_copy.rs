@@ -39,14 +39,13 @@ pub(crate) enum KernelCopy {
 ///
 /// # Arguments
 /// * `source` - Source file path
-/// * `destination` - Destination file path (will be created/overwritten)
-/// * `overwrite` - If true, overwrite existing destination
+/// * `destination` - Destination file path. A file already there stays, and the copy is refused:
+///   replacing one is `overwrite::stage_and_land_file`'s, which hands this a fresh temp
 /// * `state` - The operation, asked to stop or park between chunks
 /// * `progress_callback` - Optional callback called with (bytes_so_far, total)
 pub(crate) fn copy_single_file_linux(
     source: &Path,
     destination: &Path,
-    overwrite: bool,
     state: &WriteOperationState,
     progress_callback: Option<&dyn Fn(u64, u64)>,
 ) -> Result<KernelCopy, WriteOperationError> {
@@ -58,16 +57,11 @@ pub(crate) fn copy_single_file_linux(
     })?;
     let total_size = src_metadata.len();
 
-    // Open destination, respecting overwrite flag. Owner-only until the source's
-    // mode goes on after the bytes, so a private file never sits readable by
-    // others mid-copy.
+    // `create_new`: ❌ never a copy into a file that is already there. Owner-only
+    // until the source's mode goes on after the bytes, so a private file never sits
+    // readable by others mid-copy.
     let mut options = fs::OpenOptions::new();
-    options.write(true).mode(0o600);
-    if overwrite {
-        options.create(true).truncate(true);
-    } else {
-        options.create_new(true);
-    }
+    options.write(true).create_new(true).mode(0o600);
     let dst_file = fs::open_with(&options, destination).map_err(|e| classify_copy_io_error(&e, source, destination))?;
 
     // Pre-allocate space to avoid fragmentation.
@@ -206,7 +200,7 @@ mod tests {
         fs::write(&src, "Hello, Linux!").unwrap();
         let (_engine, state) = running_state();
 
-        let result = copy_single_file_linux(&src, &dst, false, &state, None);
+        let result = copy_single_file_linux(&src, &dst, &state, None);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), KernelCopy::Copied(13));
         assert_eq!(fs::read_to_string(&dst).unwrap(), "Hello, Linux!");
@@ -258,7 +252,7 @@ mod tests {
         fs::set_permissions(&src, fs::Permissions::from_mode(0o755)).unwrap();
         let (_engine, state) = running_state();
 
-        let result = copy_single_file_linux(&src, &dst, false, &state, None);
+        let result = copy_single_file_linux(&src, &dst, &state, None);
         assert!(result.is_ok());
 
         let dst_perms = fs::metadata(&dst).unwrap().permissions().mode();
@@ -274,7 +268,7 @@ mod tests {
         fs::write(&src, "").unwrap();
         let (_engine, state) = running_state();
 
-        let result = copy_single_file_linux(&src, &dst, false, &state, None);
+        let result = copy_single_file_linux(&src, &dst, &state, None);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), KernelCopy::Copied(0));
         assert_eq!(fs::read_to_string(&dst).unwrap(), "");
@@ -292,14 +286,14 @@ mod tests {
         // Pre-cancelled
         let (_engine, state) = running_state();
         state.intent().set_for_test(crate::OperationIntent::Stopped);
-        let result = copy_single_file_linux(&src, &dst, false, &state, None);
+        let result = copy_single_file_linux(&src, &dst, &state, None);
 
         assert!(matches!(result, Err(WriteOperationError::Cancelled { .. })));
         assert!(!dst.exists());
     }
 
     #[test]
-    fn test_copy_exclusive_fails_on_existing() {
+    fn a_copy_onto_an_existing_file_is_refused_and_leaves_it() {
         let dir = create_temp_dir("exclusive");
         let src = dir.join("source.txt");
         let dst = dir.join("dest.txt");
@@ -308,24 +302,9 @@ mod tests {
         fs::write(&dst, "existing").unwrap();
 
         let (_engine, state) = running_state();
-        let result = copy_single_file_linux(&src, &dst, false, &state, None);
+        let result = copy_single_file_linux(&src, &dst, &state, None);
         assert!(result.is_err());
         assert_eq!(fs::read_to_string(&dst).unwrap(), "existing");
-    }
-
-    #[test]
-    fn test_copy_overwrite() {
-        let dir = create_temp_dir("overwrite");
-        let src = dir.join("source.txt");
-        let dst = dir.join("dest.txt");
-
-        fs::write(&src, "new content").unwrap();
-        fs::write(&dst, "old content").unwrap();
-
-        let (_engine, state) = running_state();
-        let result = copy_single_file_linux(&src, &dst, true, &state, None);
-        assert!(result.is_ok());
-        assert_eq!(fs::read_to_string(&dst).unwrap(), "new content");
     }
 
     #[test]
@@ -348,7 +327,7 @@ mod tests {
             last_bytes_clone.store(bytes, Ordering::Relaxed);
         };
 
-        let result = copy_single_file_linux(&src, &dst, false, &state, Some(&cb));
+        let result = copy_single_file_linux(&src, &dst, &state, Some(&cb));
         assert!(result.is_ok());
         assert_eq!(last_bytes.load(Ordering::Relaxed), 1000);
     }
