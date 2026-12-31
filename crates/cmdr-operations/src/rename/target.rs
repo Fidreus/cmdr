@@ -11,13 +11,18 @@ use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic};
 use cmdr_fs::volume::VolumeId;
 
 use super::super::mutation_error::MutationError;
+use super::seen::{Replacing, SeenItem};
 
 /// A rename's destination: an app path whose last name, as its sender spelled it, is a real
 /// name. Built only by [`RenameTarget::read`] (a sent path) and [`RenameTarget::edited_name`]
 /// (the rename editor's text, which the rename reads over the source's own name in its
 /// volume's alphabet when it runs).
 #[derive(Debug, Clone)]
-pub struct RenameTarget(Target);
+pub struct RenameTarget {
+    to: Target,
+    /// The item a person agreed to replace, where one was asked.
+    asked_about: Option<SeenItem>,
+}
 
 #[derive(Debug, Clone)]
 enum Target {
@@ -46,14 +51,35 @@ impl RenameTarget {
                 reason: cmdr_fs::validation::ValidationError::DotName,
             });
         }
-        read(text).map(|path| Self(Target::Sent(path)))
+        read(text).map(|path| Self::unasked(Target::Sent(path)))
     }
 
     /// What a person made of the source's SHOWN name in the inline editor: the rename reads
     /// it over the source's own name when it runs ([`Self::edited_path`], in the volume's
     /// alphabet), so the caller needs no handle call of its own to build it.
     pub fn edited_name(edited: impl Into<String>) -> Self {
-        Self(Target::Edited(edited.into()))
+        Self::unasked(Target::Edited(edited.into()))
+    }
+
+    fn unasked(to: Target) -> Self {
+        Self { to, asked_about: None }
+    }
+
+    /// The same, for a confirmed replace: `seen` is what the question on screen showed there
+    /// (`ConflictFileInfo::seen`). Another item than that is refused
+    /// ([`MutationError::ReplacesAnotherItem`]).
+    #[must_use]
+    pub fn asked_about(mut self, seen: Option<String>) -> Self {
+        self.asked_about = seen.map(SeenItem::from_text);
+        self
+    }
+
+    /// What this rename may replace, with the item a person agreed to lose taken out.
+    pub(super) fn take_replacing(&mut self, force: bool) -> Replacing {
+        Replacing {
+            force,
+            asked_about: self.asked_about.take(),
+        }
     }
 
     /// The destination's app path, for a rename of `from` on a volume whose names spell in
@@ -63,7 +89,7 @@ impl RenameTarget {
     ///
     /// As [`Self::edited_path`], for an edited name.
     pub(crate) fn resolve(self, from: &AppPath, namer: Namer) -> Result<AppPathBuf, MutationError> {
-        match self.0 {
+        match self.to {
             Target::Sent(path) => Ok(path),
             Target::Edited(edited) => Self::edited_path(from, &edited, namer),
         }

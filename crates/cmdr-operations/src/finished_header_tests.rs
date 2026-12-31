@@ -238,7 +238,7 @@ async fn batch_trash_and_read(engine: &TestOperations, log: &TestOperationLog, f
 fn single_trash_and_read(engine: &TestOperations, log: &TestOperationLog, file: &Path) -> Header {
     let _cleanup = crate::testing::TrashCleanup::of(&[file]);
     engine
-        .trash_single_journaled(file, Initiator::User)
+        .trash_single_journaled(file, None, Initiator::User)
         .expect("the trash succeeds");
     let conn = open_read_connection(log.db()).expect("read conn");
     let op_id: String = conn
@@ -401,7 +401,7 @@ async fn a_trash_of_an_item_in_the_trash_journals_no_item() {
         .await
         .expect("the trash starts");
     settled(&events).await;
-    let single = engine.trash_single_journaled(&in_trash, Initiator::User);
+    let single = engine.trash_single_journaled(&in_trash, None, Initiator::User);
 
     assert!(events.complete.lock_ignore_poison().is_empty(), "no \"Trash complete\"");
     let errors = events.errors.lock_ignore_poison();
@@ -436,7 +436,7 @@ fn a_single_trash_tells_the_host_how_it_ended() {
     let (_dir, _root, file) = one_file("lone-trash-settled");
     let _cleanup = crate::testing::TrashCleanup::of(&[&file]);
 
-    let trashed = engine.trash_single_journaled(&file, Initiator::User).is_ok();
+    let trashed = engine.trash_single_journaled(&file, None, Initiator::User).is_ok();
 
     let heard = engine.events().lone_trashes.lock_ignore_poison().clone();
     let [(id, said)] = heard.as_slice() else {
@@ -446,7 +446,7 @@ fn a_single_trash_tells_the_host_how_it_ended() {
     read_header(&log, id.as_str());
 
     // One that's gone never gets as far as an operation.
-    let gone = engine.trash_single_journaled(Path::new("/no_such_folder/test_file_1.txt"), Initiator::User);
+    let gone = engine.trash_single_journaled(Path::new("/no_such_folder/test_file_1.txt"), None, Initiator::User);
     assert!(gone.is_err());
     assert_eq!(engine.events().lone_trashes.lock_ignore_poison().len(), 1);
 }

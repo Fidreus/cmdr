@@ -6,9 +6,9 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::Initiator;
 
-use super::app_name_of;
+use super::{Replacing, app_name_of};
 use crate::mutation_error::MutationError;
-use crate::target_names::FolderClash;
+use crate::target_names::{FolderClash, TopLevelClash};
 use crate::types::{ConflictResolution, StartAnswers, VolumeCopyConfig};
 
 /// Starts the background move a rename that copies runs as
@@ -21,9 +21,8 @@ use crate::types::{ConflictResolution, StartAnswers, VolumeCopyConfig};
 /// name stays where it is, and two folders never merge, `force` or not.
 pub(super) async fn start_rename_as_move(
     engine: &crate::Operations,
-    from: &AppPath,
-    to: &AppPath,
-    force: bool,
+    (from, to): (&AppPath, &AppPath),
+    Replacing { force, asked_about }: Replacing,
     volume_id: &VolumeId,
     initiator: Initiator,
 ) -> Result<(), MutationError> {
@@ -57,7 +56,10 @@ pub(super) async fn start_rename_as_move(
             vec![(from.to_owned(), app_name_of(to))],
             parent.wire().into_owned(),
             config,
-            folder_clash,
+            TopLevelClash {
+                folders: folder_clash,
+                asked_about,
+            },
             initiator,
             None,
         )

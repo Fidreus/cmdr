@@ -12,6 +12,7 @@ use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
+use super::Replacing;
 use super::as_move::start_rename_as_move;
 use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::testing::TestOperations;
@@ -40,6 +41,14 @@ async fn store() -> Arc<InMemoryVolume> {
     Arc::new(volume)
 }
 
+/// A rename nobody agreed to replace anything with.
+fn asked_nobody() -> Replacing {
+    Replacing {
+        force: false,
+        asked_about: None,
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agents_rename_as_a_move_never_asks_and_never_merges() {
     for (from, to) in [
@@ -57,7 +66,7 @@ async fn an_agents_rename_as_a_move_never_asks_and_never_merges() {
                 .volumes()
                 .register(&test_volume_id(STORE), Arc::clone(&volume) as Arc<dyn Volume>);
 
-            start_rename_as_move(&engine, from, to, false, &test_volume_id(STORE), initiator)
+            start_rename_as_move(&engine, (from, to), asked_nobody(), &test_volume_id(STORE), initiator)
                 .await
                 .expect("it starts");
             wait_until_async(WAIT, "the rename to settle with nobody answering", || {

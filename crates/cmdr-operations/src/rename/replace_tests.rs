@@ -8,13 +8,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::{test_volume_id, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeId, root_volume_id};
 use cmdr_operation_log::rollback::RollbackRefusal;
 use cmdr_operation_log::store::{OperationRow, open_read_connection, read_operation_items, recent_operations};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, NotRollbackableReason, OperationId, RollbackState};
 
+use super::{Replacing, SeenItem, as_move};
 use crate::OperationEventSink;
+use crate::mutation_error::MutationError;
 use crate::testing::{CollectorEventSink, TestOperationLog, TestOperations, app_path_of, rename_target};
 
 /// How long a test waits for the background move a replacing rename runs as.
@@ -250,4 +253,167 @@ async fn a_forced_case_only_rename_stays_an_instant_rename() {
         .collect();
     assert_eq!(names, vec!["Case-Only.txt".to_string()], "one entry, newly spelled");
     assert_eq!(fs::read_to_string(&new).unwrap(), "content");
+}
+
+/// What the "already exists" question shows for renaming `dir/a.txt` to `b.txt`: the item it asks about.
+async fn asked_about(engine: &TestOperations, dir: AppPathBuf, volume_id: &VolumeId) -> String {
+    let check = engine
+        .check_rename_validity_impl(dir, "a.txt".to_string(), "b.txt".to_string(), volume_id.clone())
+        .await
+        .priced(|_| false);
+    check.conflict.expect("something holds the name").seen
+}
+
+/// A confirmed replace is for the file the question showed. Saved again, or swapped for another one of its
+/// size, it's a file nobody was asked about: refused typed, both files left alone.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_confirmed_replace_refuses_a_file_that_took_the_name_since_on_the_local_disk() {
+    let log = TestOperationLog::opened("rename_replace_another");
+    let sink = Arc::new(CollectorEventSink::new());
+    let engine = engine(&log, &sink);
+    let tmp = cmdr_fs::testing::TestDir::new("rename_replace_another");
+    let (old, new) = (tmp.join("a.txt"), tmp.join("b.txt"));
+    fs::write(&old, "incoming").unwrap();
+    fs::write(&new, "asked about").unwrap();
+    let rename = |seen: String| {
+        engine.rename_managed(
+            app_path_of(&old),
+            rename_target(&app_path_of(&new)).asked_about(Some(seen)),
+            true,
+            root_volume_id(),
+            Initiator::User,
+        )
+    };
+
+    let seen = asked_about(&engine, app_path_of(&tmp), &root_volume_id()).await;
+    // The same length and the same date: only the file itself is another one.
+    let date = fs::metadata(&new).unwrap().modified().unwrap();
+    let other = tmp.join("other.tmp");
+    fs::write(&other, "ASKED ABOUT").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&other)
+        .unwrap()
+        .set_modified(date)
+        .unwrap();
+    fs::rename(&other, &new).unwrap();
+
+    let refused = rename(seen).await;
+    assert!(
+        matches!(&refused, Err(MutationError::ReplacesAnotherItem { name }) if name == "b.txt"),
+        "{refused:?}"
+    );
+    assert_eq!(fs::read_to_string(&new).unwrap(), "ASKED ABOUT", "the new file stays");
+    assert_eq!(fs::read_to_string(&old).unwrap(), "incoming", "nothing was renamed");
+
+    // Asked again, the answer is about this one.
+    let seen = asked_about(&engine, app_path_of(&tmp), &root_volume_id()).await;
+    rename(seen).await.expect("the file the person was asked about");
+    finished_op_naming(&log, "a.txt").await;
+    assert_eq!(fs::read_to_string(&new).unwrap(), "incoming");
+}
+
+/// The same on a drive that serves its own files.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_confirmed_replace_refuses_a_file_that_took_the_name_since_on_a_volume() {
+    let log = TestOperationLog::opened("rename_replace_another_volume");
+    let sink = Arc::new(CollectorEventSink::new());
+    let engine = engine(&log, &sink);
+    let volume = Arc::new(InMemoryVolume::new("Testnas"));
+    let id = test_volume_id("testnas-another");
+    volume.create_directory(app_path!("/dir")).await.unwrap();
+    volume.create_file(app_path!("/dir/a.txt"), b"incoming").await.unwrap();
+    volume
+        .create_file(app_path!("/dir/b.txt"), b"asked about")
+        .await
+        .unwrap();
+    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    let rename = |seen: String| {
+        engine.rename_managed(
+            app_path!("/dir/a.txt").to_owned(),
+            rename_target(app_path!("/dir/b.txt")).asked_about(Some(seen)),
+            true,
+            id.clone(),
+            Initiator::User,
+        )
+    };
+
+    let seen = asked_about(&engine, app_path!("/dir").to_owned(), &id).await;
+    volume.delete(app_path!("/dir/b.txt")).await.unwrap();
+    volume
+        .create_file(app_path!("/dir/b.txt"), b"a newer, longer file")
+        .await
+        .unwrap();
+    let refused = rename(seen).await;
+    assert!(
+        matches!(&refused, Err(MutationError::ReplacesAnotherItem { .. })),
+        "{refused:?}"
+    );
+    assert!(volume.exists(app_path!("/dir/a.txt")).await, "nothing was renamed");
+
+    let seen = asked_about(&engine, app_path!("/dir").to_owned(), &id).await;
+    rename(seen).await.expect("the file the person was asked about");
+    finished_op_naming(&log, "a.txt").await;
+    assert!(!volume.exists(app_path!("/dir/a.txt")).await);
+}
+
+/// The move a replace runs as can wait in the queue, so it looks once more itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_replace_that_waited_in_the_queue_leaves_a_file_that_came_meanwhile() {
+    let log = TestOperationLog::opened("rename_replace_queued");
+    let sink = Arc::new(CollectorEventSink::new());
+    let engine = engine(&log, &sink);
+    let volume = Arc::new(InMemoryVolume::new("Testnas"));
+    let id = test_volume_id("testnas-queued");
+    volume.create_directory(app_path!("/dir")).await.unwrap();
+    volume.create_file(app_path!("/dir/a.txt"), b"incoming").await.unwrap();
+    volume
+        .create_file(app_path!("/dir/b.txt"), b"asked about")
+        .await
+        .unwrap();
+    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    let stale = SeenItem::from_text("the file the person was asked about");
+
+    as_move::start_rename_as_move(
+        &engine,
+        (app_path!("/dir/a.txt"), app_path!("/dir/b.txt")),
+        Replacing {
+            force: true,
+            asked_about: Some(stale),
+        },
+        &id,
+        Initiator::User,
+    )
+    .await
+    .expect("the move starts");
+
+    wait_until_async(WAIT, "the move to end", || !sink.complete.lock().unwrap().is_empty()).await;
+    assert_eq!(
+        volume.get_metadata(app_path!("/dir/b.txt")).await.unwrap().size,
+        Some("asked about".len() as u64),
+        "the file there stays"
+    );
+    assert!(
+        volume.exists(app_path!("/dir/a.txt")).await,
+        "and so does the other one"
+    );
+}
+
+/// The trash takes only the file the question showed.
+#[test]
+fn the_trash_refuses_a_file_that_took_the_name_since() {
+    let engine = TestOperations::new();
+    let tmp = cmdr_fs::testing::TestDir::new("rename_trash_another");
+    let new = tmp.join("b.txt");
+    fs::write(&new, "asked about").unwrap();
+    let seen = SeenItem::of_local(&new).unwrap().into_text();
+    fs::write(&new, "a newer, longer file").unwrap();
+
+    let refused = engine.trash_single_journaled(&new, Some(&seen), Initiator::User);
+
+    assert!(
+        matches!(&refused, Err(MutationError::ReplacesAnotherItem { name }) if name == "b.txt"),
+        "{refused:?}"
+    );
+    assert_eq!(fs::read_to_string(&new).unwrap(), "a newer, longer file");
 }

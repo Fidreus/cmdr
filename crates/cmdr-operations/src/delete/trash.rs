@@ -18,6 +18,7 @@ use super::super::types::{
 };
 use super::completed::{completion, emit_stopped};
 use crate::endings::ItemEnding;
+use crate::rename::SeenItem;
 use crate::trash_landing::TrashLanding;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, LogError, write_plain};
@@ -145,11 +146,14 @@ impl super::super::Operations {
     /// (the reconciler prunes on the FSEvent), record the top-level
     /// `rollback_unit` row with the in-trash dest, persist the leaves only on
     /// success, and finalize. Answers with the item when it may be deleted for good
-    /// ([`MayBeDeletedItems`]), for the caller to tell the person. Runs on a `spawn_blocking` thread (sync index reads
+    /// ([`MayBeDeletedItems`]), for the caller to tell the person. `asked_about` is the item a question
+    /// showed there (`ConflictFileInfo::seen`): another one stays
+    /// ([`MutationError::ReplacesAnotherItem`]). Runs on a `spawn_blocking` thread (sync index reads
     /// + journal sends are fine there).
     pub fn trash_single_journaled(
         &self,
         source: &Path,
+        asked_about: Option<&str>,
         initiator: cmdr_operation_log::types::Initiator,
     ) -> Result<Option<MayBeDeletedItems>, MutationError> {
         use cmdr_operation_log::types::{EntryType, OpKind};
@@ -179,6 +183,15 @@ impl super::super::Operations {
         } else {
             None
         };
+
+        // Last before the move, after the walk of a big folder, and before the journal hears of it.
+        if let Some(asked_about) = asked_about
+            && !SeenItem::of_local(source).is_ok_and(|now| now == SeenItem::from_text(asked_about))
+        {
+            return Err(MutationError::ReplacesAnotherItem {
+                name: crate::wire_paths::engine_text(source.file_name().map_or(source, Path::new)),
+            });
+        }
 
         let op_id = cmdr_operation_log::new_operation_id();
         // A single trash has no destination volume (the in-trash location rides on the

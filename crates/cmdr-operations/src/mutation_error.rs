@@ -100,6 +100,12 @@ pub enum MutationError {
         /// The name the user asked for, which is what the message quotes.
         name: String,
     },
+    /// The name holds another item than the one the person agreed to replace, or that one was changed
+    /// since (`rename/seen.rs`). Refused before anything changes, so the person can be asked again.
+    ReplacesAnotherItem {
+        /// The name both had.
+        name: String,
+    },
     /// The folder lists two items under the source's one name, and a lookup reaches one of them,
     /// whichever row was picked (`twin_names.rs`). Refused before anything changes.
     SharesItsName {
@@ -214,6 +220,10 @@ impl ErrorLogText for MutationError {
             Self::ArchiveEditNotReady => out.write_str("archive-edit driver not ready"),
             Self::AlreadyExists { name } => {
                 out.write_str("already exists: ")?;
+                out.value(LogPrivate::name(name))
+            }
+            Self::ReplacesAnotherItem { name } => {
+                out.write_str("not the item the person was asked about: ")?;
                 out.value(LogPrivate::name(name))
             }
             Self::SharesItsName { name } => {

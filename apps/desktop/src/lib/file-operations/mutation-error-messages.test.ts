@@ -80,6 +80,7 @@ const MUTATION_CASES: MutationError[] = [
   { type: 'renameAcrossArchives' },
   { type: 'archiveEditNotReady' },
   { type: 'alreadyExists', name: 'notes.txt' },
+  { type: 'replacesAnotherItem', name: 'notes.txt' },
   { type: 'sharesItsName', name: 'caf\u00e9.txt' },
   { type: 'nameOutOfReach', name: 'caf\u00e9.txt' },
   { type: 'trashNotSupported' },

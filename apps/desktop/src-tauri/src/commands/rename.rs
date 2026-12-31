@@ -33,10 +33,12 @@ use cmdr_operations::{
 
 /// Moves one file or folder to the OS's trash. Answers with the item when nobody can say
 /// that it's in the trash at all (`MayBeDeletedItems`), for the caller to tell the person.
+/// `asked_about` is the item a question showed there (`ConflictFileInfo::seen`): another one stays.
 #[tauri::command]
 #[specta::specta]
 pub async fn move_to_trash(
     path: String,
+    asked_about: Option<String>,
     initiator: cmdr_operation_log::types::Initiator,
 ) -> Result<Option<MayBeDeletedItems>, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
@@ -56,7 +58,7 @@ pub async fn move_to_trash(
     match tokio::time::timeout(
         Duration::from_secs(15),
         tokio::task::spawn_blocking(move || {
-            let trashed = engine.trash_single_journaled(&path_buf, initiator);
+            let trashed = engine.trash_single_journaled(&path_buf, asked_about.as_deref(), initiator);
             if trashed.is_ok() {
                 crate::clipboard::cut_paste::note_moved_away(&place);
             }
@@ -213,7 +215,8 @@ async fn check_rename_validity_with(
 /// (`edited_name`): the backend builds the target (`RenameTarget::edited_name`, over
 /// `AppNameBuf::from_edit`), so what they left untouched keeps its spelling and an escaped
 /// name never lands as its U+FFFD look-alike. When `force` is true, proceeds even if the
-/// destination exists.
+/// destination exists, but only over the item `asked_about` says a question showed there
+/// (`ConflictFileInfo::seen`).
 ///
 /// When `volume_id` is provided and not `"root"`, routes through the Volume trait
 /// (needed for MTP and other non-local volumes). Otherwise uses `std::fs::rename`.
@@ -228,13 +231,14 @@ pub async fn rename_file(
     from: String,
     edited_name: String,
     force: bool,
+    asked_about: Option<String>,
     volume_id: Option<String>,
     initiator: cmdr_operation_log::types::Initiator,
 ) -> Result<MutationReply, MutationError> {
     let volume_id = volume_id.map(VolumeId::from_wire);
     rename_file_replying(
         from,
-        edited_name,
+        cmdr_operations::RenameTarget::edited_name(edited_name).asked_about(asked_about),
         force,
         volume_id,
         initiator,
@@ -246,7 +250,7 @@ pub async fn rename_file(
 /// [`rename_file`] with the settle delivery passed in.
 pub(crate) async fn rename_file_replying(
     from: String,
-    edited_name: String,
+    to_path: cmdr_operations::RenameTarget,
     force: bool,
     volume_id: Option<VolumeId>,
     initiator: cmdr_operation_log::types::Initiator,
@@ -264,7 +268,6 @@ pub(crate) async fn rename_file_replying(
     // Read at the edge as an app path, like every start's: a `..` refuses. The target is the
     // edited name over the source's own (`.` and `..` refused in the rules' own words, #1229).
     let from_path = crate::commands::wire_path::start_path(&from)?;
-    let to_path = cmdr_operations::RenameTarget::edited_name(edited_name);
 
     // Detached: the deadline bounds the FE's wait, not the rename. On MTP the
     // rename is a PTP `SetObjectPropValue`, and dropping it mid-transaction
@@ -503,7 +506,7 @@ mod tests {
         let (tx, rx) = tokio::sync::oneshot::channel();
         let reply = rename_file_replying(
             "/docs/old.txt".to_string(),
-            "new.txt".to_string(),
+            cmdr_operations::RenameTarget::edited_name("new.txt"),
             false,
             Some(volume_id.clone()),
             cmdr_operation_log::types::Initiator::User,
@@ -575,7 +578,7 @@ mod tests {
         fs::write(&old, "content").unwrap();
         let result = rename_file_replying(
             wire(&old),
-            "new.txt".to_string(),
+            cmdr_operations::RenameTarget::edited_name("new.txt"),
             false,
             None,
             cmdr_operation_log::types::Initiator::User,
@@ -598,7 +601,7 @@ mod tests {
         fs::write(&new, "new").unwrap();
         let result = rename_file_replying(
             wire(&old),
-            "new.txt".to_string(),
+            cmdr_operations::RenameTarget::edited_name("new.txt"),
             false,
             None,
             cmdr_operation_log::types::Initiator::User,
@@ -625,7 +628,7 @@ mod tests {
         fs::write(&old, "new content").unwrap();
         let result = rename_file_replying(
             wire(&old),
-            "new.txt".to_string(),
+            cmdr_operations::RenameTarget::edited_name("new.txt"),
             true,
             None,
             cmdr_operation_log::types::Initiator::User,
@@ -650,6 +653,7 @@ mod tests {
         let _trash = cmdr_operations::testing::TrashCleanup::of(&[&file]);
         let result = move_to_trash(
             file.to_string_lossy().to_string(),
+            None,
             cmdr_operation_log::types::Initiator::User,
         )
         .await;
@@ -662,6 +666,7 @@ mod tests {
     async fn test_move_to_trash_nonexistent() {
         let result = move_to_trash(
             "/nonexistent_12345/trash_me.txt".to_string(),
+            None,
             cmdr_operation_log::types::Initiator::User,
         )
         .await;

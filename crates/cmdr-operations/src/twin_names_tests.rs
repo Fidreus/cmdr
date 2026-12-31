@@ -168,7 +168,7 @@ impl Share {
                 vec![(self.app("share", from), to.to_string())],
                 self.folder("share").wire().into_owned(),
                 config,
-                folder_clash,
+                folder_clash.into(),
                 initiator,
                 None,
             )

@@ -1481,6 +1481,27 @@ answered, and without the line at all a refusal reaches the error-report bundle 
 and the pre-flight kept that blind spot for one release after the rename closed it. Only the file log chain is `Debug`
 unconditionally, so both levels land in the bundle.
 
+## The item a replace was asked about
+
+Between "already exists" and the person's answer another program can save a new file under the name, and a yes to the
+one on screen is no yes to that. So the validity check hands out a token for the item it showed
+(`ConflictFileInfo.seen`, `rename/seen.rs::SeenItem`), and a confirmed replace brings it back:
+
+- `Operations::trash_single_journaled` looks again right before the move to the Trash, and `rename_managed_as` before a
+  forced landing. Another item is refused with `MutationError::ReplacesAnotherItem`, and the dialog asks again with the
+  new facts. A free name goes through: there's nothing left to lose.
+- **A file replace runs as a move and can wait in the queue**, so the move looks once more when it decides the clash
+  (`TopLevelClash::asked_about`, `transfer/volume/conflict.rs::is_the_one`). By then nobody is there to ask, so another
+  item stays, and the renamed file is left out as `SkipReason::TargetChanged`.
+- The token is read BEFORE the facts the dialog shows, so a change between the two reads asks once too often, ❌ never
+  once too seldom. A caller with no token (an agent, a batch) replaces as it asked to.
+
+**What a drive can tell.** The token holds the kind, the size (❌ not a folder's), the date, and what numbers the item.
+A local disk: a sub-second date and the file id. NFS: its file id. WebDAV and S3: the ETag, where the server sends one.
+A phone over USB: the object number, which is new on every connection, so a replug asks again. SFTP, SMB, Android over
+ADB, and WebDAV without ETags give the size and a whole-second date alone, so a same-size save within the same second as
+the old one looks like the old one there.
+
 ## Renames that run as moves
 
 **Decision**: every caller of `Volume::rename` asks `Volume::rename_work` first, and an entry that renames by copy (an

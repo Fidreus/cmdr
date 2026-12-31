@@ -160,6 +160,7 @@ describe('a rename that copies', () => {
       's3-1',
       'user',
       expect.objectContaining({ onStillRunning: expect.any(Function) as unknown }),
+      undefined,
     )
   })
 })
@@ -239,6 +240,23 @@ describe('a rename onto a name something holds', () => {
   it('claims it for no other refusal', async () => {
     renameFileSpy.mockRejectedValueOnce(new MutationFailure({ type: 'parentNotWritable', path: '/dir' }))
     expect(await performRename(FILE, 'renamed.txt', false)).not.toHaveProperty('nameTaken')
+  })
+
+  it('says a confirmed replace met another item, and sends the one the question showed', async () => {
+    renameFileSpy.mockRejectedValueOnce(new MutationFailure({ type: 'replacesAnotherItem', name: 'taken.txt' }))
+    expect(await performRename(FILE, 'taken.txt', true, 'root', 'the-asked-file')).toMatchObject({
+      type: 'error',
+      anotherItem: true,
+    })
+    expect(renameFileSpy).toHaveBeenLastCalledWith(
+      FILE.path,
+      'taken.txt',
+      true,
+      'root',
+      'user',
+      expect.anything(),
+      'the-asked-file',
+    )
   })
 })
 

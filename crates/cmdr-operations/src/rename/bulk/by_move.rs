@@ -227,7 +227,7 @@ impl crate::Operations {
             parent.wire().into_owned(),
             config,
             // Skip covers files; a folder would merge into one that took its new name since.
-            FolderClash::Skip,
+            FolderClash::Skip.into(),
             initiator,
             Some(expected),
         )

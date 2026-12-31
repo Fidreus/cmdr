@@ -46,12 +46,18 @@ export async function renameFile(
   volumeId: string | undefined,
   initiator: Initiator,
   wait?: MutationWaitOptions,
+  /** For a confirmed replace: the item the question showed (`ConflictFileInfo.seen`). Another one is refused. */
+  askedAbout?: string,
 ): Promise<void> {
-  await awaitMutation(() => commands.renameFile(from, editedName, force, volumeId ?? null, initiator), wait)
+  await awaitMutation(
+    () => commands.renameFile(from, editedName, force, askedAbout ?? null, volumeId ?? null, initiator),
+    wait,
+  )
 }
 
 /** Moves one item to the trash. Resolves with the item when it may be deleted for good instead
- *  (`#lib/file-operations/delete/may-be-deleted-toast.ts` words it), `null` in the ordinary case. */
+ *  (`#lib/file-operations/delete/may-be-deleted-toast.ts` words it), `null` in the ordinary case.
+ *  `askedAbout` is the item a question showed there (`ConflictFileInfo.seen`): another one stays. */
 export const moveToTrash = unwrapIpc(() => commands.moveToTrash, throwMutationError)
 
 /**

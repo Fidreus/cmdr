@@ -19,6 +19,8 @@ use std::collections::HashMap;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf};
 
+use super::rename::SeenItem;
+
 /// The NAME each renamed top-level source takes at the destination, by source
 /// path, as the app text it was sent.
 // DEFAULT-OK: an empty map is the ordinary transfer, every source keeping its
@@ -26,7 +28,25 @@ use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct TargetNames {
     names: HashMap<AppPathBuf, String>,
-    folder_clash: FolderClash,
+    clash: TopLevelClash,
+}
+
+/// What a renamed item does when something already has its new name.
+// DEFAULT-OK: nobody was asked about an item there, and folders merge, as in any move.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct TopLevelClash {
+    pub(crate) folders: FolderClash,
+    /// The item a person agreed to replace. Any other one there stays, whatever the policy.
+    pub(crate) asked_about: Option<SeenItem>,
+}
+
+impl From<FolderClash> for TopLevelClash {
+    fn from(folders: FolderClash) -> Self {
+        Self {
+            folders,
+            asked_about: None,
+        }
+    }
 }
 
 /// What a renamed FOLDER does when a folder already has its new name. Rides the names, so it
@@ -60,19 +80,24 @@ impl TargetNames {
         }
         Ok(Self {
             names,
-            folder_clash: FolderClash::default(),
+            clash: TopLevelClash::default(),
         })
     }
 
-    /// The same names, a folder that meets a folder under its new one answered by `rule`.
-    pub(crate) fn on_folder_clash(mut self, rule: FolderClash) -> Self {
-        self.folder_clash = rule;
+    /// The same names, an item that meets another under its new one answered by `rule`.
+    pub(crate) fn on_clash(mut self, rule: TopLevelClash) -> Self {
+        self.clash = rule;
         self
     }
 
     /// Whether a folder that meets a folder under its new name stays where it is.
     pub(crate) fn skips_folder_merges(&self) -> bool {
-        self.folder_clash == FolderClash::Skip
+        self.clash.folders == FolderClash::Skip
+    }
+
+    /// The one item `source` may replace, where a person was asked about it.
+    pub(crate) fn asked_about(&self, source: &AppPath) -> Option<&SeenItem> {
+        self.chosen_for(source).and(self.clash.asked_about.as_ref())
     }
 
     /// The target name `source` was given, `None` when it keeps its own.

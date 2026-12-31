@@ -229,7 +229,7 @@ fn a_single_trash_of_a_folder_link_with_a_trailing_separator_trashes_the_link() 
     let _cleanup = super::testing::TrashCleanup::of(&[tree.dir.join("x/link"), tree.dir.join("real/inner")]);
     let engine = TestOperations::new();
     engine
-        .trash_single_journaled(std::path::Path::new(&tree.wire_text("x/link/")), Initiator::User)
+        .trash_single_journaled(std::path::Path::new(&tree.wire_text("x/link/")), None, Initiator::User)
         .expect("the trash lands");
     assert!(!tree.is_link("x/link"), "the link went to the Trash");
     assert!(tree.target_intact(), "the target stayed");

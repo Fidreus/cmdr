@@ -46,7 +46,8 @@ export interface RenameDialogAnswersDeps {
   getListingId: () => string
   getCurrentPath: () => string
   getVolumeId: () => string
-  /** Saves the editor's name again, past the extension question the person just answered. */
+  /** Saves the editor's name again, past the extension question the person just answered. What holds the
+   *  name is looked at anew, so a name that's still taken is asked about with what's there now. */
   saveSkippingExtensionCheck: () => void
   /** The flow's own landing for a save, judged against the session that sent it. */
   land: (result: RenameResult, target: RenameTarget, trimmedName: string, sessionId: RenameSessionId) => void
@@ -70,10 +71,25 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
   let extensionDialogState = $state<ExtensionDialogState | null>(null)
   let conflictDialogState = $state<ConflictDialogState | null>(null)
 
+  /** The name holds another item than the question showed: asks about that one. `false` once the person moved on. */
+  function askAgain(sessionId: RenameSessionId): boolean {
+    if (!rename.active || rename.isSuperseded(sessionId)) return false
+    // The next question takes the focus from the editor, as the first one did.
+    rename.requestRefocus()
+    deps.saveSkippingExtensionCheck()
+    return true
+  }
+
   /** The overwrite-to-Trash answer: the clobbered file goes to the Trash, then the rename runs. */
-  function trashThenRename(target: RenameTarget, trimmedName: string, sessionId: RenameSessionId, volumeId: string) {
+  function trashThenRename(
+    target: RenameTarget,
+    trimmedName: string,
+    sessionId: RenameSessionId,
+    volumeId: string,
+    askedAbout: string | null,
+  ) {
     const conflictPath = joinPath(target.parentPath, trimmedName)
-    void moveToTrash(conflictPath, target.initiator)
+    void moveToTrash(conflictPath, askedAbout, target.initiator)
       .then((mayBeDeleted) => {
         raiseMayBeDeletedToast(mayBeDeleted)
         // ❗ Not forced: the answer was about the file that just went, ❌ never one that came since.
@@ -84,6 +100,7 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
       })
       .catch((e: unknown) => {
         const failure = asMutationError(e)
+        if (failure?.type === 'replacesAnotherItem' && askAgain(sessionId)) return
         if (failure?.type === 'timedOut') {
           addToastForPane(deps.paneId, tString('fileExplorer.pane.trashUnconfirmedToast'), {
             level: 'warn',
@@ -168,6 +185,7 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
       const target = rename.target
       const sessionId = rename.sessionId
       const trimmedName = conflictDialogState?.trimmedName
+      const askedAbout = conflictDialogState?.validity.conflict?.seen
       conflictDialogState = null
 
       if (!target || !trimmedName) {
@@ -179,10 +197,11 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
       const volumeId = deps.getVolumeId()
       switch (resolution) {
         case 'overwrite-trash':
-          trashThenRename(target, trimmedName, sessionId, volumeId)
+          trashThenRename(target, trimmedName, sessionId, volumeId, askedAbout ?? null)
           break
         case 'overwrite-delete':
-          void performRename(target, trimmedName, true, volumeId).then((result) => {
+          void performRename(target, trimmedName, true, volumeId, askedAbout).then((result) => {
+            if (result.type === 'error' && result.anotherItem && askAgain(sessionId)) return
             deps.land(result, target, trimmedName, sessionId)
           })
           break

@@ -22,8 +22,9 @@
 //! - Rename: Find unique name like "file (1).txt"
 
 use super::super::super::endings::LeftOut;
+use crate::rename::SeenItem;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_operation_log::types::OperationId;
+use cmdr_operation_log::types::{OperationId, SkipReason};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -321,6 +322,12 @@ async fn decide_volume_conflict(
     };
     let binding_says = (state.expected_targets.as_deref()).and_then(|targets| targets.skip_reason_for(dest_app));
     let why = binding_says.map_or(why, LeftOut::Because);
+    let (resolution, why) = match state.target_names.asked_about(source_app) {
+        Some(asked_about) if !is_the_one(state, &**dest_volume, dest_app, asked_about).await => {
+            (ConflictResolution::Skip, LeftOut::Because(SkipReason::TargetChanged))
+        }
+        _ => (resolution, why),
+    };
     let resolution = without_a_person(state, resolution);
 
     match resolution {
@@ -628,6 +635,13 @@ mod cancel_tests;
 #[cfg(test)]
 #[path = "conflict_cross_type_tests.rs"]
 mod cross_type_tests;
+
+/// Whether `path` still holds the item a person agreed to replace: a rename that runs as a move can
+/// wait in the queue between the answer and here. One that can't be read doesn't count as that one.
+async fn is_the_one(state: &WriteOperationState, volume: &dyn Volume, path: &AppPath, asked_about: &SeenItem) -> bool {
+    let now = SeenItem::at(state.scope().host(), volume, path).await;
+    now.is_ok_and(|now| now == *asked_about)
+}
 
 /// A folder meeting a same-named folder on a move that skips instead of merging
 /// (`StartAnswers::skips_folder_merges`): the skip list names the source with a folder at the

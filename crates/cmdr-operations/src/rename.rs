@@ -40,10 +40,13 @@ mod as_move;
 mod bulk;
 mod landing;
 mod preflight;
+mod seen;
 mod target;
 mod validity;
 
 pub use bulk::{BulkRenameRow, RenameStartError, RenamesStarted};
+use seen::Replacing;
+pub(crate) use seen::SeenItem;
 pub use target::RenameTarget;
 #[cfg(test)]
 pub(crate) use validity::RenameByMove;
@@ -96,11 +99,12 @@ impl super::Operations {
         &self,
         operation_id: OperationId,
         from: AppPathBuf,
-        to: RenameTarget,
+        mut to: RenameTarget,
         force: bool,
         volume_id: VolumeId,
         initiator: Initiator,
     ) -> Result<(), MutationError> {
+        let replacing = to.take_replacing(force);
         // Both go at the root their share answers at now (`serving_root.rs`).
         let root = self.serving_root(&volume_id).await;
         // An edited name reads over the source's own, in its volume's alphabet
@@ -118,7 +122,7 @@ impl super::Operations {
         // The emit wraps the whole driver rather than sitting at its ends: the archive
         // route is an early return, so a per-branch emit would count the filesystem
         // renames and quietly miss every in-zip one.
-        let (result, target) = rename_managed_inner(self, operation_id, typed, force, volume_id, initiator).await;
+        let (result, target) = rename_managed_inner(self, operation_id, typed, replacing, volume_id, initiator).await;
         if let Err(error) = &result {
             log_rename_refusal(RenameStage::Rename, &*attempted.wire(), &attempted_volume, error);
         }
@@ -170,6 +174,7 @@ fn log_rename_refusal(
     let expected = matches!(
         error,
         MutationError::AlreadyExists { .. }
+            | MutationError::ReplacesAnotherItem { .. }
             | MutationError::NameOutOfReach { .. }
             | MutationError::NameEmpty
             | MutationError::NameNotAllowed { .. }
@@ -210,7 +215,7 @@ async fn rename_managed_inner(
     engine: &super::Operations,
     operation_id: OperationId,
     typed: RenameEnds,
-    force: bool,
+    replacing: Replacing,
     volume_id: VolumeId,
     initiator: Initiator,
 ) -> (Result<(), MutationError>, InstantTarget) {
@@ -291,10 +296,12 @@ async fn rename_managed_inner(
         to_app
     } else {
         match manager.get(&volume_id) {
-            Some(volume) => match rename_target(host, volume.as_ref(), &volume_id, &from_app, to_app, force).await {
-                Ok(target) => target,
-                Err(refusal) => return (Err(refusal), InstantTarget::Volume),
-            },
+            Some(volume) => {
+                match rename_target(host, volume.as_ref(), &volume_id, &from_app, to_app, replacing.force).await {
+                    Ok(target) => target,
+                    Err(refusal) => return (Err(refusal), InstantTarget::Volume),
+                }
+            }
             // The closure below refuses an unregistered volume in its own words.
             None => to_app,
         }
@@ -309,16 +316,19 @@ async fn rename_managed_inner(
     } else {
         None
     };
+    if let Err(refusal) = replacing.refuse_another_item(host, &volume_id, &to_app).await {
+        return (Err(refusal), InstantTarget::Volume);
+    }
     // ❗ A confirmed replace of a file never runs as a plain rename: that
     // destroys the original with nothing set aside and journals an undo that
     // can't bring it back (#2100). It runs as a move under Overwrite, which
     // sets the original aside until the landing and journals `Overwrote`.
-    let landing = if force {
+    let landing = if replacing.force {
         match forced_landing(host, &volume_id, natives.as_ref(), &from_app, &to_app).await {
             ForcedLanding::Instant(landing) => landing,
             ForcedLanding::ReplaceByMove => {
                 return (
-                    start_rename_as_move(engine, &from_app, &to_app, true, &volume_id, initiator).await,
+                    start_rename_as_move(engine, (&from_app, &to_app), replacing, &volume_id, initiator).await,
                     InstantTarget::Volume,
                 );
             }
@@ -337,7 +347,7 @@ async fn rename_managed_inner(
             Ok(RenameWork::OneCall) => {}
             Ok(RenameWork::CopyThenDelete) => {
                 return (
-                    start_rename_as_move(engine, &from_app, &to_app, force, &volume_id, initiator).await,
+                    start_rename_as_move(engine, (&from_app, &to_app), replacing, &volume_id, initiator).await,
                     InstantTarget::Volume,
                 );
             }

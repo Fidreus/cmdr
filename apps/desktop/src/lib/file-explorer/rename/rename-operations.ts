@@ -39,6 +39,8 @@ export interface RenameRefusal {
   namesNextStep?: boolean
   /** Something holds the name. */
   nameTaken?: boolean
+  /** The name holds another item than the one the person agreed to replace: ask again. */
+  anotherItem?: boolean
 }
 
 /** How a rename that outlived the backend's reply deadline ended. */
@@ -124,12 +126,14 @@ export async function executeRenameSave(
 /**
  * Performs the actual rename call.
  * @param force - If true, overwrites the destination (used after conflict resolution).
+ * @param askedAbout - The item the conflict question showed, the only one a forced rename may replace.
  */
 export async function performRename(
   target: RenameTarget,
   newName: string,
   force: boolean,
   volumeId?: string,
+  askedAbout?: string,
 ): Promise<RenameResult> {
   // The edited text goes as is: the backend reads it over the name's own spelling
   // (`RenameTarget::edited`), so an untouched escape keeps its byte.
@@ -142,9 +146,8 @@ export async function performRename(
       resolve('still-running')
     }
   })
-  const settled = renameFile(target.path, newName, force, volumeId, target.initiator, {
-    onStillRunning: reportStillRunning,
-  }).then(
+  const wait = { onStillRunning: reportStillRunning }
+  const settled = renameFile(target.path, newName, force, volumeId, target.initiator, wait, askedAbout).then(
     (): RenameSettled => ({ type: 'success', newName }),
     (e: unknown): RenameSettled => ({ type: 'error', ...renameRefusal(e, target.isDirectory, newName) }),
   )
@@ -172,6 +175,7 @@ function renameRefusal(e: unknown, isDirectory: boolean, newName?: string): Rena
       message: renderMutationError(failure, isDirectory ? 'folder' : 'file', newName),
       ...(mutationErrorNamesNextStep(failure) ? { namesNextStep: true } : {}),
       ...(saysNameTaken(failure) ? { nameTaken: true } : {}),
+      ...(failure.type === 'replacesAnotherItem' ? { anotherItem: true } : {}),
     }
   }
   log.warn('A rename call threw an untyped value: {error}', { error: e })

@@ -144,6 +144,9 @@ const MUTATION_MESSAGE: {
   nameNotAllowed: (e, kind) => validationMessage(e.reason, kind === 'folder'),
   alreadyExists: (e) => tString('fileOperations.validation.conflict', { name: e.name }),
 
+  // The rename asks again rather than say this, unless the person has moved on by then.
+  replacesAnotherItem: (e) => tString('fileOperations.validation.conflict', { name: e.name }),
+
   // The write dialog's own words, its advice included: a toast or a line under the field is
   // all the person gets, and the message alone leaves them with no way on.
   sharesItsName: (e) => withSuggestion('sharesItsName', e.name),

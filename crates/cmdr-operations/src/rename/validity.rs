@@ -19,6 +19,7 @@ use cmdr_fs::name_fold::fold_name;
 
 use super::super::look_alike::{ListedFolders, NewEntry, place_new_entry};
 use super::super::name_rules::name_rules_in;
+use super::seen::SeenItem;
 use cmdr_fs::volume::{RenameWork, SubtreeTally, Volume, VolumeId};
 
 /// Result of a rename validity check.
@@ -132,6 +133,8 @@ pub struct ConflictFileInfo {
     /// Unix timestamp in seconds.
     pub modified: Option<i64>,
     pub is_directory: bool,
+    /// Which item it was, untouched, for whoever replaces it (`SeenItem`). Goes back as it came.
+    pub seen: String,
 }
 
 impl crate::Operations {
@@ -309,6 +312,8 @@ async fn rename_by_move(
 /// Checks if a file with `new_path` exists and whether it's the same inode as `old_path`
 /// (case-only rename on case-insensitive FS).
 fn check_sibling_conflict(old_path: &Path, new_path: &Path) -> (bool, bool, Option<ConflictFileInfo>) {
+    // Before the facts to show, so that a save in between reads as another item, ❌ never as this one.
+    let seen = SeenItem::of_local(new_path);
     let new_meta = match cmdr_fs::disk::symlink_metadata(new_path) {
         Ok(m) => m,
         Err(_) => return (false, false, None), // No conflict
@@ -332,6 +337,7 @@ fn check_sibling_conflict(old_path: &Path, new_path: &Path) -> (bool, bool, Opti
         size: new_meta.len(),
         modified,
         is_directory: new_meta.is_dir(),
+        seen: seen.unwrap_or_else(|_| SeenItem::unread()).into_text(),
     };
 
     (true, is_same_inode, Some(conflict))
@@ -380,15 +386,22 @@ async fn check_sibling_conflict_via_volume(
         None => return (false, false, None),
     };
 
-    let entry = match volume.get_metadata(new_app).await {
+    let mut seen = SeenItem::at(host, volume.as_ref(), new_app).await;
+    let entry = match volume.fresh_metadata(new_app).await {
         Ok(e) => e,
         Err(cmdr_fs::volume::VolumeError::NotFound(_)) => {
             match place_new_entry(host.listings(), volume.as_ref(), volume_id, new_app, Some(old_app)).await {
-                Ok(NewEntry::Taken(look_alike)) => *look_alike,
+                Ok(NewEntry::Taken(look_alike)) => {
+                    if let Ok(found_at) = crate::wire_paths::app_child(ends.dir, &look_alike.name.wire()) {
+                        seen = SeenItem::at(host, volume.as_ref(), &found_at).await;
+                    }
+                    *look_alike
+                }
                 // Respelled onto a name the folder holds exactly, which the rename
                 // itself refuses (or, confirmed, replaces).
                 Ok(NewEntry::Free(spelled)) if *spelled != *new_app && *spelled != *old_app => {
-                    match volume.get_metadata(&spelled).await {
+                    seen = SeenItem::at(host, volume.as_ref(), &spelled).await;
+                    match volume.fresh_metadata(&spelled).await {
                         Ok(entry) => entry,
                         Err(_) => return (false, false, None),
                     }
@@ -408,6 +421,7 @@ async fn check_sibling_conflict_via_volume(
         size: entry.size.unwrap_or(0),
         modified: entry.modified_at.map(|t| t as i64),
         is_directory: entry.is_directory,
+        seen: seen.unwrap_or_else(|_| SeenItem::unread()).into_text(),
     };
 
     (true, is_case_only_rename, Some(conflict))

@@ -136,7 +136,7 @@ async fn a_single_trash_through_a_dot_dot_is_refused_and_trashes_nothing() {
     let dir = link_tree("wire_trash_single_dot_dot");
     // Over both, so a red run doesn't leave either in the real Trash.
     let _cleanup = cmdr_operations::testing::TrashCleanup::of(&[dir.join("real/y"), dir.join("x/y")]);
-    let refused = crate::commands::rename::move_to_trash(wire(&dir, "x/link/../y"), Initiator::User).await;
+    let refused = crate::commands::rename::move_to_trash(wire(&dir, "x/link/../y"), None, Initiator::User).await;
     assert!(matches!(refused, Err(MutationError::Unexpected { .. })), "{refused:?}");
     assert!(
         dir.join("real/y").exists() && dir.join("x/y").exists(),

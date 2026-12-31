@@ -580,7 +580,7 @@ async fn a_renamed_file_is_off_the_cut() {
     board.cut(&cut);
     crate::commands::rename::rename_file_replying(
         crate::test_support::native_app_path(&cut[0]).wire().into_owned(),
-        "z.txt".to_string(),
+        cmdr_operations::RenameTarget::edited_name("z.txt"),
         false,
         None,
         Initiator::User,

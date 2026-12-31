@@ -72,7 +72,7 @@ impl DemoOperations {
                     Ok(from) => from,
                     Err(refused) => return answer(Err::<(), _>(refused)),
                 };
-                let to = cmdr_operations::RenameTarget::edited_name(a.edited_name);
+                let to = cmdr_operations::RenameTarget::edited_name(a.edited_name).asked_about(a.asked_about);
                 let engine = e.clone();
                 let operation_id = cmdr_operation_log::new_operation_id();
                 let named = Some(operation_id.clone());
@@ -138,6 +138,8 @@ struct RenameArgs {
     from: String,
     edited_name: String,
     force: bool,
+    #[serde(default)]
+    asked_about: Option<String>,
     #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
     volume_id: Option<VolumeId>,
     initiator: Initiator,

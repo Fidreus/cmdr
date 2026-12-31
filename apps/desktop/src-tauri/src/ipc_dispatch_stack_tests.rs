@@ -141,6 +141,7 @@ fn dispatching_a_rename_fits_a_small_stack() {
                 "new.txt".to_string(),
                 false,
                 None,
+                None,
                 Initiator::User,
             );
             result.await
@@ -165,7 +166,7 @@ fn a_whole_rename_fits_windows_main_stack() {
             .expect("the runtime starts")
             .block_on(crate::commands::rename::rename_file_replying(
                 from,
-                "new.txt".to_string(),
+                cmdr_operations::RenameTarget::edited_name("new.txt"),
                 false,
                 None,
                 Initiator::User,

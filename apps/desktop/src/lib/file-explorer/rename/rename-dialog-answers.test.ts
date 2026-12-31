@@ -5,7 +5,14 @@ import type { RenameTarget } from './rename-state.svelte'
 
 const { moveToTrashSpy, refreshListingSpy, performRenameSpy, addToastSpy, raiseMayBeDeletedSpy, getVolumesSpy } =
   vi.hoisted(() => ({
-    moveToTrashSpy: vi.fn<(path: string, initiator: RenameTarget['initiator']) => Promise<MayBeDeletedItems | null>>(),
+    moveToTrashSpy:
+      vi.fn<
+        (
+          path: string,
+          askedAbout: string | null,
+          initiator: RenameTarget['initiator'],
+        ) => Promise<MayBeDeletedItems | null>
+      >(),
     refreshListingSpy: vi.fn(),
     performRenameSpy: vi.fn<() => Promise<unknown>>(),
     addToastSpy: vi.fn(),
@@ -50,7 +57,7 @@ const CONFLICT: RenameValidityResult = {
   error: null,
   hasConflict: true,
   isCaseOnlyRename: false,
-  conflict: null,
+  conflict: { name: 'taken.txt', size: 4, modifiedAt: 1_700_000_000, isDirectory: false, seen: 'the-asked-file' },
   byMove: null,
 }
 
@@ -153,7 +160,7 @@ describe('the conflict question', () => {
     performRenameSpy.mockResolvedValueOnce(result)
     askTaken(answers)
     answers.resolveConflict('overwrite-delete')
-    expect(performRenameSpy).toHaveBeenCalledWith(TARGET, 'taken.txt', true, 'root')
+    expect(performRenameSpy).toHaveBeenCalledWith(TARGET, 'taken.txt', true, 'root', 'the-asked-file')
     await vi.waitFor(() => {
       expect(deps.land).toHaveBeenCalledWith(result, TARGET, 'taken.txt', rename.sessionId)
     })
@@ -168,7 +175,7 @@ describe('the conflict question', () => {
     await vi.waitFor(() => {
       expect(deps.land).toHaveBeenCalledOnce()
     })
-    expect(moveToTrashSpy).toHaveBeenCalledWith('/dir/taken.txt', 'user')
+    expect(moveToTrashSpy).toHaveBeenCalledWith('/dir/taken.txt', 'the-asked-file', 'user')
     expect(moveToTrashSpy.mock.invocationCallOrder[0]).toBeLessThan(performRenameSpy.mock.invocationCallOrder[0])
     // ❗ Never forced: the person answered about the file that's in the Trash now, not about one that came since.
     expect(performRenameSpy).toHaveBeenCalledExactlyOnceWith(TARGET, 'taken.txt', false, 'root')
@@ -272,5 +279,44 @@ describe('the conflict question', () => {
       expect(addToastSpy).toHaveBeenCalledWith('left', 'unexpected (file)', { level: 'error', timeoutMs: 4000 })
     })
     expect(deps.closeAndRefocus).not.toHaveBeenCalled()
+  })
+
+  // Between the question and the answer another program can save a new file under the name.
+  const anotherItem = { type: 'error', message: 'already there', anotherItem: true }
+  it.each([
+    ['overwrite-delete' as const, () => performRenameSpy.mockResolvedValueOnce(anotherItem)],
+    ['overwrite-trash' as const, () => moveToTrashSpy.mockRejectedValueOnce({ type: 'replacesAnotherItem' })],
+  ])('"%s" asks again when the name holds another file than the question showed', async (answer, refuse) => {
+    const { answers, deps, rename } = setup()
+    refuse()
+    askTaken(answers)
+    const focusBefore = rename.focusTrigger
+    answers.resolveConflict(answer)
+    await vi.waitFor(() => {
+      expect(deps.saveSkippingExtensionCheck).toHaveBeenCalledOnce()
+    })
+    expect(rename.focusTrigger).not.toBe(focusBefore)
+    expect(deps.land).not.toHaveBeenCalled()
+    expect(deps.closeAndRefocus).not.toHaveBeenCalled()
+    expect(addToastSpy).not.toHaveBeenCalled()
+  })
+
+  it('says so, and asks nothing, when the person moved on to another rename before the other file showed', async () => {
+    const { answers, deps, rename } = setup()
+    let answer!: (result: unknown) => void
+    performRenameSpy.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    askTaken(answers)
+    const asked = rename.sessionId
+    answers.resolveConflict('overwrite-delete')
+    rename.activate({ ...TARGET, path: '/dir/other.txt', originalName: 'other.txt' })
+    answer(anotherItem)
+    await vi.waitFor(() => {
+      expect(deps.land).toHaveBeenCalledWith(anotherItem, TARGET, 'taken.txt', asked)
+    })
+    expect(deps.saveSkippingExtensionCheck).not.toHaveBeenCalled()
   })
 })

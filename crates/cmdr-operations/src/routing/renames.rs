@@ -12,7 +12,7 @@ use crate::event_sinks::OperationEventSink;
 use crate::routed_writes::first_routed;
 use crate::share_links::{WayIn, may_hide_links, way_into};
 use crate::source_binding::ExpectedSources;
-use crate::target_names::{FolderClash, NotAName, TargetNames};
+use crate::target_names::{FolderClash, NotAName, TargetNames, TopLevelClash};
 use crate::twin_names::{refuse_shared_source_names, refuse_unreachable_look_alikes};
 use crate::types::{HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError, WriteOperationStartResult};
 use crate::wire_paths::{app_child, start_key, text_without_trailing_separators};
@@ -43,7 +43,7 @@ impl crate::Operations {
             renames,
             dest_path,
             config,
-            FolderClash::Merge,
+            FolderClash::Merge.into(),
             initiator,
             // No source binding: the person picked it in the pane they are looking at.
             None,
@@ -51,8 +51,8 @@ impl crate::Operations {
         .await
     }
 
-    /// [`Self::start_rename_by_move`] with a reviewed batch's source binding, saying what a
-    /// folder does when a folder already has its new name: a batch keeps the two apart
+    /// [`Self::start_rename_by_move`] with a reviewed batch's source binding, saying what
+    /// an item does when another already has its new name: a batch keeps the two apart
     /// (`rename/bulk/by_move.rs`).
     #[allow(
         clippy::too_many_arguments,
@@ -65,7 +65,7 @@ impl crate::Operations {
         renames: Vec<(AppPathBuf, String)>,
         dest_path: String,
         config: VolumeCopyConfig,
-        folder_clash: FolderClash,
+        clash: TopLevelClash,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
@@ -90,7 +90,7 @@ impl crate::Operations {
             path: name,
             message: "a new name is one name, not a path".into(),
         })?
-        .on_folder_clash(folder_clash);
+        .on_clash(clash);
         // Never the person's own home folder, nor a folder holding it (`home_folder.rs`).
         if let Some(refusal) = self.home_folder_guard(&volume_id, &typed_sources, HomeFolderAction::Rename) {
             return Err(refusal);

@@ -4164,7 +4164,8 @@ export const commands = {
    *  (`edited_name`): the backend builds the target (`RenameTarget::edited_name`, over
    *  `AppNameBuf::from_edit`), so what they left untouched keeps its spelling and an escaped
    *  name never lands as its U+FFFD look-alike. When `force` is true, proceeds even if the
-   *  destination exists.
+   *  destination exists, but only over the item `asked_about` says a question showed there
+   *  (`ConflictFileInfo::seen`).
    *
    *  When `volume_id` is provided and not `"root"`, routes through the Volume trait
    *  (needed for MTP and other non-local volumes). Otherwise uses `std::fs::rename`.
@@ -4173,9 +4174,16 @@ export const commands = {
    *  answers `StillRunning` and reports its end on `mutation-settled`
    *  (`crates/cmdr-operations/src/mutation_reply.rs`).
    */
-  renameFile: (from: string, editedName: string, force: boolean, volumeId: string | null, initiator: Initiator) =>
+  renameFile: (
+    from: string,
+    editedName: string,
+    force: boolean,
+    askedAbout: string | null,
+    volumeId: string | null,
+    initiator: Initiator,
+  ) =>
     typedError<MutationReply, MutationError>(
-      __TAURI_INVOKE('rename_file', { from, editedName, force, volumeId, initiator }),
+      __TAURI_INVOKE('rename_file', { from, editedName, force, askedAbout, volumeId, initiator }),
     ),
   /**
    *  Opens a session over the pane's selection: `selected_indices` are backend row
@@ -4471,8 +4479,9 @@ export const commands = {
   /**
    *  Moves one file or folder to the OS's trash. Answers with the item when nobody can say
    *  that it's in the trash at all (`MayBeDeletedItems`), for the caller to tell the person.
+   *  `asked_about` is the item a question showed there (`ConflictFileInfo::seen`): another one stays.
    */
-  moveToTrash: (path: string, initiator: Initiator) =>
+  moveToTrash: (path: string, askedAbout: string | null, initiator: Initiator) =>
     typedError<
       {
         // How many there are.
@@ -4481,7 +4490,7 @@ export const commands = {
         paths: string[]
       } | null,
       MutationError
-    >(__TAURI_INVOKE('move_to_trash', { path, initiator })),
+    >(__TAURI_INVOKE('move_to_trash', { path, askedAbout, initiator })),
   /**
    *  Where items trashed from `path`'s volume end up, for the "Go to trash" navigation.
    *
@@ -13526,6 +13535,8 @@ export type ConflictFileInfo = {
   // Unix timestamp in seconds.
   modified: number | null
   isDirectory: boolean
+  // Which item it was, untouched, for whoever replaces it (`SeenItem`). Goes back as it came.
+  seen: string
 }
 
 /**
@@ -22000,6 +22011,15 @@ export type MutationError =
   | {
       type: 'alreadyExists'
       // The name the user asked for, which is what the message quotes.
+      name: string
+    }
+  /**
+   *  The name holds another item than the one the person agreed to replace, or that one was changed
+   *  since (`rename/seen.rs`). Refused before anything changes, so the person can be asked again.
+   */
+  | {
+      type: 'replacesAnotherItem'
+      // The name both had.
       name: string
     }
   /**
