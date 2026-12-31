@@ -96,8 +96,10 @@ very start) get only the native moves.
 **An answer replaces only the item it was about.** The conflict carries `seen`, the backend's token for the item the
 question showed, and both "Overwrite" answers send it back. When the name holds another item by then, the backend
 refuses with `replacesAnotherItem` and nothing is lost; `rename-dialog-answers.svelte.ts::askAgain` saves once more, so
-the question returns with the new item's facts. Once the person moved on to another rename, the refusal is a toast. What
-the token can tell on which drive: `crates/cmdr-operations/DETAILS.md` § "The item a replace was asked about".
+the question returns with the new item's facts. An item that left before the Trash got to it (`notFound`) goes the same
+way, and a name that's free by then is renamed onto without a question. Once the person moved on to another rename, the
+refusal is a toast. What the token can tell on which drive: `crates/cmdr-operations/DETAILS.md` § "The item a replace
+was asked about".
 
 **A rename that copies.** On S3 a folder or big file has no rename: the backend copies every object and deletes the
 source, and says so in `validity.byMove`. A small, free one (`confirmFirst: false`) goes through `renameFile` as usual,

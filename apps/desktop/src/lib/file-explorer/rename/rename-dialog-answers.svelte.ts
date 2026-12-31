@@ -98,10 +98,11 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
     trimmedName: string,
     sessionId: RenameSessionId,
     volumeId: string,
-    askedAbout: string | null,
+    existing: RenameValidityResult['conflict'],
   ) {
-    const conflictPath = joinPath(target.parentPath, trimmedName)
-    void moveToTrash(conflictPath, askedAbout, target.initiator)
+    // By the name the folder has for it, which can spell what the person typed another way ("é" in one part or two).
+    const conflictPath = joinPath(target.parentPath, existing?.name ?? trimmedName)
+    void moveToTrash(conflictPath, existing?.seen ?? null, target.initiator)
       .then((mayBeDeleted) => {
         raiseMayBeDeletedToast(mayBeDeleted)
         // ❗ Not forced: the answer was about the file that just went, ❌ never one that came since.
@@ -113,7 +114,9 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
       })
       .catch((e: unknown) => {
         const failure = asMutationError(e)
-        if (failure?.type === 'replacesAnotherItem' && askAgain(sessionId)) return
+        // One that left by itself is no reason to stop either: the name is free, or something else has it.
+        const isAnotherOne = failure?.type === 'replacesAnotherItem' || failure?.type === 'notFound'
+        if (isAnotherOne && askAgain(sessionId)) return
         if (failure?.type === 'timedOut') {
           addToastForPane(deps.paneId, tString('fileExplorer.pane.trashUnconfirmedToast'), {
             level: 'warn',
@@ -198,7 +201,7 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
       const target = rename.target
       const sessionId = rename.sessionId
       const trimmedName = conflictDialogState?.trimmedName
-      const askedAbout = conflictDialogState?.validity.conflict?.seen
+      const existing = conflictDialogState?.validity.conflict ?? null
       conflictDialogState = null
 
       if (!target || !trimmedName) {
@@ -210,10 +213,10 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
       const volumeId = deps.getVolumeId()
       switch (resolution) {
         case 'overwrite-trash':
-          trashThenRename(target, trimmedName, sessionId, volumeId, askedAbout ?? null)
+          trashThenRename(target, trimmedName, sessionId, volumeId, existing)
           break
         case 'overwrite-delete':
-          void performRename(target, trimmedName, true, volumeId, askedAbout).then((result) => {
+          void performRename(target, trimmedName, true, volumeId, existing?.seen).then((result) => {
             if (result.type === 'error' && result.anotherItem && askAgain(sessionId)) return
             deps.land(result, target, trimmedName, sessionId)
           })

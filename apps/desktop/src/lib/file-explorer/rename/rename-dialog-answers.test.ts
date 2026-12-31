@@ -307,6 +307,33 @@ describe('the conflict question', () => {
     expect(addToastSpy).not.toHaveBeenCalled()
   })
 
+  it('trashes the item the question showed, also where the folder spells its name another way', async () => {
+    const { answers } = setup()
+    moveToTrashSpy.mockResolvedValueOnce(null)
+    performRenameSpy.mockResolvedValueOnce({ type: 'success', newName: 'caf\u00e9.txt' })
+    // The person typed the composed "é", and the folder holds the decomposed one.
+    const conflict = { ...CONFLICT.conflict!, name: 'cafe\u0301.txt' }
+    answers.askConflict({ type: 'conflict', validity: { ...CONFLICT, conflict } }, 'caf\u00e9.txt')
+    answers.resolveConflict('overwrite-trash')
+    await vi.waitFor(() => {
+      expect(performRenameSpy).toHaveBeenCalledExactlyOnceWith(TARGET, 'caf\u00e9.txt', false, 'root')
+    })
+    expect(moveToTrashSpy).toHaveBeenCalledWith('/dir/cafe\u0301.txt', 'the-asked-file', 'user')
+  })
+
+  it('goes on with the rename when the other file left by itself before the Trash got to it', async () => {
+    const { answers, deps } = setup()
+    moveToTrashSpy.mockRejectedValueOnce({ type: 'notFound', path: '/dir/taken.txt' })
+    askTaken(answers)
+    answers.resolveConflict('overwrite-trash')
+    // The save looks at the name anew: free, it renames, and taken again, it asks.
+    await vi.waitFor(() => {
+      expect(deps.saveSkippingExtensionCheck).toHaveBeenCalledOnce()
+    })
+    expect(addToastSpy).not.toHaveBeenCalled()
+    expect(deps.closeAndRefocus).not.toHaveBeenCalled()
+  })
+
   it('says so, and asks nothing, when the person moved on to another rename before the other file showed', async () => {
     const { answers, deps, rename } = setup()
     let answer!: (result: unknown) => void
