@@ -165,22 +165,23 @@ The full top-level inventory is here:
   `rt.rs` (the clocks, timers, and yields, over `cmdr_fs::rt`; `host/DETAILS.md`), `handle.rs` (building an `Operations`
   and reaching its parts), `scope.rs` (`OpScope`, what one operation reaches its engine through), `host/` (what the
   engine needs from the app: the runtime, the volumes, the engine-wide events, and the optional seams, § "The engine's
-  host"), `manager.rs` (registry; the admission pass in `src/manager/admission.rs`, "Start now" in
-  `src/manager/start_now.rs`; what an op brings to it in `manager/descriptor.rs`, what it answers about the ops it holds
-  in `manager/lookups.rs`, the snapshot and broadcast in `manager/snapshots.rs`, the failures it keeps in
-  `manager/failures.rs`, what the queue window asks in `manager/queue_api.rs`, its request answers in `manager/wire.rs`,
-  reordering the line in `manager/reorder.rs`, a task's safety nets in `manager/guards.rs`, and a retained failure's way
-  to start again in `manager/retry.rs`, § "Retained failures"), `state.rs` (`WriteOperationState`, plus
-  `state/settled_guard.rs`: the settle guard, `state/registry.rs`: `WriteOperationRegistry` and its walks, and
-  `state/controls.rs`: the by-id cancel / abort / pause / resume / conflict-answer entry points, re-exported through
-  `state`, and `state/activity.rs`: the one wait classifier, § "Naming a wait"), `outage_slot.rs` (which volume the
-  operation waits on to come back, and how patiently: `src/transfer/DETAILS.md` § "Waiting out a volume that went
-  away"), `status_cache.rs` (the status cache, the busy-volumes set it derives, the external drag-out seam, and
-  `get_operation_status`), `summary.rs` (what the queue row says an operation acts on, § "What a row says it acts on"),
-  `operation_intent.rs` (`OperationIntent`, `PauseGate`), `sync_primitives.rs` (std's sync primitives, or Shuttle's
-  under `--features shuttle`, § "Thread interleavings (Shuttle)"), `human_wait.rs` (how long a person, or a volume that
-  left, has kept the operation waiting), `stream_losses.rs` (the extra data streams a transfer leaves behind, § "Extra
-  data streams" in `src/transfer/DETAILS.md`), `volume_streams.rs` (what a delete of a volume's file asks about them),
+  host"), `manager.rs` (registry; the admission pass in `src/manager/admission.rs`, starts still being checked in
+  `src/manager/preparing.rs`, "Start now" in `src/manager/start_now.rs`; what an op brings to it in
+  `manager/descriptor.rs`, what it answers about the ops it holds in `manager/lookups.rs`, the snapshot and broadcast in
+  `manager/snapshots.rs`, the failures it keeps in `manager/failures.rs`, what the queue window asks in
+  `manager/queue_api.rs`, its request answers in `manager/wire.rs`, reordering the line in `manager/reorder.rs`, a
+  task's safety nets in `manager/guards.rs`, and a retained failure's way to start again in `manager/retry.rs`, §
+  "Retained failures"), `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the settle guard,
+  `state/registry.rs`: `WriteOperationRegistry` and its walks, and `state/controls.rs`: the by-id cancel / abort / pause
+  / resume / conflict-answer entry points, re-exported through `state`, and `state/activity.rs`: the one wait
+  classifier, § "Naming a wait"), `outage_slot.rs` (which volume the operation waits on to come back, and how patiently:
+  `src/transfer/DETAILS.md` § "Waiting out a volume that went away"), `status_cache.rs` (the status cache, the
+  busy-volumes set it derives, the external drag-out seam, and `get_operation_status`), `summary.rs` (what the queue row
+  says an operation acts on, § "What a row says it acts on"), `operation_intent.rs` (`OperationIntent`, `PauseGate`),
+  `sync_primitives.rs` (std's sync primitives, or Shuttle's under `--features shuttle`, § "Thread interleavings
+  (Shuttle)"), `human_wait.rs` (how long a person, or a volume that left, has kept the operation waiting),
+  `stream_losses.rs` (the extra data streams a transfer leaves behind, § "Extra data streams" in
+  `src/transfer/DETAILS.md`), `volume_streams.rs` (what a delete of a volume's file asks about them),
   `metadata_losses.rs` (per-class counts of the metadata a destination couldn't keep, for the completion's note:
   `src/transfer/volume/DETAILS.md` § "Copies keep the source's metadata"), `metadata_walk.rs` (what Change attributes
   and Tag rename share: the walk's `Stop`, the ChangingAttributes progress frame, and the terminal event),
@@ -2034,6 +2035,7 @@ verbs read one-to-one:
   `abort_all_write_operations`, and `flush_in_flight_temps`. `take_interrupted_jobs` is the start's one read of what the
   last run never finished.
 - **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
+  `begin_volume_copy` and `begin_volume_move` with `EarlyTransfer` (§ "An id before the checks"),
   `start_volume_compress`, `start_extract`, `start_rename_by_move`, `start_renames`, `start_sync`,
   `start_change_attributes`, `start_tag_rename` with `tag_rename_count` (its dialog's count), `save_back`,
   `save_beside`, and `undo_edit` (§ "Saving an edited file back"), `dispatch_rollback`, `undo_operations`,
@@ -2474,6 +2476,47 @@ the first whose EVERY lane is free, reserving all its slots atomically, flipping
 busy, and spawning its deferred start. It loops so one pass can admit several disjoint-lane ops. A two-lane op can't
 starve behind churn on a single lane — there are no per-lane queues, so the multi-lane op is always considered at its
 FIFO position against the whole lane table.
+
+### An id before the checks (`manager/preparing.rs`, `routing/early.rs`)
+
+A copy or move reserves its id first and runs its whole route under it, so the person sees it, and can cancel it, while
+the checks still read the selection (#1975; at 200,000 files they take about half a second).
+
+- **❗ No check moved.** The route is the one it always was, and it asks everything. A few cheap questions are asked
+  once more ahead of it, for the window's sake. So a new check goes into the route, and is safe there by itself.
+- **The reservation** is a record on the list: `Running` (it works for the person and waits for nobody), no lane, no
+  busy volume, no state in the registry, and no deferred start. It only reads, so an eject may go ahead, as before.
+- **`spawn_managed` hands over**: the route's descriptor, state, and start take the reservation's place, id and position
+  in line included, and it's admitted like any other, waiting its turn if it has to. The six spawns a route can end in
+  take their id from `Operations::starting_id`: a handle that speaks for one start carries the reserved one, and gives
+  it out only while it's reserved.
+- **A Cancel in between** (`cancel_if_preparing`, asked first by `cancel_write_operation`, and by the quit's stops) ends
+  it on the spot, whichever Cancel it was: `write-cancelled` with nothing done, off the list, `write-settled`. The route
+  may still be running; `spawn_managed` finds its id in `canceled_starts` and drops the start. No history row, and a cut
+  stays a cut.
+- **A Pause in between** holds: it starts `Paused`, with its lanes.
+
+Two doors:
+
+- **The window's, `begin_volume_copy` / `begin_volume_move`**: answers with the id, and reads the list and checks it on
+  the host's runtime. The caller hands over the first few sources, the count, and a closure that reads the rest.
+  - **Refused before the id**, so the dialog hears it as the start's answer: a volume that's gone, a destination that
+    isn't there, takes no writes, or can't be told, a move out of a snapshot, a filter on a move, a bad path among the
+    first few.
+  - **Refused as the operation's own ending** (`write-error`, then `write-settled`; no history row): the home folder,
+    several volumes, links a share hides, two files under one listed name, an archive onto itself, names picked for a
+    route that can't give them, a bad path further on. The progress dialog shows both kinds in the same error dialog. A
+    kept row of one has no Retry: nothing of it is known to go on from.
+  - A folder into itself, a link that leads back into it, a missing source, and a destination that can't be written were
+    the running operation's before too (§ "One read of each source").
+  - It says `Preparing`, 0 of all of them, right after the row is out. ❌ No count of its own while the route runs: the
+    pass that follows counts the same items, and a number that falls back to zero is a lie.
+- **Everyone else's, `start_volume_copy` / `start_volume_move`** (an agent, the shell's `cmdr move`, an approved
+  suggestion, a Retry): waits for the checks, so a refusal comes back typed to whoever asked, and nothing is emitted.
+  The row is on the list meanwhile. One canceled there answers as started: it ended as canceled.
+
+`Reserved` frees the reservation however the checks end, a panic or a dropped caller included. Pinned by
+`routing/early_tests.rs` (each refusal through both doors, nothing touched) and `manager/tests/preparing.rs`.
 
 ### Reordering the line (`move_queued` / `place_queued`)
 
@@ -3581,11 +3624,12 @@ only by duplicating it.
   boundary is confirmed at the place the path names: unanchored, `/z/box.zip` on a drive rooted at `C:/` (or a folder
   volume below `/`) confirmed nothing, and a copy into the zip fell through to the local engine as
   `destination_not_a_folder` (#1369; `routing::tests::a_volume_relative_destination_still_routes_into_its_zip`).
-- **`start_volume_copy` / `start_volume_move` / `start_volume_compress`** are the three entry points; extracting one
-  whole archive has its own (§ "Extracting a whole archive"). Between them they cover the plain cross-volume engine,
-  copy/move INTO a zip (one `{ add }` changeset), move OUT of one (the compound extract-then-delete op), and compress
-  (seed an empty archive, then copy into it). Each takes an injected `Arc<dyn OperationEventSink>`; the IPC commands
-  build the sink and pass it in, nothing more.
+- **`start_volume_copy` / `start_volume_move` / `start_volume_compress`** are the three entry points (the window's copy
+  and move come in through `begin_volume_copy` / `begin_volume_move`, § "An id before the checks"); extracting one whole
+  archive has its own (§ "Extracting a whole archive"). Between them they cover the plain cross-volume engine, copy/move
+  INTO a zip (one `{ add }` changeset), move OUT of one (the compound extract-then-delete op), and compress (seed an
+  empty archive, then copy into it). Each takes an injected `Arc<dyn OperationEventSink>`; the IPC commands build the
+  sink and pass it in, nothing more.
 
 **A route that cannot hold a binding refuses the transfer rather than running it unbound.** The archive-changeset routes
 (copy or move INTO a zip, move OUT of one) plan their work from their own `dir_read::walk` instead of the per-source

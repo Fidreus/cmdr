@@ -133,7 +133,7 @@ impl StepSink {
 
     /// The engine, while the run still holds it.
     fn engine(&self) -> Option<Operations> {
-        self.engine.upgrade().map(|inner| Operations { inner })
+        self.engine.upgrade().map(|inner| Operations { inner, starting: None })
     }
 }
 

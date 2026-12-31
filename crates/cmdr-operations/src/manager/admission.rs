@@ -30,13 +30,16 @@ pub(super) enum Launch {
 }
 
 impl ManagerInner {
-    /// Takes a waiting op off the line: reserves its lanes, flips it to Running,
-    /// and hands out its deferred start for `OperationManager::launch`. Whether
+    /// Takes a waiting op off the line: reserves its lanes, flips it to Running
+    /// (or Paused, when the person paused it before it had started), and hands out its deferred start for `OperationManager::launch`. Whether
     /// its lanes are FREE is the caller's question (`start_now.rs` doesn't ask).
     pub(super) fn admit(&mut self, operation_id: &OperationId) -> Admitted {
         let rec = self.records.get_mut(operation_id).expect("the caller just found it");
         let lanes = rec.descriptor.lanes.clone();
-        rec.status = LifecycleStatus::Running;
+        rec.status = match rec.starts_paused {
+            true => LifecycleStatus::Paused,
+            false => LifecycleStatus::Running,
+        };
         rec.reserved_lanes = lanes.clone();
         let admitted = Admitted {
             operation_id: operation_id.clone(),
@@ -132,7 +135,9 @@ impl OperationManager {
                 // every later same-lane op. The host's runtime (the app's, or
                 // `cmdr-fs`'s shared fallback in a test binary) pins every op to
                 // one process-global runtime that outlives them all.
-                self.host.runtime().spawn(start(super::super::Operations { inner }));
+                self.host
+                    .runtime()
+                    .spawn(start(super::super::Operations { inner, starting: None }));
             }
             None => {
                 // Should never happen: a Queued op always has its deferred

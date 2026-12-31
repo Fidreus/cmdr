@@ -1,13 +1,12 @@
 # Write operations (`cmdr-operations`)
 
-Copy, move, delete, trash, rename, create, and zip edits as managed ops behind `Operations`. Tauri-free; hosted in
+Every file change, as a managed op behind `Operations`. Tauri-free; hosted in
 `apps/desktop/src-tauri/src/host_wiring/operations/`.
 
 ## Module map
 
 `lib.rs` (handle, public list), `handle.rs` (builder), `src/host/` (seams), `manager.rs` (lanes), `state.rs`, `scope.rs`
-(`OpScope`), `ledger.rs` + `reversal.rs`, `types.rs`, `testing/`, `tests/backend_suites/` (server cells). Rest: DETAILS
-§ "Files".
+(`OpScope`), `ledger.rs` + `reversal.rs`, `types.rs`, `testing/`, `tests/backend_suites/`. Rest: DETAILS § "Files".
 
 ## Must-knows
 
@@ -44,6 +43,7 @@ Full: `DETAILS.md` § "Must-knows, in full".
 - **An answered move or a batch rename skips a folder meeting a folder; a person's merges.** With
   `requires_rollbackable`, every `note_not_rollbackable` site refuses BEFORE the act.
 - **What removes a folder asks `share_links.rs`; every start, `serving_root.rs`.**
+- **A transfer's id precedes its checks** (`routing/early.rs`).
 - **Emit through `OperationEventSink`**; `write-settled` fires once, AFTER the terminal event.
 - **EVERY local write lands via `overwrite::stage_and_land_file`**, announced (`host::Announced`).
 - **Each delete, rename, or replace proves itself** (`operations-removals`).

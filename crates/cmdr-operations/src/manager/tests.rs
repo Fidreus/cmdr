@@ -20,6 +20,7 @@ use tokio::sync::oneshot;
 mod broadcast_order;
 mod conflict_policy;
 mod failures;
+mod preparing;
 mod reorder;
 mod start_now;
 

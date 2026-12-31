@@ -424,7 +424,7 @@ pub use leaf_validation::LandingClash;
 pub use look_alike::held_in_another_spelling;
 pub use rename::same_local_file;
 pub use rename_probe::local_move_is_rename;
-pub use routing::resolve_dest_path;
+pub use routing::{EarlyTransfer, OncePrepared, PreparedAs, ReadTransfer, WholeTransfer, resolve_dest_path};
 
 // Asked before an agent's write: is it fully rollbackable (`reversibility.rs`)?
 pub use reversibility::{PlannedWrite, Reversibility, ReversibilityQuery, ReversibilityUnknown};
@@ -506,6 +506,9 @@ use validation::{
 #[derive(Clone)]
 pub struct Operations {
     inner: Arc<Inner>,
+    /// The id the start this handle speaks for reserved, `None` on every other handle
+    /// (`routing/early.rs`).
+    starting: Option<cmdr_operation_log::types::OperationId>,
 }
 
 /// The engine's state: the seams it asks, and everything it keeps between two

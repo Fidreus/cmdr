@@ -156,7 +156,7 @@ impl crate::Operations {
             inner_by_source.push((source.clone(), inner));
         }
 
-        let operation_id = cmdr_operation_log::new_operation_id();
+        let operation_id = self.starting_id();
         let progress_interval_ms = config.progress_interval_ms;
         // An agent's move answers for itself and leaves out what an agent may not take, a link of
         // the archive included, as its copy does.

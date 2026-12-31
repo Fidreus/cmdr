@@ -105,7 +105,7 @@ impl Operations {
             + Send
             + 'static,
     {
-        let operation_id = cmdr_operation_log::new_operation_id();
+        let operation_id = self.starting_id();
         let mut state = self
             .new_operation_state(Duration::from_millis(progress_interval_ms))
             .with_sides(sides)

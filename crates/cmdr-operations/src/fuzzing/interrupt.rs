@@ -104,6 +104,7 @@ impl Armed {
     fn operation(&self) -> Option<(Operations, OperationId)> {
         let engine = Operations {
             inner: self.engine.upgrade()?,
+            starting: None,
         };
         let id = engine.live_operation_ids().into_iter().next()?;
         Some((engine, id))
@@ -536,7 +537,7 @@ impl Script {
                 () = parked => {}
             }
             let Some(inner) = engine.upgrade() else { return };
-            let engine = Operations { inner };
+            let engine = Operations { inner, starting: None };
             if then_cancel {
                 engine.cancel_write_operation(&id, false);
             } else {

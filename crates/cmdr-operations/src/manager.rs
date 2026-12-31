@@ -71,7 +71,7 @@
 //! marks its volumes and then reads the busy set, so one side always sees the
 //! other. The host's `on_eject_ended` runs a pass when an eject lands.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::sync::atomic::AtomicU64;
 #[cfg(test)]
@@ -96,6 +96,7 @@ mod failures;
 mod footprint;
 mod guards;
 mod lookups;
+mod preparing;
 mod reorder;
 mod snapshots;
 mod start_now;
@@ -106,6 +107,7 @@ pub(crate) use descriptor::{DeferredStart, OperationDescriptor};
 pub(crate) use footprint::{Footprint, local_place, local_places, place_of, place_on, places_on};
 use guards::InstantTaskGuard;
 pub(crate) use guards::ManagedTaskGuard;
+pub(crate) use preparing::{Prepared, emit_settled};
 pub use wire::{PauseAllOutcome, PauseOutcome, QueueMoveDirection, QueueMoveOutcome, StartNowOutcome};
 
 // How a retained failure starts again (the queue window's Retry): the
@@ -140,6 +142,11 @@ struct OpRecord {
     /// already learns the same fact from `write-progress`'s `phase`, and two
     /// sources for one truth is how they drift.
     in_scan_wait: bool,
+    /// Set while a start that has its id is still being checked (`preparing.rs`): there's no
+    /// deferred start yet, and a Cancel ends it on the spot.
+    preparing: Option<preparing::Preparing>,
+    /// It was paused while it was still being checked, so it starts paused.
+    starts_paused: bool,
     /// How to start this operation again if it fails, attached by the routing
     /// that started it (`retry::attach_retry`). Carried onto the retained
     /// failure; `None` for an operation kind without Retry.
@@ -174,6 +181,9 @@ struct ManagerInner {
     /// Snapshots taken, ever: each one's number, which is how `emit_changed`
     /// tells an older snapshot from a newer one.
     snapshots: u64,
+    /// The starts a Cancel ended while they were still being checked, until those checks end:
+    /// `spawn_managed` starts none of them.
+    canceled_starts: HashSet<OperationId>,
 }
 
 impl ManagerInner {
@@ -268,6 +278,7 @@ impl OperationManager {
                 failures: VecDeque::new(),
                 stopped_moves: StoppedMoves::default(),
                 snapshots: 0,
+                canceled_starts: HashSet::new(),
             }),
             host,
             registry,
@@ -290,6 +301,9 @@ impl OperationManager {
     /// valid for cancel/conflict-resolution the instant it's registered. The
     /// `deferred` future owns the op end-to-end and MUST call `on_settled(id)`
     /// on its normal exit.
+    ///
+    /// A start that reserved its id ([`Self::reserve`]) becomes the real operation here, in its old
+    /// place in line. One canceled meanwhile starts nothing.
     pub(crate) fn spawn_managed(
         self: &Arc<Self>,
         mut descriptor: OperationDescriptor,
@@ -339,6 +353,26 @@ impl OperationManager {
 
         {
             let mut inner = self.inner.lock_ignore_poison();
+            // Canceled while its checks ran: it ended there and then (`preparing.rs`).
+            if inner.canceled_starts.contains(&operation_id) {
+                drop(inner);
+                if let Some(preview_id) = claimed_preview {
+                    self.previews.abandon_claim(&preview_id);
+                }
+                self.registry.forget(&operation_id);
+                return;
+            }
+            // One that has its id already keeps its place in line, and its pause.
+            let reserved = inner.records.remove(&operation_id);
+            let starts_paused = reserved
+                .as_ref()
+                .is_some_and(|reserved| reserved.status == LifecycleStatus::Paused);
+            if starts_paused {
+                state.pause_gate.pause();
+            }
+            if reserved.is_none() {
+                inner.order.push(operation_id.clone());
+            }
             inner.records.insert(
                 operation_id.clone(),
                 OpRecord {
@@ -348,12 +382,13 @@ impl OperationManager {
                     reserved_lanes: Vec::new(),
                     claimed_preview,
                     in_scan_wait,
+                    preparing: None,
+                    starts_paused,
                     retry: None,
                     retry_of: None,
                     before_the_rest: None,
                 },
             );
-            inner.order.push(operation_id.clone());
         }
 
         self.run_admission_pass();
@@ -448,6 +483,8 @@ impl OperationManager {
                     // to wait on.
                     claimed_preview: None,
                     in_scan_wait: false,
+                    preparing: None,
+                    starts_paused: false,
                     retry: None,
                     retry_of: None,
                     before_the_rest: None,

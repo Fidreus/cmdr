@@ -259,6 +259,7 @@ impl Operations {
                 status,
                 stores,
             }),
+            starting: None,
         };
         // An op an eject held back in the queue starts when the eject ends. Held
         // weakly: an engine that's gone stops answering rather than living on in

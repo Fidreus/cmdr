@@ -28,6 +28,10 @@ impl Operations {
     /// * `operation_id` - The operation ID to cancel
     /// * `rollback` - If true, roll back (delete created files). If false, stop and keep partial files.
     pub fn cancel_write_operation(&self, operation_id: &OperationId, rollback: bool) {
+        // Still being checked: it ends here, with nothing written to keep or take back.
+        if self.manager().cancel_if_preparing(operation_id) {
+            return;
+        }
         // Every exit from here logs. When Rollback appeared to do nothing in the
         // 2026-07-31 incident, the two silent no-op exits below (unknown operation,
         // invalid transition) were indistinguishable from "the intent was set and the
@@ -87,6 +91,7 @@ impl Operations {
     /// `src/lib/quit/no-teardown-cancel.test.ts`; the full rule is in `DETAILS.md`
     /// § "Key patterns and gotchas (shared)".
     pub fn cancel_all_write_operations(&self) {
+        self.manager().cancel_all_preparing();
         self.registry().cancel_all();
     }
 
@@ -130,6 +135,7 @@ impl Operations {
     /// operations a beat to settle, and call this for whatever is still there.
     /// `crate::quit` is that caller, and ❌ nothing a person clicked ever is.
     pub fn abort_all_write_operations(&self) {
+        self.manager().cancel_all_preparing();
         self.registry().abort_all();
         // A stopped transfer's cleanup pass outlives its registration, so it
         // hears the quit here rather than through its own `backend_abort`.

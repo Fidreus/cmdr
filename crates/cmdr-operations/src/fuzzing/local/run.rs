@@ -262,7 +262,7 @@ impl Moments {
         };
         let Some((engine, rollback, _)) = due else { return false };
         // Outside the lock: a cancel wakes the engine, which may call in here again.
-        if let Some(engine) = engine.upgrade().map(|inner| Operations { inner }) {
+        if let Some(engine) = engine.upgrade().map(|inner| Operations { inner, starting: None }) {
             for id in engine.live_operation_ids() {
                 engine.cancel_write_operation(&id, rollback);
             }

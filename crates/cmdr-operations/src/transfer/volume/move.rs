@@ -267,7 +267,7 @@ impl crate::Operations {
             source_paths.len()
         );
 
-        let operation_id = cmdr_operation_log::new_operation_id();
+        let operation_id = self.starting_id();
 
         // The per-leaf record points inside `move_volumes_with_progress` journal under
         // these REAL volume ids (carried on the op state so the test call sites stay

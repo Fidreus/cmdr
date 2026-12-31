@@ -80,7 +80,7 @@ impl crate::Operations {
         initiator: cmdr_operation_log::types::Initiator,
         expected_sources: Option<crate::source_binding::ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        let operation_id = cmdr_operation_log::new_operation_id();
+        let operation_id = self.starting_id();
 
         log::info!(
             "move_within_same_volume: operation_id={}, volume={}, {} sources, dest={}",

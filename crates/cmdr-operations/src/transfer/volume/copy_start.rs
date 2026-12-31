@@ -176,7 +176,7 @@ impl crate::Operations {
             });
         }
 
-        let operation_id = cmdr_operation_log::new_operation_id();
+        let operation_id = self.starting_id();
         log::info!(
             target: "cmdr_operations::transfer::volume::copy",
             "copy_between_volumes: operation_id={}, source_volume_id={}, dest_volume_id={}, {} sources, dest={}",

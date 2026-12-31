@@ -48,6 +48,7 @@ pub use destination::resolve_dest_path;
 #[cfg(test)]
 use destination::resolve_dest_path_as;
 use destination::{destination_undecided, no_such_destination};
+pub use early::{EarlyTransfer, OncePrepared, PreparedAs, ReadTransfer, WholeTransfer};
 use landing::validate_leaves_for_route;
 pub(crate) use landing::{landing_parent, landings_on_a_source};
 pub(crate) use retry::{RetryRecipe, RetryStart, attach as attach_retry};
@@ -481,7 +482,7 @@ impl crate::Operations {
         clippy::too_many_arguments,
         reason = "the same request `route_volume_copy` takes, passed through whole"
     )]
-    pub async fn start_volume_copy(
+    pub(super) async fn prepare_volume_copy(
         &self,
         events: Arc<dyn OperationEventSink>,
         source_volume_id: VolumeId,
@@ -535,12 +536,12 @@ impl crate::Operations {
     }
 
     /// [`Self::route_volume_move`], and the started operation keeps a way to start again
-    /// should it fail, like [`Self::start_volume_copy`].
+    /// should it fail, like [`Self::prepare_volume_copy`].
     #[allow(
         clippy::too_many_arguments,
         reason = "the same request `route_volume_move` takes, passed through whole"
     )]
-    pub async fn start_volume_move(
+    pub(super) async fn prepare_volume_move(
         &self,
         events: Arc<dyn OperationEventSink>,
         source_volume_id: VolumeId,
@@ -602,7 +603,8 @@ impl crate::Operations {
                 clock,
             )
             .await;
-        let id = started.as_ref().ok();
+        // One a Cancel ended meanwhile started nothing, so what it went on from is free again.
+        let id = started.as_ref().ok().filter(|_| !self.start_was_canceled());
         let id = id.map(|started| OperationId::from_wire(started.operation_id.as_str()));
         self.went_on(goes_on_from.as_ref(), id.as_ref());
         let started = started?;
@@ -737,6 +739,7 @@ fn refuse_zip_edit_when_rollbackable(
 }
 
 mod destination;
+mod early;
 mod landing;
 mod move_links;
 mod renames;
@@ -744,5 +747,7 @@ mod retry;
 mod source_routes;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use source_routes::gate_answers;
+#[cfg(test)]
+mod early_tests;
 #[cfg(test)]
 mod tests;

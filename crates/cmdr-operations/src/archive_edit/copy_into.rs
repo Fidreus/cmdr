@@ -394,7 +394,7 @@ impl crate::Operations {
         leaves: TransferLeaves,
         accept_hidden_links: bool,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        let operation_id = cmdr_operation_log::new_operation_id();
+        let operation_id = self.starting_id();
         let operation_type = if prov.subkind == ArchiveSubkind::Compress {
             WriteOperationType::Compress
         } else {
