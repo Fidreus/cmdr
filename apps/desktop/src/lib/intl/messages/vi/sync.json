@@ -424,6 +424,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Cả hai bên đều dẫn đến cùng một thư mục, nên không có gì để so sánh. Hãy đóng hộp thoại này, mở một thư mục khác ở một trong hai khung, rồi thử lại.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Một thư mục nằm bên trong thư mục kia, nên không có gì để so sánh. Hãy chọn hai thư mục riêng biệt.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

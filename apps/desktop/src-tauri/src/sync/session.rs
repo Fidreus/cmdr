@@ -31,7 +31,7 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use super::error::SyncError;
-use super::facts::{Side, roots_overlap};
+use super::facts::{Side, is_one_folder, roots_overlap};
 use super::steps::{is_reserved, joined, reserve_set_aside};
 use super::walk::walk_trees;
 use super::wire::{
@@ -754,10 +754,14 @@ impl ContentTally {
 }
 
 /// Both sides for a comparison: each resolved as [`resolve_side`] does, refused
-/// when one root is the other or holds it on the same storage (`facts::roots_overlap`).
+/// when both are one folder (`facts::is_one_folder`), or one holds the other on the same storage
+/// (`facts::roots_overlap`).
 pub(crate) async fn resolve_sides(left: &SyncLocation, right: &SyncLocation) -> Result<(Side, Side), SyncError> {
     let left = resolve_side(left, SyncSide::Left).await?;
     let right = resolve_side(right, SyncSide::Right).await?;
+    if is_one_folder(&left, &right).await {
+        return Err(SyncError::SameFolder);
+    }
     if roots_overlap(&left, &right) {
         return Err(SyncError::RootsOverlap);
     }

@@ -235,6 +235,7 @@ const PLAIN_PROBLEM_KEYS: Readonly<Record<PlainProblem['type'], MessageKey>> = {
   cancelled: 'sync.problem.cancelled',
   setAsideFolder: 'sync.problem.setAsideFolder',
   staleRows: 'sync.problem.staleRows',
+  sameFolder: 'sync.problem.sameFolder',
   rootsOverlap: 'sync.problem.rootsOverlap',
   reviewChanged: 'sync.problem.reviewChanged',
   nothingToDo: 'sync.problem.nothingToDo',

@@ -9,7 +9,7 @@ use std::time::Duration;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::{Raced, race_detached};
 use cmdr_fs::name_fold::fold_name;
-use cmdr_fs::volume::{BackendKind, RoutedKind, Volume, VolumeId, WriteAccess};
+use cmdr_fs::volume::{BackendKind, RealPath, RoutedKind, Volume, VolumeId, WriteAccess};
 use cmdr_sync::guards::{SideFacts, SyncRoute};
 
 use super::wire::SyncDeleteVia;
@@ -19,6 +19,9 @@ use crate::settings::NoTrashTarget;
 /// counts as writable: the write engine asks again at the start and refuses a side
 /// that isn't, so a slow answer costs a later refusal, never a write.
 const WRITE_ACCESS_WAIT: Duration = Duration::from_secs(5);
+
+/// How long an open waits to hear where the two folders really are.
+const REAL_PLACE_WAIT: Duration = Duration::from_secs(5);
 
 /// A side as the session holds it: the volume serving the folder (a route's when
 /// one serves it), the folder, and the route.
@@ -65,18 +68,43 @@ pub(crate) async fn side_facts(side: &Side, other: &Side, no_trash: NoTrashTarge
 /// case, the safe mistake. The write engine's start refuses by the same rule
 /// (`crates/cmdr-operations`' `synchronize/start.rs`).
 pub(crate) fn roots_overlap(left: &Side, right: &Side) -> bool {
-    let same_storage = left.volume_id == right.volume_id
-        || Arc::ptr_eq(&left.volume, &right.volume)
-        || (left.volume.local_path().is_some() && right.volume.local_path().is_some());
     // As each volume's rows spell it: a phone's `/DCIM` and `mtp://…/DCIM` are one folder.
     let left_root = left.volume.listing_path(&left.root);
     let right_root = right.volume.listing_path(&right.root);
-    same_storage
+    on_one_storage(left, right)
         && left_root.same_root(&right_root)
         && left_root
             .names()
             .zip(right_root.names())
             .all(|(a, b)| fold_name(a) == fold_name(b))
+}
+
+fn on_one_storage(left: &Side, right: &Side) -> bool {
+    left.volume_id == right.volume_id
+        || Arc::ptr_eq(&left.volume, &right.volume)
+        || (left.volume.local_path().is_some() && right.volume.local_path().is_some())
+}
+
+/// Whether both roots are one folder: by their paths, under the rule of [`roots_overlap`], or because
+/// a link leads from one to the other. ❗ Only ever for refusing a comparison: a storage that can't
+/// say where a link leads, or takes too long, answers `false`, and the engine's start asks again.
+pub(crate) async fn is_one_folder(left: &Side, right: &Side) -> bool {
+    let depth = |side: &Side| side.volume.listing_path(&side.root).names().count();
+    if roots_overlap(left, right) && depth(left) == depth(right) {
+        return true;
+    }
+    if !on_one_storage(left, right) {
+        return false;
+    }
+    let (left, right) = (left.clone(), right.clone());
+    let asked = race_detached(REAL_PLACE_WAIT, async move {
+        let left_root = left.volume.listing_path(&left.root);
+        let right_root = right.volume.listing_path(&right.root);
+        let real_left = left.volume.resolved_path(&left_root).await;
+        let real_right = right.volume.resolved_path(&right_root).await;
+        matches!((real_left, real_right), (RealPath::At(l), RealPath::At(r)) if l == r)
+    });
+    matches!(asked.await, Raced::Answered(Ok(true)))
 }
 
 /// Whether the write engine's trash takes items on `volume`: the OS trash, which

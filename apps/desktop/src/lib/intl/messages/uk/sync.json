@@ -424,6 +424,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Обидві сторони ведуть до тієї самої папки, тож порівнювати нічого. Закрийте це діалогове вікно, відкрийте іншу папку в одній із панелей і спробуйте ще раз.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Одна папка лежить усередині іншої, тож порівнювати нічого. Виберіть дві окремі папки.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

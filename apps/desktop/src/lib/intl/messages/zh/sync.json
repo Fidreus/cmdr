@@ -423,6 +423,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "两边通向同一个文件夹，所以没有可比较的内容。请关闭这个对话框，在其中一个窗格中打开另一个文件夹，然后重试。",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "一个文件夹在另一个文件夹里面，所以没有可比较的内容。请选择两个互不包含的文件夹。",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

@@ -425,6 +425,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Los dos lados llevan a la misma carpeta, así que no hay nada que comparar. Cierra este diálogo, abre otra carpeta en uno de los paneles e inténtalo de nuevo.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Una carpeta está dentro de la otra, así que no hay nada que comparar. Elige dos carpetas distintas.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

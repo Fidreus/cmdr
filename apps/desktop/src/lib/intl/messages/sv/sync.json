@@ -425,6 +425,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Båda sidorna leder till samma mapp, så det finns inget att jämföra. Stäng den här dialogen, öppna en annan mapp i en av panelerna och försök igen.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Den ena mappen ligger i den andra, så det finns inget att jämföra. Välj två separata mappar.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

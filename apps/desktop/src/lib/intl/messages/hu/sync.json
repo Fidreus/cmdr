@@ -424,6 +424,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Mindkét oldal ugyanabba a mappába vezet, így nincs mit összehasonlítani. Zárd be ezt a párbeszédablakot, nyiss meg egy másik mappát az egyik panelen, majd próbáld újra.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Az egyik mappa a másikon belül van, így nincs mit összehasonlítani. Válassz két különálló mappát.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

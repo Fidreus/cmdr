@@ -7958,6 +7958,7 @@ export type MessageKey =
   | 'sync.problem.reviewChanged'
   | 'sync.problem.rootUnreadable'
   | 'sync.problem.rootsOverlap'
+  | 'sync.problem.sameFolder'
   | 'sync.problem.setAsideFolder'
   | 'sync.problem.staleRows'
   | 'sync.problem.tooLarge'

@@ -425,6 +425,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Obě strany vedou do stejné složky, takže není co porovnávat. Zavřete toto dialogové okno, v jednom z panelů otevřete jinou složku a zkuste to znovu.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Jedna složka je uvnitř druhé, takže není co porovnávat. Zvolte dvě samostatné složky.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

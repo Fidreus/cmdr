@@ -425,6 +425,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Os dois lados levam à mesma pasta, então não há nada para comparar. Feche esta caixa de diálogo, abra outra pasta em um dos painéis e tente de novo.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Uma pasta está dentro da outra, então não há nada para comparar. Escolha duas pastas separadas.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

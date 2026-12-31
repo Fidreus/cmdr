@@ -7,8 +7,8 @@ adds between them.
 ## Data flow
 
 1. `sync_open` resolves each side through the volume manager (`session::resolve_sides`: the volume that lists the
-   folder, an archive's when one serves it, and the route), refuses roots where one is or holds the other
-   (`RootsOverlap`, `facts::roots_overlap`), and opens a session, recording its proposal when an agent or client opened
+   folder, an archive's when one serves it, and the route), refuses one folder on both sides (`SameFolder`)
+   and roots where one holds the other (`RootsOverlap`), and opens a session, recording its proposal when an agent or client opened
    the dialog (§ Who a run credits). It answers the id at once; the walk runs on and sends `SyncWalkProgress`.
 2. `sync_wait_ready` waits for the job and answers `SyncReady`: the grid's size and counts and the review.
 3. The grid (`sync_get_rows`, `sync_set_expanded`, `sync_set_filters`) and actions (`sync_set_action`,
@@ -76,7 +76,10 @@ plan (a share that went read-only, a drive swapped), and the confirmation is the
   drafts under ONE lock (`State::review`, `State::approved`), so no change fits in between.
 - **Overlapping roots** (`facts::roots_overlap`): the same volume id, or two volumes with a `local_path()` (one host
   namespace), and one root at or under the other, each as its volume's rows spell it (`Volume::listing_path`: a phone's folder has two spellings), by `AppPath::same_root` and folded names (`fold_name`). Folding on a
-  case-sensitive volume refuses two folders that differ only in case: the safe mistake. Refused at open
+  case-sensitive volume refuses two folders that differ only in case: the safe mistake. **One folder on both sides**
+  answers `SameFolder` at open, also when a link leads from one to the other (`facts::is_one_folder`, which asks
+  `Volume::resolved_path` for up to 5 s): the paths look like two, every row would read the same, and nobody would learn
+  why. Otherwise refused at open
   (`RootsOverlap`), by the guards (`SideFacts::overlaps_other_root`), and by the engine's start.
 - **The removal limit** is `sync.maxRemovalPercent` (`apps/desktop/src-tauri/src/settings/sync.rs`; 100 turns it off). An unknown stored value reads
   as the default, the safer side.

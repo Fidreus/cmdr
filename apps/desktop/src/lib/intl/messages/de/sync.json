@@ -425,6 +425,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Beide Seiten führen zum selben Ordner, deshalb gibt es nichts zu vergleichen. Schließ diesen Dialog, öffne in einem der Bereiche einen anderen Ordner und versuch es dann erneut.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Ein Ordner liegt im anderen, deshalb gibt es nichts zu vergleichen. Wähle zwei getrennte Ordner.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

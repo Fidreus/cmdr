@@ -424,6 +424,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Обе стороны ведут в одну и ту же папку, поэтому сравнивать нечего. Закройте это диалоговое окно, откройте другую папку в одной из панелей и попробуйте еще раз.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Одна папка находится внутри другой, поэтому сравнивать нечего. Выберите две отдельные папки.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

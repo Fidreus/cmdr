@@ -52,8 +52,11 @@ pub enum SyncError {
     /// The row ids came from an earlier comparison (a re-compare, a re-classify,
     /// or a mode change rebuilt the rows since): fetch the rows again.
     StaleRows,
-    /// One root is the other, or holds it, on the same storage: they aren't two
-    /// trees to compare.
+    /// Both roots are one folder, whatever their paths say: a link can lead from
+    /// one to the other.
+    SameFolder,
+    /// One root holds the other, on the same storage: they aren't two trees to
+    /// compare.
     RootsOverlap,
     /// Something a run depends on changed since the review the person saw (a
     /// side's trash, writability, or route, a setting, or the plan): here's the
@@ -115,7 +118,8 @@ impl std::fmt::Display for SyncError {
             Self::TooLarge { side } => write!(f, "the {side:?} side is too large"),
             Self::UnknownItem => write!(f, "no such row"),
             Self::StaleRows => write!(f, "the row ids are from an earlier comparison"),
-            Self::RootsOverlap => write!(f, "one root is the other or holds it"),
+            Self::SameFolder => write!(f, "both sides are the same folder"),
+            Self::RootsOverlap => write!(f, "one root holds the other"),
             Self::ReviewChanged { .. } => write!(f, "the review changed since it was shown"),
             Self::ActionRefused { refusal } => write!(f, "action refused: {refusal:?}"),
             Self::SetAsideFolder => write!(f, "the set-aside folder isn't synced"),

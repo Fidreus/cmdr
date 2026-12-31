@@ -10,6 +10,7 @@ use cmdr_fs::volume::InMemoryVolume;
 use cmdr_sync::guards::{GuardRefusal, SyncWarning};
 use cmdr_sync::model::{CompareBy, PlanAction, SyncMode, SyncSide, Verdict};
 use cmdr_sync::plan::{ActionRefusal, ModeDeviation};
+use cmdr_sync::presets::SyncLocation;
 use cmdr_sync::view::SyncShowFilters;
 
 use super::error::SyncError;
@@ -549,7 +550,7 @@ async fn roots_where_one_holds_the_other_are_refused_at_open() {
     let disk = Disk::new("nested");
     disk.file("/L/inner/a", b"a", 1).await;
     disk.dir("/L2").await;
-    for (l, r) in [("/L", "/L/inner"), ("/L/inner", "/L"), ("/L", "/l/INNER"), ("/L", "/L")] {
+    for (l, r) in [("/L", "/L/inner"), ("/L/inner", "/L"), ("/L", "/l/INNER")] {
         assert!(
             matches!(
                 resolve_sides(&disk.at(l), &disk.at(r)).await,
@@ -572,11 +573,7 @@ async fn roots_where_one_holds_the_other_are_refused_at_open() {
     let phone = Disk::of("nested-phone", phone);
     phone.dir("/L/inner").await;
     phone.dir("/L2").await;
-    for (l, r) in [
-        ("/L", "mtp://phone/1/L/inner"),
-        ("mtp://phone/1", "/L"),
-        ("/L", "mtp://phone/1/L"),
-    ] {
+    for (l, r) in [("/L", "mtp://phone/1/L/inner"), ("mtp://phone/1", "/L")] {
         assert!(
             matches!(
                 resolve_sides(&phone.at(l), &phone.at(r)).await,
@@ -585,8 +582,54 @@ async fn roots_where_one_holds_the_other_are_refused_at_open() {
             "{l} and {r}"
         );
     }
+    assert!(
+        matches!(
+            resolve_sides(&phone.at("/L"), &phone.at("mtp://phone/1/L")).await,
+            Err(SyncError::SameFolder)
+        ),
+        "one folder in both spellings"
+    );
     let siblings = resolve_sides(&phone.at("/L"), &phone.at("mtp://phone/1/L2")).await;
     assert!(siblings.is_ok(), "siblings on a phone");
+}
+
+#[tokio::test]
+async fn a_folder_with_itself_is_refused_as_that() {
+    let disk = Disk::new("itself");
+    disk.dir("/L").await;
+    for (l, r) in [("/L", "/L"), ("/L", "/l"), ("/L", "/L/")] {
+        assert!(
+            matches!(
+                resolve_sides(&disk.at(l), &disk.at(r)).await,
+                Err(SyncError::SameFolder)
+            ),
+            "{l} and {r}"
+        );
+    }
+}
+
+/// A link leads from one side to the other, so the paths alone say nothing.
+#[tokio::test]
+async fn a_folder_with_itself_through_a_link_is_refused_as_that() {
+    let dir = crate::test_support::TestDir::new("sync-itself-through-a-link");
+    std::fs::create_dir_all(dir.join("L/inner")).expect("a folder");
+    std::fs::create_dir_all(dir.join("R")).expect("a folder");
+    cmdr_fs::testing::symlink(dir.join("L"), dir.join("way-in")).expect("a link");
+    let id = format!("sync-test-itself-{}", uuid::Uuid::new_v4());
+    let disk = cmdr_local::LocalVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    crate::volume_registry::get_volume_manager().register(&test_volume_id(&id), Arc::new(disk));
+    let at = |side: &str| SyncLocation {
+        volume_id: test_volume_id(&id),
+        path: crate::test_support::native_app_path(dir.join(side)).wire().into_owned(),
+    };
+    for (l, r) in [("L", "way-in"), ("way-in", "L"), ("L/inner", "way-in/inner")] {
+        assert!(
+            matches!(resolve_sides(&at(l), &at(r)).await, Err(SyncError::SameFolder)),
+            "{l} and {r}"
+        );
+    }
+    assert!(resolve_sides(&at("way-in"), &at("R")).await.is_ok(), "two folders");
+    crate::volume_registry::get_volume_manager().unregister(&id);
 }
 
 #[tokio::test]

@@ -94,6 +94,13 @@ describe('words', () => {
     expect(text).not.toContain('Try again')
   })
 
+  it('says that both sides are one folder, and where to pick another', () => {
+    const text = problemText({ type: 'sameFolder' })
+    expect(text).toContain('the same folder')
+    expect(text).not.toContain('inside')
+    expect(text).toContain('one of the panes')
+  })
+
   it('says why two folders that may be one through a link can’t start, where trying again would never help', () => {
     const text = problemText({
       type: 'couldntStart',

@@ -4329,7 +4329,7 @@ export const commands = {
    *  Opens a session comparing `left` and `right` and starts walking both trees.
    *  Answers its id at once; `SyncWalkProgress` reports each side's totals, and
    *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
-   *  when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
+   *  when a side can't be resolved, `sameFolder` when both are one folder, `rootsOverlap` when one holds the other.
    *
    *  `proposal` is the id `propose_sync` made and the dialog carries (`None` for a person's own).
    *  The backend holds what was proposed and who proposed it, so the webview can only point at a
@@ -31889,8 +31889,13 @@ export type SyncError =
    */
   | { type: 'staleRows' }
   /**
-   *  One root is the other, or holds it, on the same storage: they aren't two
-   *  trees to compare.
+   *  Both roots are one folder, whatever their paths say: a link can lead from
+   *  one to the other.
+   */
+  | { type: 'sameFolder' }
+  /**
+   *  One root holds the other, on the same storage: they aren't two trees to
+   *  compare.
    */
   | { type: 'rootsOverlap' }
   /**

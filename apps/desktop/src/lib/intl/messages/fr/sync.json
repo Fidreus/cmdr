@@ -427,6 +427,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Les deux côtés mènent au même dossier, il n’y a donc rien à comparer. Fermez cette boîte de dialogue, ouvrez un autre dossier dans l’un des panneaux, puis réessayez.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "Un dossier se trouve dans l’autre, il n’y a donc rien à comparer. Choisissez deux dossiers distincts.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

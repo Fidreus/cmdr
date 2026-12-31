@@ -423,6 +423,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "兩邊通往同一個資料夾，所以沒有東西可以比對。請關閉這個對話方塊，在其中一個窗格中開啟另一個資料夾，然後再試一次。",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "其中一個資料夾在另一個裡面，所以沒有東西可以比對。請選擇兩個各自獨立的資料夾。",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"

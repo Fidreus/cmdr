@@ -462,9 +462,13 @@
   "@sync.problem.staleRows": {
     "description": "Shown for a few seconds as a warning tooltip on the list’s cursor row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the comparison was redone (an option changed) while a change to several rows was on its way; the rows were reloaded and the rest weren’t changed."
   },
+  "sync.problem.sameFolder": "Both sides lead to the same folder, so there’s nothing to compare. Close this, open a different folder in one of the panes, and try again.",
+  "@sync.problem.sameFolder": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud. This one: both file panes show one and the same folder, maybe by two different paths, since a link can lead from one to the other (“lead to” covers both cases). “This” in “Close this” is the dialog, where the folders can’t be changed: the person picks them in the two file panes behind it."
+  },
   "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
   "@sync.problem.rootsOverlap": {
-    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the two folders are the same folder, or one holds the other, so the dialog can’t compare them. Also shown in place of the list."
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: one of the two folders holds the other, so the dialog can’t compare them. Also shown in place of the list."
   },
   "sync.problem.linkIntoTheOther": "One of these folders is reached through a link that may lead into the other. Open it where it really is, or pick two separate folders.",
   "@sync.problem.linkIntoTheOther": {

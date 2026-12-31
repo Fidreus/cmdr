@@ -426,6 +426,10 @@
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
+  "sync.problem.sameFolder": "Beide kanten leiden naar dezelfde map, dus er valt niets te vergelijken. Sluit dit venster, open een andere map in een van de panelen en probeer het opnieuw.",
+  "@sync.problem.sameFolder": {
+    "sourceHash": "53f82f6"
+  },
   "sync.problem.rootsOverlap": "De ene map staat in de andere, dus er valt niets te vergelijken. Kies twee aparte mappen.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
