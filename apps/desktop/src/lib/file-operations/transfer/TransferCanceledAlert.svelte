@@ -38,6 +38,9 @@
 
     const operationType = $derived<TransferOperationType>(canceled.operationType === 'move' ? 'move' : 'copy')
 
+    /** ❗ On the button, since the alert's own description is the message alone: a press removes originals. */
+    const REST_ID = 'canceled-alert-rest'
+
     let canGoOn = $state(false)
     let armed = $state(false)
     onMount(() => {
@@ -100,7 +103,7 @@
     action={canGoOn ? action : undefined}
 >
     {#if canGoOn && operationType === 'move'}
-        <p class="rest">{tString('fileOperations.transferProgress.canceledMoveRest', { button: restLabel })}</p>
+        <p id={REST_ID} class="rest">{tString('fileOperations.transferProgress.canceledMoveRest', { button: restLabel })}</p>
     {/if}
     {#if rest.refusal !== null}<p class="refusal type-small" role="alert">{rest.refusal}</p>{/if}
 </AlertDialog>
@@ -112,6 +115,7 @@
         ariaDisabled={rest.starting}
         keyHint={ERROR_KEYS.retry}
         aria-keyshortcuts={ERROR_KEYS.retry}
+        aria-describedby={operationType === 'move' ? REST_ID : undefined}
         >{rest.starting ? tString('fileOperations.transferProgress.titleStarting') : restLabel}</Button
     >
 {/snippet}

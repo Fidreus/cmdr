@@ -95,6 +95,12 @@ describe('after a canceled move', () => {
     expect(target.textContent).toContain('removes the original only if they’re the same')
   })
 
+  it('tells a screen reader on the button what it does to the originals', async () => {
+    await render()
+    const describedBy = button('Move the rest')?.getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(describedBy)?.textContent).toContain('removes the original only if they’re the same')
+  })
+
   it('starts one job however often it’s pressed, and shows it once this is closed', async () => {
     await render()
     button('Move the rest')?.click()
