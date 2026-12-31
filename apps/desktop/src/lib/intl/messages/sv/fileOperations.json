@@ -958,7 +958,7 @@
   "@fileOperations.transferProgress.doneBroughtBefore": {
     "sourceHash": "059f11e"
   },
-  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} fil som kom fram innan flytten stoppade finns kvar på båda ställena} other {{countText} filer som kom fram innan flytten stoppade finns kvar på båda ställena}}",
+  "fileOperations.transferProgress.doneBroughtBeforeMove": "{count, plural, one {{countText} fil som kom fram innan flytten stoppades finns kvar på båda ställena} other {{countText} filer som kom fram innan flytten stoppades finns kvar på båda ställena}}",
   "@fileOperations.transferProgress.doneBroughtBeforeMove": {
     "sourceHash": "7f6b8af"
   },

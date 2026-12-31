@@ -131,7 +131,7 @@
   "@transfer.broughtBefore": {
     "sourceHash": "c97e001"
   },
-  "transfer.broughtBeforeMove": "{count, plural, one {{countText} fil som kom fram innan flytten stoppade finns kvar på båda ställena.} other {{countText} filer som kom fram innan flytten stoppade finns kvar på båda ställena.}}",
+  "transfer.broughtBeforeMove": "{count, plural, one {{countText} fil som kom fram innan flytten stoppades finns kvar på båda ställena.} other {{countText} filer som kom fram innan flytten stoppades finns kvar på båda ställena.}}",
   "@transfer.broughtBeforeMove": {
     "sourceHash": "4a1d86a"
   },
