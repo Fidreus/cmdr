@@ -115,7 +115,7 @@ async fn temp_under(
 ) -> Result<Option<AppPathBuf>, VolumeError> {
     let is_ours = temp
         .file_name()
-        .is_some_and(|name| name.as_str().contains(STAGING_TEMP_MARKER));
+        .is_some_and(|name| name.wire().contains(STAGING_TEMP_MARKER));
     let there = temp.strip_prefix(was).and_then(|rest| now.join_relative(&rest).ok());
     let Some(there) = there.filter(|_| is_ours) else {
         return Ok(None);

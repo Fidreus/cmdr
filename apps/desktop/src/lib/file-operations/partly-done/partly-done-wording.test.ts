@@ -85,7 +85,7 @@ it('names the one reason in short, or says how many there are', () => {
 
 it('never sends anybody from the operation log to a Retry it doesn’t have', () => {
   const reasons = Object.keys(enPartlyDone())
-  expect(reasons).toHaveLength(16)
+  expect(reasons).toHaveLength(17)
   for (const reason of reasons as NotTransferredReason[]) {
     expect(reasonLogHint(reason)).not.toMatch(/retry/i)
     expect(reasonLogHint(reason)).not.toBe('')

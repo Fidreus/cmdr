@@ -40,11 +40,14 @@ fn a_phones_files_have_names_every_os_can_store_and_list() {
     for store in VolumeStore::ALL {
         assert_eq!(
             store.volume_ids_in(&dir),
-            [phone.clone()],
+            std::slice::from_ref(&phone),
             "{store:?} reads the id back"
         );
     }
-    assert_eq!(volume_ids_on_disk(&dirs, Removal::Unreachable), [phone.clone()]);
+    assert_eq!(
+        volume_ids_on_disk(&dirs, Removal::Unreachable),
+        std::slice::from_ref(&phone)
+    );
     remove(&dirs, &phone, Removal::Unreachable).expect("remove");
     assert!(volume_ids_on_disk(&dirs, Removal::Unreachable).is_empty());
 }
@@ -71,11 +74,11 @@ fn a_phones_files_from_an_older_build_are_still_the_ones_in_use() {
         )
         .expect("write");
         assert_eq!(dirs.db_path(store, &phone), older, "{store:?}");
-        assert_eq!(store.volume_ids_in(&dir), [phone.clone()], "{store:?}");
+        assert_eq!(store.volume_ids_in(&dir), std::slice::from_ref(&phone), "{store:?}");
     }
 
     remove(&dirs, &phone, Removal::Unreachable).expect("remove");
-    let left: Vec<_> = std::fs::read_dir(&dir).expect("list").collect();
+    let left: Vec<_> = cmdr_fs::dir_read::read_dir(&dir).expect("list").collect();
     assert!(left.is_empty(), "a removal takes both: {left:?}");
 }
 

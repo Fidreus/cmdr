@@ -123,8 +123,7 @@ impl Rig {
         )
         .await;
         assert!(result.is_ok(), "the move goes on past the link: {result:?}");
-        let done = events.complete.lock_ignore_poison()[0].clone();
-        done
+        events.complete.lock_ignore_poison()[0].clone()
     }
 
     fn target_untouched_and_unread(&self) {
