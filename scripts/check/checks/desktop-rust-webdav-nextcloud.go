@@ -114,10 +114,8 @@ func waitForHTTPAnswer(url string, timeout, interval time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	for {
 		response, err := client.Get(url)
-		last := ""
-		if err != nil {
-			last = err.Error()
-		} else {
+		last := fmt.Sprint(err)
+		if err == nil && response != nil {
 			_, _ = io.Copy(io.Discard, response.Body)
 			_ = response.Body.Close()
 			if response.StatusCode == http.StatusOK {
