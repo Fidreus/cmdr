@@ -1283,6 +1283,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "V této složce je teď nová položka „{name}“, takže Cmdr nic nepřejmenoval. Přejmenujte znovu a obě položky porovnejte.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "Název „{name}“ byl ponechán: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

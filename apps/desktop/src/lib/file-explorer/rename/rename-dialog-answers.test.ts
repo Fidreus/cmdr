@@ -159,7 +159,7 @@ describe('the conflict question', () => {
     })
   })
 
-  it('"Move to Trash and replace" trashes the other file first, then renames over it', async () => {
+  it('"Move to Trash and replace" trashes the other file first, then renames onto the freed name', async () => {
     const { answers, deps } = setup()
     moveToTrashSpy.mockResolvedValueOnce(null)
     performRenameSpy.mockResolvedValueOnce({ type: 'success', newName: 'taken.txt' })
@@ -170,6 +170,45 @@ describe('the conflict question', () => {
     })
     expect(moveToTrashSpy).toHaveBeenCalledWith('/dir/taken.txt', 'user')
     expect(moveToTrashSpy.mock.invocationCallOrder[0]).toBeLessThan(performRenameSpy.mock.invocationCallOrder[0])
+    // ❗ Never forced: the person answered about the file that's in the Trash now, not about one that came since.
+    expect(performRenameSpy).toHaveBeenCalledExactlyOnceWith(TARGET, 'taken.txt', false, 'root')
+  })
+
+  it('says so when something new took the freed name', async () => {
+    const taken = { type: 'error', message: 'already there', nameTaken: true }
+    const told = { type: 'error', message: 'fileExplorer.rename.takenAgain', namesNextStep: true }
+    const { answers, deps, rename } = setup()
+
+    moveToTrashSpy.mockResolvedValue(null)
+    performRenameSpy.mockResolvedValueOnce(taken)
+    askTaken(answers)
+    answers.resolveConflict('overwrite-trash')
+    await vi.waitFor(() => {
+      expect(deps.land).toHaveBeenCalledWith(told, TARGET, 'taken.txt', rename.sessionId)
+    })
+
+    // A slow volume says it only once the rename settles.
+    deps.land.mockClear()
+    performRenameSpy.mockResolvedValueOnce({ type: 'still-renaming', settled: Promise.resolve(taken) })
+    askTaken(answers)
+    answers.resolveConflict('overwrite-trash')
+    await vi.waitFor(() => {
+      expect(deps.land).toHaveBeenCalledOnce()
+    })
+    const landed = deps.land.mock.calls[0][0] as { settled: Promise<unknown> }
+    expect(await landed.settled).toEqual(told)
+  })
+
+  it('passes any other refusal after the Trash on as it is', async () => {
+    const refusal = { type: 'error', message: 'read-only' }
+    const { answers, deps, rename } = setup()
+    moveToTrashSpy.mockResolvedValueOnce(null)
+    performRenameSpy.mockResolvedValueOnce(refusal)
+    askTaken(answers)
+    answers.resolveConflict('overwrite-trash')
+    await vi.waitFor(() => {
+      expect(deps.land).toHaveBeenCalledWith(refusal, TARGET, 'taken.txt', rename.sessionId)
+    })
   })
 
   it('says when Windows may have deleted the replaced file for good, and still renames', async () => {

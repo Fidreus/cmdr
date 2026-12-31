@@ -99,6 +99,10 @@
   "@fileExplorer.openWith.notOnThisMac": {
     "sourceHash": "d5778f7"
   },
+  "fileExplorer.rename.takenAgain": "Ahora hay un elemento nuevo “{name}” en esta carpeta, así que Cmdr no renombró nada. Vuelve a renombrar para comparar los dos.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "a3053d6"
+  },
   "fileExplorer.list.noFilterMatchHowTo": "Presiona <key></key> para volver a ver todos los archivos",
   "@fileExplorer.list.noFilterMatchHowTo": {
     "sourceHash": "1e86e56"

@@ -1281,6 +1281,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "這個資料夾裡現在有了新的「{name}」，所以 Cmdr 沒有重新命名。請再重新命名一次來比較兩者。",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "「{name}」保留了原本的名稱：{reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

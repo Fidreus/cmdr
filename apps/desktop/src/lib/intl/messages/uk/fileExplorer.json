@@ -1283,6 +1283,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "У цій папці з’явився новий елемент «{name}», тож Cmdr нічого не перейменував. Перейменуйте ще раз, щоб порівняти обидва.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "Назву «{name}» залишено без змін: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

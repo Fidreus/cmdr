@@ -225,6 +225,23 @@ describe('the extension question on save', () => {
   })
 })
 
+describe('a rename onto a name something holds', () => {
+  it('says the name is taken by type, whether the engine or the volume refused', async () => {
+    for (const failure of [
+      { type: 'alreadyExists', name: 'taken.txt' },
+      { type: 'volume', error: { type: 'alreadyExists', data: '/dir/taken.txt' } },
+    ] as const) {
+      renameFileSpy.mockRejectedValueOnce(new MutationFailure(failure))
+      expect(await performRename(FILE, 'taken.txt', false)).toMatchObject({ type: 'error', nameTaken: true })
+    }
+  })
+
+  it('claims it for no other refusal', async () => {
+    renameFileSpy.mockRejectedValueOnce(new MutationFailure({ type: 'parentNotWritable', path: '/dir' }))
+    expect(await performRename(FILE, 'renamed.txt', false)).not.toHaveProperty('nameTaken')
+  })
+})
+
 describe('a rename on a slow volume', () => {
   /** A `renameFile` that says it's still running, then waits until the test ends it. */
   function slowRename() {

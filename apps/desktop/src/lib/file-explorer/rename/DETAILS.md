@@ -110,8 +110,11 @@ anyway. Its other renames that need one keep their names, in the kept-names toas
 
 Both dialogs' state and answers live in `rename-dialog-answers.svelte.ts`; `rename-flow` decides when to ask, and an
 answer that saves lands through the flow's own `handleRenameResult`, so the session guards apply to it unchanged.
-Conflict resolution calls `performRename(target, newName, force: true)` after "Overwrite and trash/delete". Over a file,
-the backend replaces through a background move that journals the overwrite, answering once it has started
+"Overwrite and delete" calls `performRename(target, newName, force: true)`. "Overwrite and trash" trashes the old item,
+then renames with `force: false`: the person agreed to lose what was there, ❌ never what another app puts there while
+the trash runs. The refusal carries `nameTaken` (off the typed error), and `sayingTakenAgain` words it
+(`fileExplorer.rename.takenAgain`); the editor stays open, so Enter asks about the new item. For a forced one over a
+file, the backend replaces through a background move that journals the overwrite, answering once it has started
 (`crates/cmdr-operations/DETAILS.md` § "Renames that run as moves"). The `moveToTrash` call in the overwrite-trash path
 also has timeout detection (persistent toast + refresh).
 

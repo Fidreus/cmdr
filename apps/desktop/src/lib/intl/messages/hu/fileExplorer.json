@@ -1283,6 +1283,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "Már egy új „{name}” nevű elem van ebben a mappában, ezért a Cmdr semmit sem nevezett át. Nevezd át újra, és hasonlítsd össze a kettőt.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "„{name}” megtartotta a nevét: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

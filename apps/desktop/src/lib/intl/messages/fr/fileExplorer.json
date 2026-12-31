@@ -1284,6 +1284,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "Il y a maintenant un nouvel élément « {name} » dans ce dossier, donc Cmdr n’a rien renommé. Renommez à nouveau pour comparer les deux.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "« {name} » a gardé son nom : {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

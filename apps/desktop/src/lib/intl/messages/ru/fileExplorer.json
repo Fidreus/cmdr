@@ -1283,6 +1283,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "В этой папке появился новый объект «{name}», поэтому Cmdr ничего не переименовал. Переименуйте еще раз, чтобы сравнить оба.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "Файл «{name}» сохранил имя: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

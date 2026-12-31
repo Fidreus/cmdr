@@ -1284,6 +1284,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "Det finns nu ett nytt objekt ”{name}” i den här mappen, så Cmdr bytte inte namn på något. Byt namn igen för att jämföra de två.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "”{name}” behåller sitt namn: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

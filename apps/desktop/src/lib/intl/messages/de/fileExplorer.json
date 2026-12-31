@@ -1286,6 +1286,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "In diesem Ordner gibt es jetzt ein neues Objekt „{name}“, deshalb hat Cmdr nichts umbenannt. Benenne noch einmal um, um beide zu vergleichen.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "„{name}“ behält den bisherigen Namen: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

@@ -15,7 +15,12 @@ import { fileExtension, kindOfRenamedName, withExtension } from '#lib/utils/file
 import { addToastForPane, type ToastOriginPane } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
-import { performRename, type RenameConflictResolution, type RenameResult } from './rename-operations'
+import {
+  performRename,
+  type RenameConflictResolution,
+  type RenameResult,
+  type RenameSettled,
+} from './rename-operations'
 import { showRenameRefusal } from './rename-refusal-toast'
 import type { RenameSessionId, RenameTarget, createRenameState } from './rename-state.svelte'
 import { paneOffersTrash } from '../pane/file-operations/trash-availability'
@@ -49,6 +54,16 @@ export interface RenameDialogAnswersDeps {
   closeAndRefocus: () => void
 }
 
+/** A rename onto the name the Trash just freed, worded for something new holding it. */
+function sayingTakenAgain(result: RenameResult, name: string): RenameResult {
+  const reword = (end: RenameSettled): RenameSettled =>
+    end.type === 'error' && end.nameTaken
+      ? { type: 'error', message: tString('fileExplorer.rename.takenAgain', { name }), namesNextStep: true }
+      : end
+  if (result.type === 'still-renaming') return { type: 'still-renaming', settled: result.settled.then(reword) }
+  return result.type === 'error' ? reword(result) : result
+}
+
 export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
   const { rename } = deps
 
@@ -61,10 +76,11 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
     void moveToTrash(conflictPath, target.initiator)
       .then((mayBeDeleted) => {
         raiseMayBeDeletedToast(mayBeDeleted)
-        return performRename(target, trimmedName, true, volumeId)
+        // ❗ Not forced: the answer was about the file that just went, ❌ never one that came since.
+        return performRename(target, trimmedName, false, volumeId)
       })
       .then((result) => {
-        deps.land(result, target, trimmedName, sessionId)
+        deps.land(sayingTakenAgain(result, trimmedName), target, trimmedName, sessionId)
       })
       .catch((e: unknown) => {
         const failure = asMutationError(e)

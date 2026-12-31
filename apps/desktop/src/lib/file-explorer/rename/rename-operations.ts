@@ -24,6 +24,7 @@ import {
   renameFile,
   type RenameValidityResult,
 } from '#lib/tauri-commands/index.js'
+import type { MutationError } from '#lib/ipc/bindings.js'
 import { asMutationError } from '#lib/file-operations/mutation-error.js'
 import { mutationErrorNamesNextStep, renderMutationError } from '#lib/file-operations/mutation-error-messages.js'
 import { getAppLogger } from '#lib/logging/logger.js'
@@ -32,10 +33,12 @@ import type { ExtensionChangePolicy } from '#lib/settings/index.js'
 
 const log = getAppLogger('rename')
 
-/** Why a rename didn't happen: the sentence, and whether it tells the person what to do. */
+/** Why a rename didn't happen: the sentence, whether it tells the person what to do, and whether the name was taken. */
 export interface RenameRefusal {
   message: string
   namesNextStep?: boolean
+  /** Something holds the name. */
+  nameTaken?: boolean
 }
 
 /** How a rename that outlived the backend's reply deadline ended. */
@@ -149,6 +152,11 @@ export async function performRename(
   return first === 'still-running' ? { type: 'still-renaming', settled } : first
 }
 
+/** Whether something holds the name: the engine's own refusal, or the volume's. */
+function saysNameTaken(failure: MutationError): boolean {
+  return failure.type === 'alreadyExists' || (failure.type === 'volume' && failure.error.type === 'alreadyExists')
+}
+
 /**
  * The one sentence a rename refusal says.
  *
@@ -163,6 +171,7 @@ function renameRefusal(e: unknown, isDirectory: boolean, newName?: string): Rena
     return {
       message: renderMutationError(failure, isDirectory ? 'folder' : 'file', newName),
       ...(mutationErrorNamesNextStep(failure) ? { namesNextStep: true } : {}),
+      ...(saysNameTaken(failure) ? { nameTaken: true } : {}),
     }
   }
   log.warn('A rename call threw an untyped value: {error}', { error: e })

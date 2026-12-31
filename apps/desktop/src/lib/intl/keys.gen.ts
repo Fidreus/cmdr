@@ -3462,6 +3462,7 @@ export type MessageKey =
   | 'fileExplorer.rename.needsOwnMoveDialog'
   | 'fileExplorer.rename.stillRenaming'
   | 'fileExplorer.rename.stillRenamingAndOthers'
+  | 'fileExplorer.rename.takenAgain'
   | 'fileExplorer.renameConflict.cancel'
   | 'fileExplorer.renameConflict.continueRenaming'
   | 'fileExplorer.renameConflict.description'

@@ -1291,6 +1291,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "Er staat nu een nieuw onderdeel ‘{name}’ in deze map, dus Cmdr heeft geen naam gewijzigd. Wijzig de naam nog eens om de twee te vergelijken.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "‘{name}’ behoudt zijn naam: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

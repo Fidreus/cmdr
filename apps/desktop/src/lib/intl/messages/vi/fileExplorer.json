@@ -1285,6 +1285,10 @@
   "@fileExplorer.rename.keptOriginalName": {
     "sourceHash": "27acd0a"
   },
+  "fileExplorer.rename.takenAgain": "Thư mục này vừa có thêm một mục “{name}” mới, nên Cmdr chưa đổi tên gì. Hãy đổi tên lại để so sánh hai mục.",
+  "@fileExplorer.rename.takenAgain": {
+    "sourceHash": "27191e3"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "“{name}” vẫn giữ nguyên tên: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"
