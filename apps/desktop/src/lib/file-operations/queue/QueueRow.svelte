@@ -502,6 +502,7 @@
     class:is-lifted={lifted}
     class:is-drop-above={dropCue === 'above'}
     class:is-drop-below={dropCue === 'below'}
+    class:is-stopped={isFailed}
     style:transform={dragOffset === null ? undefined : `translateY(${String(dragOffset)}px)`}
     role="row"
     tabindex={tabbable ? 0 : -1}
@@ -1077,6 +1078,23 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
+    }
+
+    /* A stopped row's title holds its counts, which are what the row is for, so it
+       takes the first line and the status and buttons go below it. They wrap where
+       a long language needs it. DETAILS § "Row layout". */
+    .queue-row.is-stopped :global(.queue-summary) {
+        grid-column: 3 / -1;
+    }
+
+    .is-stopped .status-cell {
+        grid-column: 3;
+    }
+
+    .is-stopped .actions-cell {
+        grid-column: 4 / -1;
+        flex-wrap: wrap;
+        justify-content: flex-end;
     }
 
     .btn-inner {

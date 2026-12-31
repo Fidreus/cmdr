@@ -370,6 +370,9 @@ The summary (`QueueRowSummary.svelte`, wording in `row-items.ts`) says what the 
   names, then "… and 1,980 more": the names are known at registration, so it costs nothing.
 - **A stopped move's title says how many files are in both places too** ("Moved 333 of 1,000 files, 334 in both places",
   `partly-done-wording.ts::stoppedTitle`), the ones an earlier run had brought included.
+- **A stopped row's title has the first line to itself** (`.is-stopped`): its counts are what the row is for, and beside
+  the status and three buttons they were cut at `MIN_WIDTH`. The status and the buttons share the line below, and the
+  buttons wrap. Stopped rows only: any other keeps one line.
 - **A title that counts ("Copied 13 of 15 files") stands apart from the item after it** (`labelCounts`): a dot on
   screen, a comma for a screen reader. An action and its item are one phrase ("Copying src") and take neither.
 - **The action and its items are one `.lead` box**: `flex-shrink: 0`, so the paths give way first, but
