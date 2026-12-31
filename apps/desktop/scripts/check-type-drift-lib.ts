@@ -64,6 +64,7 @@ const FRONTEND_TYPES = new Set([
   // What a wrapper hands its caller: a handle, a callback, options, or an argument it takes apart.
   'AboutRequestHandle',
   'CompareInput',
+  'ConflictCheckRequest',
   'ContextMenuDrawer',
   'FolderSuggestionsStream',
   'HeaderSortMenu',

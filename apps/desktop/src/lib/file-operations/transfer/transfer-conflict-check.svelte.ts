@@ -36,6 +36,7 @@
 import {
   scanVolumeForConflicts,
   cancelConflictCheck,
+  type ConflictCheckRequest,
   type KnownClash,
   type NameFilter,
   type VolumeConflictInfo,
@@ -137,6 +138,20 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
     status = 'idle'
   }
 
+  /** What the check under `checkId` asks: the dialog's own answers as they stand now. */
+  function requestFor(checkId: string, sourcePaths: string[]): ConflictCheckRequest {
+    return {
+      checkId,
+      volumeId: deps.getSelectedVolumeId(),
+      destPath: deps.getEditedPath(),
+      sourceVolumeId: deps.getSourceVolumeId(),
+      sourcePaths,
+      destinationName: deps.getDestinationName?.(),
+      sourceIsDirectory: deps.getSourceIsDirectory?.(),
+      onlyFiles: deps.getOnlyFiles(),
+    }
+  }
+
   /** Checks for conflicts at the destination. */
   async function check(): Promise<void> {
     if (deps.getDestroyed() || status !== 'idle') return
@@ -152,16 +167,7 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
       // `null` is the fallback, and no real answer can be null, so it reads
       // unambiguously as "the call never came back".
       foundConflicts = await withTimeout(
-        scanVolumeForConflicts({
-          checkId,
-          volumeId: deps.getSelectedVolumeId(),
-          destPath: deps.getEditedPath(),
-          sourceVolumeId: deps.getSourceVolumeId(),
-          sourcePaths,
-          destinationName: deps.getDestinationName?.(),
-          sourceIsDirectory: deps.getSourceIsDirectory?.(),
-          onlyFiles: deps.getOnlyFiles(),
-        }),
+        scanVolumeForConflicts(requestFor(checkId, sourcePaths)),
         CONFLICT_CHECK_TIMEOUT_MS,
         null,
       )

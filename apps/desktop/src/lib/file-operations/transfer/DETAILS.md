@@ -1182,7 +1182,7 @@ preset waits for those radios too. Only a `dialog_confirm` naming `skip_all` can
 operation the head start.
 
 **Nor for the scan preview's start** (`handOver`). That call carries every source path and queues behind the conflict
-check's, which carries them twice, so waiting for its answer held a 200,000-file copy back for about 215 ms after Enter
+check's, which carries them too, so waiting for its answer held a 200,000-file copy back for about 215 ms after Enter
 (#1975, `docs/notes/move-start-200k-2026-12-13.md` § "The copy no longer waits for its preview's answer"). The operation
 goes out right behind it, naming the preview's id. One walk runs, whichever the backend reads first: the operation
 claims a preview it knows, and one that comes after its operation asked for it walks nothing
