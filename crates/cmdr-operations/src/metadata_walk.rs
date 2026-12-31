@@ -1,5 +1,6 @@
 //! What the metadata-walk operations (Change attributes, Tag rename) share: how a walk
-//! reads a folder and ends, the ChangingAttributes progress frame, and how the end becomes a terminal event.
+//! reads a folder and ends, the ChangingAttributes progress frame, and how the end becomes a
+//! terminal event.
 //!
 //! Each operation keeps its own walker (what it finds and how it writes differ); this holds
 //! only the parts that must stay identical between them.

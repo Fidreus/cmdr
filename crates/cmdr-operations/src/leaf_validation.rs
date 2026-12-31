@@ -443,8 +443,9 @@ impl LeafPath for AppPath {
 
 /// [`TransferLeaves::check_landings`] in either path space, with the identity the caller can
 /// afford and its stat as a seam, in the order a person would fix them: the names themselves,
-/// then how they meet each other and the sources. `Names` mode never calls `stat`: it runs for remote routes (whose paths mean nothing on this disk) and on
-/// a tokio worker for an AI proposal, where one stat of a hung mount stalls it.
+/// then how they meet each other and the sources. `Names` mode never calls `stat`: it runs for
+/// remote routes (whose paths mean nothing on this disk) and on a tokio worker for an AI
+/// proposal, where one stat of a hung mount stalls it.
 fn landing_clash<P: LeafPath + ?Sized, Id: Copy + Eq + Hash>(
     items: &[(&P, Option<&str>)],
     destination: &P,
