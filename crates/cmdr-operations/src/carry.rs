@@ -21,6 +21,7 @@ use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::{EntryKind, ServerCopyProgress, Volume, VolumeError, WriteMode};
 use futures_util::future::BoxFuture;
 
+use super::removal::{Stamp, StillThe};
 use super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app, unfinished_sibling_app};
 
 /// Who goes along with a carry that goes file by file. One that's a single rename asks nobody.
@@ -67,8 +68,8 @@ impl<A: Along> Along for Option<A> {
 pub(crate) enum Carried {
     /// All of it is at the new name.
     Whole,
-    /// Something stayed at the old one: it turned up there while the carry ran, or its name was
-    /// taken at the new one.
+    /// Something stayed at the old one: it turned up or was saved there while the carry ran, or its
+    /// name was taken at the new one.
     InPart,
 }
 
@@ -190,7 +191,8 @@ async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<C
         Err(error) => return Err(error),
     }
     // Too big for one call: a copy on the server, then a delete of what it copied.
-    let size = volume.get_metadata(from).await?.size;
+    let before = volume.fresh_metadata(from).await?;
+    let size = before.size;
     match volume
         .copy_on_server(volume, from, to, WriteMode::CreateNew, &Unwatched)
         .await
@@ -209,6 +211,14 @@ async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<C
                 .into(),
             raw_os_error: None,
         });
+    }
+    // ❗ The copy can take minutes, and a save meanwhile is at `from` alone. Two stats, ❌ never a
+    // listing's row: an object store dates the two differently.
+    let now = volume.fresh_metadata(from).await?;
+    if Stamp::of_source(volume, &before).compare(&Stamp::of_source(volume, &now)) != StillThe::Same {
+        // As above: ours, and of what the original was.
+        let _ = volume.delete(to).await;
+        return Ok(Carried::InPart);
     }
     volume.delete(from).await?;
     Ok(Carried::Whole)

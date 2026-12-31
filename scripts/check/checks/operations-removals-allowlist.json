@@ -35,9 +35,9 @@
       },
       {
         "calls": {
-          ".delete": 2
+          ".delete": 3
         },
-        "safe": "TODO: name what proves the last delete in `move_one` safe. The other one takes back the copy it made into a free name (`CreateNew`) a moment before."
+        "safe": "The original goes once its copy landed whole, and only while a stat from before the copy still matches right before. The other two take back the copy, which was made into a free name (`CreateNew`) a moment before."
       },
       {
         "calls": {

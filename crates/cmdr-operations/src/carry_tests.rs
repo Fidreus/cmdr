@@ -164,6 +164,8 @@ struct BigObjects {
     inner: Arc<InMemoryVolume>,
     /// How many bytes each copy comes out short of its source.
     short_by: u64,
+    /// What another app saves over the original while it's being copied.
+    saved_meanwhile: Option<&'static [u8]>,
 }
 
 crate::forward_volume_methods!(impl Volume for BigObjects, inner => every_other_method {
@@ -197,6 +199,9 @@ crate::forward_volume_methods!(impl Volume for BigObjects, inner => every_other_
             let size = self.inner.get_metadata(from).await?.size.unwrap_or(0);
             let bytes = vec![b'x'; usize::try_from(size - self.short_by).expect("small")];
             self.inner.create_file(to, &bytes).await?;
+            if let Some(saved) = self.saved_meanwhile {
+                self.inner.replace_file_from_outside(from, saved.to_vec(), 4_000_000_000);
+            }
             Ok(StreamWritten::nothing_refused(size))
         })
     }
@@ -208,7 +213,11 @@ crate::forward_volume_methods!(impl Volume for BigObjects, inner => every_other_
 async fn a_file_too_big_to_rename_is_copied_then_deleted() {
     for (short_by, arrives) in [(0, true), (1, false)] {
         let inner = holding_a_folder(InMemoryVolume::new("Store")).await;
-        let volume = BigObjects { inner, short_by };
+        let volume = BigObjects {
+            inner,
+            short_by,
+            saved_meanwhile: None,
+        };
 
         let carried = carry(&volume, app_path!("/d/a.txt"), app_path!("/a"), &ToTheEnd).await;
 
@@ -218,5 +227,26 @@ async fn a_file_too_big_to_rename_is_copied_then_deleted() {
             !arrives,
             "the original goes only for a whole copy"
         );
+    }
+}
+
+/// ❗ A save that arrives while the server copies is in the original alone, so the original stays, and
+/// the copy of what it was goes. Of another size or of the same one.
+#[tokio::test]
+async fn a_file_saved_while_it_was_copied_stays() {
+    for saved in [&b"saved"[..], b"s"] {
+        let inner = holding_a_folder(InMemoryVolume::new("Store")).await;
+        let volume = BigObjects {
+            inner,
+            short_by: 0,
+            saved_meanwhile: Some(saved),
+        };
+
+        let carried = carry(&volume, app_path!("/d/a.txt"), app_path!("/a"), &ToTheEnd).await;
+
+        assert_eq!(carried.expect("nothing failed"), Carried::InPart);
+        let original = volume.get_metadata(app_path!("/d/a.txt")).await.expect("it's there");
+        assert_eq!(original.size, Some(saved.len() as u64));
+        assert!(!there(&volume, "/a").await, "the outdated copy is gone");
     }
 }

@@ -3897,10 +3897,11 @@ or an unreadable later file left neither.
   but after a stop it's in the trash or the folder, not in place.
 - **An object store renames no folder, and no object past 64 MiB** (`Volume::rename_work`), so there the entry moves
   file by file with server-side copies (`src/carry.rs`), each original going only once its copy is there, and only while
-  it's still what the person reviewed. A move that stops halfway is gathered back the same way, by the run or by a
-  sweep. **The cost**: one object at a time, a copy and a delete each on the way aside, then a look and a delete each
-  (or the way back). The person sees each file (`run_replacement_moves.rs`): named under the run's own numbers on the
-  way aside, counted under `RollingBack` on the way back, which can't be stopped.
+  it's still what the person reviewed and wasn't saved during its copy (which takes minutes for a big one). A move that
+  stops halfway is gathered back the same way, by the run or by a sweep. **The cost**: one object at a time, a copy and
+  a delete each on the way aside, then a look and a delete each (or the way back). The person sees each file
+  (`run_replacement_moves.rs`): named under the run's own numbers on the way aside, counted under `RollingBack` on the
+  way back, which can't be stopped.
 - **A copy's row in History names the path it landed at**, also when its folder then became ` (unfinished)`. An undo
   finds nothing of the run's there and leaves the old entry alone.
 
