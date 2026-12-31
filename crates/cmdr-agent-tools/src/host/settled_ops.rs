@@ -137,10 +137,14 @@ impl SettledOp {
             // Its list says what it didn't pack, and one that stopped made no archive.
             WriteOperationType::Compress => {
                 let left = self.files_skipped.filter(|left| *left > 0)?;
-                return Some(format!(
-                    "{} not packed. leftOut says which and why. Tell the user.",
-                    pluralize_grouped(left, "item")
-                ));
+                let which = match self.skipped {
+                    SkipList::Known(_) => "leftOut says which and why. Tell the user.",
+                    // After a restart, from a Cmdr that kept no list.
+                    SkipList::Pending | SkipList::Unrecorded | SkipList::Forgotten => {
+                        "Compare the archive with the originals to see which, and tell the user."
+                    }
+                };
+                return Some(format!("{} not packed. {which}", pluralize_grouped(left, "item")));
             }
             // One item, which its ending alone speaks for.
             WriteOperationType::CreateFolder | WriteOperationType::CreateFile | WriteOperationType::Edit => {
@@ -270,6 +274,9 @@ struct LeftOutRecord {
     files_skipped: Option<u64>,
     /// `None` for an operation that keeps no list.
     list: Option<ListRecord>,
+    /// A copy or move without a list, so nobody can tell what it left out: one out of an archive. Here since the
+    /// journal files that one as an archive edit, which never has a list.
+    list_is_missing: bool,
     not_confirmed: bool,
     stayed_in_source: u64,
     archive_files_left_out: u64,
@@ -321,6 +328,8 @@ impl SettledOp {
         };
         let record = LeftOutRecord {
             files_skipped: self.files_skipped,
+            list_is_missing: list.is_none()
+                && matches!(self.operation_type, WriteOperationType::Copy | WriteOperationType::Move),
             list,
             not_confirmed: self.not_confirmed,
             stayed_in_source: self.stayed_in_source,
@@ -339,7 +348,11 @@ impl SettledOp {
                 ..self
             };
         };
-        let skipped = record.list.map_or(SkipList::Unrecorded, |list| {
+        let without_a_list = match record.list_is_missing {
+            true => SkipList::Forgotten,
+            false => SkipList::Unrecorded,
+        };
+        let skipped = record.list.map_or(without_a_list, |list| {
             SkipList::Known(SkippedItems {
                 total: list.total,
                 items: (list.items.into_iter())

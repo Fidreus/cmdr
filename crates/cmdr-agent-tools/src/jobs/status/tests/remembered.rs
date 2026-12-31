@@ -95,3 +95,53 @@ async fn a_row_with_no_record_it_can_read_says_that_nobody_knows() {
         );
     }
 }
+
+/// ❗ A move out of an archive has no list, so its live answer says that nobody knows. The journal files it as
+/// an archive edit, which keeps none, and still has to say so after a restart.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_that_never_had_a_list_says_so_after_a_restart_too() {
+    let engine = TestOperations::new();
+    let ended = SettledOp {
+        skipped: SkipList::Unrecorded,
+        stayed_in_source: 2,
+        ..moved(SettledEnding::Completed, 4, 0, Vec::new())
+    };
+    let journal = FakeJournal::holding_a(
+        (OpKind::ArchiveEdit, Some(ArchiveSubkind::Edit)),
+        "op-out",
+        Some(ExecutionStatus::Done),
+        (RollbackState::NotRollbackable, None),
+        Some(0),
+        None,
+    );
+    journal.note_left_out("op-out", ended.for_the_log().expect("a record"));
+    let settled = FakeSettled::new();
+    let after_a_restart = status_of(&host(&engine, &settled, &journal), json!({ "operationId": "op-out" })).await;
+    settled.settle("op-out", ended);
+    let live = status_of(&host(&engine, &settled, &journal), json!({ "operationId": "op-out" })).await;
+    for answer in [live, after_a_restart] {
+        assert_eq!(answer["outcome"].get("leftOut"), Some(&Value::Null), "{answer}");
+        assert_eq!(answer["outcome"]["stayedInSource"], 2, "{answer}");
+    }
+}
+
+/// The journal files a compress as an archive edit, and it's still a compress.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_compress_is_still_one_after_a_restart() {
+    let engine = TestOperations::new();
+    let journal = FakeJournal::holding_a(
+        (OpKind::ArchiveEdit, Some(ArchiveSubkind::Compress)),
+        "op-zip",
+        Some(ExecutionStatus::Done),
+        (RollbackState::Rollbackable, None),
+        Some(2),
+        None,
+    );
+    let host = host(&engine, &FakeSettled::new(), &journal);
+    let answer = status_of(&host, json!({ "operationId": "op-zip" })).await;
+    assert_eq!(answer["kind"], "compress", "{answer}");
+    assert_eq!(answer["outcome"].get("leftOut"), Some(&Value::Null), "{answer}");
+    let next = answer["outcome"]["next"].as_str().unwrap_or_default();
+    assert!(next.contains("2 items not packed"), "{answer}");
+    assert!(!next.contains("leftOut says"), "it has no list to point at: {answer}");
+}

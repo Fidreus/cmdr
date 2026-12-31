@@ -9,8 +9,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use crate::host::SkipList;
 use cmdr_operation_log::store::{OperationLogStore, open_read_connection, operation_log_db_path};
 use cmdr_operation_log::types::{
-    Initiator, LoggedNotSureItem, LoggedNotTransferredItem, NotRollbackableReason, NotTransferredReason, OpKind,
-    OperationId, RollbackState, SearchCoverage,
+    ArchiveSubkind, Initiator, LoggedNotSureItem, LoggedNotTransferredItem, NotRollbackableReason,
+    NotTransferredReason, OpKind, OperationId, RollbackState, SearchCoverage,
 };
 use cmdr_operation_log::writer::{FinalizeOperation, OpenOperation, OperationLogWriter};
 use cmdr_operations::testing::{QueuedOperationFixture, TestOperations};
@@ -111,6 +111,24 @@ impl FakeJournal {
         items_skipped: Option<u64>,
         not_transferred: Option<LoggedNotTransferred>,
     ) -> Arc<Self> {
+        Self::holding_a(
+            (OpKind::Copy, None),
+            op_id,
+            ended,
+            rollback,
+            items_skipped,
+            not_transferred,
+        )
+    }
+
+    fn holding_a(
+        (kind, archive_subkind): (OpKind, Option<ArchiveSubkind>),
+        op_id: &str,
+        ended: Option<ExecutionStatus>,
+        rollback: (RollbackState, Option<NotRollbackableReason>),
+        items_skipped: Option<u64>,
+        not_transferred: Option<LoggedNotTransferred>,
+    ) -> Arc<Self> {
         let journal = Self::empty();
         let db = operation_log_db_path(journal.dir.path());
         OperationLogStore::open(&db, &|_| None).expect("the store opens");
@@ -119,8 +137,8 @@ impl FakeJournal {
         writer
             .open_operation(OpenOperation {
                 op_id: id.clone(),
-                kind: OpKind::Copy,
-                archive_subkind: None,
+                kind,
+                archive_subkind,
                 initiator: Initiator::Agent,
                 source_volume_id: Some(root_volume_id()),
                 dest_volume_id: Some(root_volume_id()),
@@ -137,7 +155,7 @@ impl FakeJournal {
                     execution_status: status,
                     rollback_state: rollback.0,
                     not_rollbackable_reason: rollback.1,
-                    archive_subkind: None,
+                    archive_subkind,
                     search_coverage: SearchCoverage::Full,
                     search_coverage_reason: None,
                     ended_at: 1_010,

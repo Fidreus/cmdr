@@ -500,7 +500,8 @@ keeps a copy or a move safe lives in the layer, so no tool can run around it.
   skip list arrives, so an answer after a restart is the one from before it, less `bytesDone`. ❗ A copy, move, trash,
   or archive edit with no record there, or one this version can't read, says `leftOut: null` (`SkipList::Forgotten`):
   nobody knows, ❌ never nothing. Its counts lack a pipe, what a move left behind, and what the trash refused, so they
-  prove nothing. Every other kind counts all of it in `items_skipped`.
+  prove nothing. Every other kind counts all of it in `items_skipped`. A move out of an archive never has a list, and
+  the journal files it as an archive edit, so its record says that the list is missing (`list_is_missing`).
 - **Originals a move left because their device gives no dates** are `outcome.originalsKept`, and `outcome.next` tells
   the agent that only the user decides about them (`SettledOp::originals_stay`). No tool can answer: the delete takes a
   person.

@@ -302,6 +302,7 @@ impl Outcome {
                 | WriteOperationType::Move
                 | WriteOperationType::Trash
                 | WriteOperationType::ArchiveEdit
+                | WriteOperationType::Compress
         );
         let record = journal.left_out.as_deref();
         Some(Self::from_settled(match may_lack || record.is_some() {
@@ -552,7 +553,7 @@ impl StatusView {
 /// A journaled op's kind in the engine's words, when nothing live names it, so `kind` speaks one
 /// vocabulary whichever source answered. (A compress journals as an archive edit.)
 fn journal_kind(row: &OperationRow) -> WriteOperationType {
-    use cmdr_operation_log::types::OpKind;
+    use cmdr_operation_log::types::{ArchiveSubkind, OpKind};
     match row.kind {
         OpKind::Copy => WriteOperationType::Copy,
         OpKind::Move => WriteOperationType::Move,
@@ -561,6 +562,7 @@ fn journal_kind(row: &OperationRow) -> WriteOperationType {
         OpKind::Rename => WriteOperationType::Rename,
         OpKind::CreateFolder => WriteOperationType::CreateFolder,
         OpKind::CreateFile => WriteOperationType::CreateFile,
+        OpKind::ArchiveEdit if row.archive_subkind == Some(ArchiveSubkind::Compress) => WriteOperationType::Compress,
         OpKind::ArchiveEdit => WriteOperationType::ArchiveEdit,
         OpKind::Tag => WriteOperationType::Tag,
         OpKind::Attributes => WriteOperationType::Attributes,
