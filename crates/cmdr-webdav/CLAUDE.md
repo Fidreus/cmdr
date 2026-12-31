@@ -25,7 +25,8 @@ The WebDAV backend: a `Volume` over one `reqwest` client and one account, shaped
 - ❗ **A pin trusts one certificate macOS refused**, ❌ never a broken handshake (`tls_trust.rs`).
 - ❗ **Every wire-touching delegator wraps itself in `noting`**, which cuts it with `DeviceDisconnected` once the server
   is SILENT for 30 s. DETAILS § "Silent or slow".
-- ❗ **Every request goes out through `WebdavClient::send` or `propfind`**, which sign it; body reads count as `heard`.
+- ❗ **Every request goes out through `WebdavClient::send` or a `propfind_*`**, which sign it; body reads count as
+  `heard`.
 - ❗ **A buffered body goes through `read_body` with a cap**, ❌ never `.text()` / `.bytes()`.
 - ❌ **No `read_timeout`, no `.timeout()` on a streaming PUT or GET, no timeout read as a lost server.**
 - ❌ **One unattended auth attempt**: a 401 on the re-probe moves to `NeedsCredentials` and stops.

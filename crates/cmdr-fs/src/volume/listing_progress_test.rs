@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use super::ListingProgress;
-use super::listing_progress::report_while;
+use super::listing_progress::{Pace, report_while};
 
 #[tokio::test(start_paused = true)]
 async fn a_slow_listing_reports_its_running_count_and_then_its_answer() {
@@ -64,4 +64,25 @@ async fn with_nobody_listening_it_only_awaits_the_listing() {
 
     assert_eq!(answer, 7);
     assert_eq!(samples.load(Ordering::Relaxed), 0);
+}
+
+/// A mounted share can send names for a long while before the first one's details are read.
+#[tokio::test(start_paused = true)]
+async fn what_came_in_is_reported_before_the_first_entry_counts() {
+    let seen = Mutex::new(Vec::new());
+    let on_progress = |p: ListingProgress| seen.lock().unwrap().push((p.answered, p.entries()));
+    // allowed-test-sleep: simulated listing latency under start_paused
+    let listing = tokio::time::sleep(Duration::from_millis(250));
+    let sample = || ListingProgress::answering(7);
+    report_while(listing, Duration::from_millis(200), sample, Some(&on_progress)).await;
+    assert_eq!(*seen.lock().unwrap(), [(7, 0)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_pace_is_due_once_per_interval() {
+    let mut pace = Pace::of(Duration::from_millis(200));
+    assert!(!pace.is_due(), "nothing to say yet");
+    tokio::time::advance(Duration::from_millis(200)).await;
+    assert!(pace.is_due());
+    assert!(!pace.is_due(), "it has just said it");
 }

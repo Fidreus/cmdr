@@ -263,16 +263,25 @@ impl WebdavClient {
     /// ❗ A redirect on a collection addressed without its slash is retried
     /// once WITH it: nginx and some NAS firmware answer 301 there rather than
     /// serving the listing.
-    pub(crate) async fn propfind(&self, url: Url, depth: Depth) -> Result<PropfindOutcome, reqwest::Error> {
-        self.propfind_within(url, depth, MAX_LISTING_BODY).await
-    }
-
-    /// [`propfind`](Self::propfind) with the body capped at `limit` bytes.
+    ///
+    /// The body is capped at `limit` bytes.
     pub(crate) async fn propfind_within(
         &self,
         url: Url,
         depth: Depth,
         limit: usize,
+    ) -> Result<PropfindOutcome, reqwest::Error> {
+        self.propfind_telling(url, depth, limit, &mut |_| {}).await
+    }
+
+    /// [`propfind_within`](Self::propfind_within), telling `on_bytes` how many bytes of the answer are here as they come:
+    /// a huge folder's list can take a slow server far longer than anybody would wait for silence.
+    pub(crate) async fn propfind_telling(
+        &self,
+        url: Url,
+        depth: Depth,
+        limit: usize,
+        on_bytes: &mut (dyn FnMut(u64) + Send),
     ) -> Result<PropfindOutcome, reqwest::Error> {
         let response = self.send_propfind(url.clone(), depth).await?;
         let response = if response.status().is_redirection() && !url.path().ends_with('/') {
@@ -286,7 +295,7 @@ impl WebdavClient {
         if response.status() != StatusCode::MULTI_STATUS {
             return Ok(PropfindOutcome::Refused(response));
         }
-        let Some(body) = self.read_body(response, limit).await? else {
+        let Some(body) = self.read_body_telling(response, limit, on_bytes).await? else {
             return Ok(PropfindOutcome::TooLarge { limit });
         };
         Ok(match parse_multistatus(&String::from_utf8_lossy(&body)) {
@@ -301,7 +310,16 @@ impl WebdavClient {
     ///
     /// `None` once the body runs past `limit` bytes (or announces it will),
     /// with the rest left unread.
-    async fn read_body(&self, mut response: Response, limit: usize) -> Result<Option<Vec<u8>>, reqwest::Error> {
+    async fn read_body(&self, response: Response, limit: usize) -> Result<Option<Vec<u8>>, reqwest::Error> {
+        self.read_body_telling(response, limit, &mut |_| {}).await
+    }
+
+    async fn read_body_telling(
+        &self,
+        mut response: Response,
+        limit: usize,
+        on_bytes: &mut (dyn FnMut(u64) + Send),
+    ) -> Result<Option<Vec<u8>>, reqwest::Error> {
         if response
             .content_length()
             .is_some_and(|announced| announced > limit as u64)
@@ -315,6 +333,7 @@ impl WebdavClient {
                 return Ok(None);
             }
             body.extend_from_slice(&chunk);
+            on_bytes(body.len() as u64);
         }
         Ok(Some(body))
     }

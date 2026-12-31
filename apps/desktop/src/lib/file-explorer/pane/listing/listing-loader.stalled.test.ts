@@ -172,6 +172,20 @@ describe('createListingLoader: a stalled listing', () => {
   })
 })
 
+describe('createListingLoader: something came in that can’t be counted yet', () => {
+  it('takes the "isn’t answering" screen down, and never says "Loaded 0 items"', async () => {
+    const { loader, state } = makeHarness()
+    await loader.loadDirectory({ path: '/r/huge' })
+    h.listeners.stalled[0]({ listingId: state.listingId, stalledOn: 'server', cloudDownload: null })
+    expect(state.stalled).not.toBeNull()
+
+    h.listeners.progress[0]({ listingId: state.listingId, loadedCount: 0, phase: null })
+
+    expect(state.stalled).toBeNull()
+    expect(state.loadingCount).toBeUndefined()
+  })
+})
+
 /**
  * A listing that has work to do before its first entry (a backup's index load)
  * reports it as a typed phase on its progress events, so the pane can show real

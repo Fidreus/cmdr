@@ -27,6 +27,10 @@ pub struct ListingProgress {
     pub dirs: usize,
     /// Sum of file sizes so far; directories contribute 0.
     pub bytes: u64,
+    /// Whatever else has come in for this listing, in a measure of the backend's own: names whose details
+    /// are still to be read, bytes of an answer that can only be read whole. Never shown. It's how the
+    /// listing's stall watch tells a server that's slow from one that says nothing, so it only grows.
+    pub answered: u64,
     /// What the listing is doing before its first entry, when that takes a while
     /// and has its own measure (a backup's index load). `None` while it's only
     /// enumerating, which is nearly every listing.
@@ -87,6 +91,14 @@ impl ListingProgress {
     pub fn in_phase(phase: ListingPhase) -> Self {
         Self {
             phase: Some(phase),
+            ..Self::default()
+        }
+    }
+
+    /// A tick that says only that something came in, with nothing enumerated yet.
+    pub fn answering(answered: u64) -> Self {
+        Self {
+            answered,
             ..Self::default()
         }
     }

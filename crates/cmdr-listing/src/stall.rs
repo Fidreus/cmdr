@@ -254,10 +254,11 @@ pub(crate) enum ReadOutcome {
     Cancelled,
 }
 
-/// The most entries any of a listing's reads has reported, the phase it last
-/// reported, and when either last moved.
+/// The most entries any of a listing's reads has reported, the most else that came in, the phase it last
+/// reported, and when any of them last moved.
 struct Beat {
     best: AtomicUsize,
+    answered: AtomicU64,
     phase: Mutex<Option<ListingPhase>>,
     last_moved: Mutex<Instant>,
     moved: Notify,
@@ -267,6 +268,7 @@ impl Beat {
     fn quiet_since(since: Instant) -> Self {
         Self {
             best: AtomicUsize::new(0),
+            answered: AtomicU64::new(0),
             phase: Mutex::new(None),
             last_moved: Mutex::new(since),
             moved: Notify::new(),
@@ -276,10 +278,13 @@ impl Beat {
     /// A count that only repeats isn't movement: a local read stuck on one `stat`
     /// reports the same number every tick. A phase that changed is: an index load
     /// enumerates nothing for seconds, and its bytes arriving are the read
-    /// answering.
+    /// answering. So is whatever else came in (`ListingProgress::answered`): a huge
+    /// folder's names, or the bytes of a list that can only be read whole.
     fn report(&self, progress: &ListingProgress) {
         let entries = progress.entries();
-        let grew = entries > self.best.fetch_max(entries, Ordering::Relaxed);
+        let more_entries = entries > self.best.fetch_max(entries, Ordering::Relaxed);
+        let more_came = progress.answered > self.answered.fetch_max(progress.answered, Ordering::Relaxed);
+        let grew = more_entries || more_came;
         let phase_moved = progress.phase.is_some() && {
             let mut last = self.phase.lock_ignore_poison();
             std::mem::replace(&mut *last, progress.phase) != progress.phase

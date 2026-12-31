@@ -8,7 +8,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use url::Url;
 
-use super::{Auth, Depth, PropfindOutcome, WebdavClient};
+use super::{Auth, Depth, MAX_LISTING_BODY, PropfindOutcome, WebdavClient};
 use crate::digest::{Judged, SignInOffer};
 
 /// `cmdr stores these bytes verbatim\n` gzipped (`gzip -9n`): a file a server
@@ -199,8 +199,14 @@ async fn serving_a_session_cookie(count: usize) -> (WebdavClient, Url, tokio::sy
 async fn the_next_request_brings_back_the_session_cookie_and_the_password() {
     let (client, url, mut heads) = serving_a_session_cookie(2).await;
 
-    client.propfind(url.clone(), Depth::Zero).await.unwrap();
-    client.propfind(url, Depth::Zero).await.unwrap();
+    client
+        .propfind_within(url.clone(), Depth::Zero, MAX_LISTING_BODY)
+        .await
+        .unwrap();
+    client
+        .propfind_within(url, Depth::Zero, MAX_LISTING_BODY)
+        .await
+        .unwrap();
 
     let first = heads.recv().await.unwrap();
     let second = heads.recv().await.unwrap();

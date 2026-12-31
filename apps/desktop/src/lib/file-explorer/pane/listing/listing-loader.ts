@@ -393,7 +393,8 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
         onListingProgress((payload) => {
           if (isEventForCurrentLoad(payload.listingId, captured, loadGeneration)) {
             deps.setStalled(null)
-            deps.setLoadingCount(payload.loadedCount)
+            // Zero: something came in and nothing can be counted yet, so there's no "Loaded 0 items" to say.
+            deps.setLoadingCount(payload.loadedCount === 0 ? undefined : payload.loadedCount)
             deps.setLoadingPhase(payload.phase)
           }
         }),

@@ -4,6 +4,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Presence;
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::listing_progress::{Pace, REPORT_EVERY};
 use cmdr_fs::volume::{ListingProgress, SpaceInfo, VolumeError};
 use log::debug;
 use tokio_util::sync::CancellationToken;
@@ -13,7 +14,7 @@ use super::mapping::{href_name, members, propfind_to_file_entry};
 use super::paths::child_of;
 use crate::errors::{Attempted, map_refusal, map_transport_error};
 use crate::propfind::PropfindEntry;
-use crate::transport::{Depth, PropfindOutcome, WebdavClient};
+use crate::transport::{Depth, MAX_LISTING_BODY, PropfindOutcome, WebdavClient};
 
 impl WebdavVolume {
     /// One PROPFIND at `remote`, in the `Volume` vocabulary.
@@ -27,9 +28,22 @@ impl WebdavVolume {
         collection: bool,
         depth: Depth,
     ) -> Result<Vec<PropfindEntry>, VolumeError> {
+        self.propfind_telling(client, remote, collection, depth, &mut |_| {})
+            .await
+    }
+
+    /// [`Self::propfind`], telling `on_bytes` how much of the answer is here as it comes.
+    async fn propfind_telling(
+        &self,
+        client: &WebdavClient,
+        remote: &str,
+        collection: bool,
+        depth: Depth,
+        on_bytes: &mut (dyn FnMut(u64) + Send),
+    ) -> Result<Vec<PropfindEntry>, VolumeError> {
         let url = client.url_for(remote, collection);
         match client
-            .propfind(url, depth)
+            .propfind_telling(url, depth, MAX_LISTING_BODY, on_bytes)
             .await
             .map_err(|e| map_transport_error(&e, self.volume_id(), remote))?
         {
@@ -66,7 +80,16 @@ impl WebdavVolume {
     ) -> Result<Vec<FileEntry>, VolumeError> {
         let remote = self.to_remote_path(path)?;
         let client = self.clone_client().await?;
-        let props = self.propfind(&client, &remote, true, Depth::One).await?;
+        let mut pace = Pace::of(REPORT_EVERY);
+        // Nothing can be counted before the whole answer is here, and its bytes say that the server is answering.
+        let mut on_bytes = |so_far| {
+            if let Some(on_progress) = on_progress.filter(|_| pace.is_due()) {
+                on_progress(ListingProgress::answering(so_far));
+            }
+        };
+        let props = self
+            .propfind_telling(&client, &remote, true, Depth::One, &mut on_bytes)
+            .await?;
         if cancel.is_some_and(CancellationToken::is_cancelled) {
             return Err(VolumeError::Cancelled(remote.into()));
         }

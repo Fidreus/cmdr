@@ -6,6 +6,7 @@ use cmdr_fs::volume::dot_dot::{LinkFuture, LinkReader, parent_across_links};
 use std::path::PathBuf;
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::listing_progress::{Pace, REPORT_EVERY};
 use cmdr_fs::volume::{EntryKind, ListingProgress, SpaceInfo, VolumeError};
 use openssh_sftp_client::fs::DirEntry;
 use tokio_util::sync::CancellationToken;
@@ -55,6 +56,8 @@ impl SftpVolume {
 
         let mut entries = Vec::new();
         let mut tally = ListingProgress::default();
+        // A slow server sends a huge folder for many seconds, and each batch says that it's still there.
+        let mut pace = Pace::of(REPORT_EVERY);
         // `ReadDir` holds a cancellation future, so it isn't `Unpin`.
         let mut stream = std::pin::pin!(dir.read_dir());
         while let Some(next) = stream.next().await {
@@ -74,11 +77,12 @@ impl SftpVolume {
                 tally.bytes += built.size.unwrap_or(0);
             }
             entries.push(built);
+            if let Some(on_progress) = on_progress.filter(|_| pace.is_due()) {
+                on_progress(tally);
+            }
         }
 
-        // One report for the whole listing, ❌ never one per entry: the seam is a
-        // trait object and a quarter-million-entry directory would pay for every
-        // one of them.
+        // The whole count, which the paced ones above leave a little short.
         if let Some(on_progress) = on_progress {
             on_progress(tally);
         }

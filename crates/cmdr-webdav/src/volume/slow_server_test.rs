@@ -9,10 +9,12 @@
 //! real server behind a black-holed proxy).
 
 use super::testing::at;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::host::events::VolumeConnection;
-use cmdr_fs::volume::{ConnectionState, Volume, VolumeError};
+use cmdr_fs::volume::{ConnectionState, ListingProgress, Volume, VolumeError};
 
 use super::WebdavVolume;
 use super::fake_dav::{FakeDav, Mode, SERVING};
@@ -67,6 +69,33 @@ async fn a_listing_a_busy_server_takes_its_time_over_is_waited_for() {
         server.probes_answered() >= 2,
         "the watch did ask, and got its answers: {} probes",
         server.probes_answered()
+    );
+}
+
+/// ❗ **A listing says that its answer is coming in, before anything in it can be counted**: only then can the pane
+/// tell a slow server from a silent one (`crates/cmdr-listing/src/stall.rs`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_listing_that_trickles_in_says_so_before_it_can_be_counted() {
+    let server = FakeDav::start().await;
+    let (volume, _events) = server.connected().await;
+    server.set(Mode {
+        trickle_listings: true,
+        ..SERVING
+    });
+    let ticks = Mutex::new(Vec::new());
+    let on_progress = |tick: ListingProgress| ticks.lock_ignore_poison().push((tick.answered, tick.entries()));
+
+    volume
+        .list_directory(volume.root(), Some(&on_progress))
+        .await
+        .expect("a slow listing arrives");
+
+    let ticks = ticks.into_inner().expect("nobody panicked");
+    let (last, coming) = ticks.split_last().expect("ticks");
+    assert_eq!(*last, (0, 1), "the count, once it's all here: {ticks:?}");
+    assert!(
+        !coming.is_empty() && coming.iter().all(|&(answered, entries)| answered > 0 && entries == 0),
+        "{ticks:?}"
     );
 }
 

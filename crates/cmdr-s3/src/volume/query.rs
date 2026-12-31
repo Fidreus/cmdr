@@ -441,8 +441,9 @@ impl Gathered {
         }
     }
 
-    /// The running tally, after a page. ❗ Never per entry.
-    fn report(&self, on_progress: Option<&(dyn Fn(ListingProgress) + Sync)>) {
+    /// The running tally, after a page. ❗ Never per entry. A page can hold nothing to list and still be an answer.
+    fn report(&mut self, on_progress: Option<&(dyn Fn(ListingProgress) + Sync)>) {
+        self.tally.answered += 1;
         if let Some(on_progress) = on_progress {
             on_progress(self.tally);
         }

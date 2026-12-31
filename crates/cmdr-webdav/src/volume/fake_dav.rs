@@ -59,6 +59,9 @@ pub(super) const SHORT: Timings = Timings {
     unanswered_limit: 2,
 };
 
+/// How long a trickled listing takes at least: several of the pane's report intervals.
+const LISTING_TRICKLE: Duration = Duration::from_millis(1_000);
+
 /// The length of every file the fake serves.
 pub(super) const FILE_LEN: usize = 10;
 
@@ -67,6 +70,8 @@ pub(super) const FILE_LEN: usize = 10;
 pub(super) struct Mode {
     /// A `Depth: 1` PROPFIND waits until this is off again.
     pub hold_listings: bool,
+    /// Its answer comes a piece at a time, over at least [`LISTING_TRICKLE`].
+    pub trickle_listings: bool,
     /// `OPTIONS` (the watch's probe) gets an answer.
     pub answer_probes: bool,
     /// Nothing gets an answer: the black hole.
@@ -75,6 +80,7 @@ pub(super) struct Mode {
 
 pub(super) const SERVING: Mode = Mode {
     hold_listings: false,
+    trickle_listings: false,
     answer_probes: true,
     silent: false,
 };
@@ -460,6 +466,10 @@ async fn answer(mut socket: TcpStream, served: Served) {
         }
         ("PROPFIND", Some("1")) => {
             let _ = mode.wait_for(|mode| !mode.hold_listings).await;
+            if mode.borrow().trickle_listings {
+                trickle_listing(&mut socket, &multistatus(true)).await;
+                return;
+            }
             respond(&mut socket, "207 Multi-Status", &multistatus(true)).await;
         }
         ("PROPFIND", _) => respond(&mut socket, "207 Multi-Status", &multistatus(false)).await,
@@ -470,6 +480,22 @@ async fn answer(mut socket: TcpStream, served: Served) {
             _ => respond(&mut socket, "404 Not Found", "").await,
         },
         _ => respond(&mut socket, "405 Method Not Allowed", "").await,
+    }
+}
+
+/// `body` as a listing's answer, in pieces ([`Mode::trickle_listings`]).
+async fn trickle_listing(socket: &mut TcpStream, body: &str) {
+    const PIECES: usize = 10;
+    let head = format!(
+        "HTTP/1.1 207 Multi-Status\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = socket.write_all(head.as_bytes()).await;
+    for piece in body.as_bytes().chunks(body.len().div_ceil(PIECES)) {
+        // allowed-test-sleep: a slow server's answer IS the scenario, and slower only makes it more so.
+        tokio::time::sleep(LISTING_TRICKLE / PIECES as u32).await;
+        let _ = socket.write_all(piece).await;
+        let _ = socket.flush().await;
     }
 }
 

@@ -221,6 +221,8 @@ pub(crate) struct ListingTally {
     files: AtomicUsize,
     dirs: AtomicUsize,
     bytes: AtomicU64,
+    /// Names read whose details may still be to come. ❗ Never back to zero.
+    names: AtomicU64,
     /// Runs on the lister's thread after each entry is counted, so a test can hold
     /// the read partway and see a tick land deterministically, whatever the
     /// machine's load ([`crate::LocalPosixVolume::with_listing_hook`]).
@@ -273,6 +275,7 @@ impl ListingTally {
             files: self.files.load(Ordering::Relaxed),
             dirs: self.dirs.load(Ordering::Relaxed),
             bytes: self.bytes.load(Ordering::Relaxed),
+            answered: self.names.load(Ordering::Relaxed),
             ..ListingProgress::default()
         }
     }
@@ -367,7 +370,13 @@ fn read_dir_entries(
     tally: Option<&ListingTally>,
     added: AddedAt,
 ) -> std::io::Result<Vec<FileEntry>> {
-    let dir_entries: Vec<_> = platform::read_dir(dir.os())?.collect();
+    // A mounted share can send a huge folder's names for longer than the stall watch waits.
+    let count_name = |_: &_| {
+        if let Some(tally) = tally {
+            tally.names.fetch_add(1, Ordering::Relaxed);
+        }
+    };
+    let dir_entries: Vec<_> = platform::read_dir(dir.os())?.inspect(count_name).collect();
     let mut entries = Vec::with_capacity(dir_entries.len());
     for entry in dir_entries {
         let entry = entry?;

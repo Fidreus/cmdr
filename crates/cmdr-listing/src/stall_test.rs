@@ -637,6 +637,20 @@ async fn a_read_that_keeps_making_progress_never_reports_a_stall() {
     assert_eq!(sink.complete.lock_ignore_poison().len(), 1);
 }
 
+/// ❗ A server that sends a huge folder's list slowly, with no entry to count until all of it is here, is
+/// answering: only a read that brings nothing at all for the whole limit isn't.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_read_that_only_says_something_came_in_never_reports_a_stall() {
+    let engine = list_slow_but_steady(|step| ListingProgress::answering(step as u64), "stall-answering").await;
+
+    let sink = &engine.events;
+    assert!(
+        sink.stalled.lock_ignore_poison().is_empty(),
+        "a server that keeps answering must not stall"
+    );
+    assert_eq!(sink.complete.lock_ignore_poison().len(), 1);
+}
+
 /// ❗ A backup's index load enumerates no entry for its whole length (seconds on a
 /// NAS), so its bytes arriving must count as movement, or every load reads as a
 /// dead server and starts a second read. The phase also reaches the pane, which
