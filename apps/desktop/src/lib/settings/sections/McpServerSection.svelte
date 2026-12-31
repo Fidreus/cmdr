@@ -1,5 +1,6 @@
 <script lang="ts">
     import SettingsSection from '../components/SettingsSection.svelte'
+    import CodeText from '../components/CodeText.svelte'
     import SettingRow from '../components/SettingRow.svelte'
     import SettingSwitch from '../components/SettingSwitch.svelte'
     import SettingNumberInput from '../components/SettingNumberInput.svelte'
@@ -270,7 +271,7 @@
                     <div class="port-status warning">{serverWarning}</div>
                 {/if}
                 {#if agentsListening}
-                    <div class="port-status active">{tString('settings.mcp.listeningForAgents')}</div>
+                    <div class="port-status active"><CodeText text={tString('settings.mcp.listeningForAgents')} /></div>
                 {/if}
                 {#if serverRunning && runningPort}
                     <div class="port-status active">

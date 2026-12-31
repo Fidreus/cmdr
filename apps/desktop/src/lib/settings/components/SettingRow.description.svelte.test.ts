@@ -33,6 +33,12 @@ const SUMMARY = 'How Cmdr looks.'
 
 const control = createRawSnippet(() => ({ render: () => '<input id="theme.mode" />' }))
 
+/** What the row's lines under the label read, tags and all. */
+const linesOf = (target: HTMLElement) =>
+  [...target.querySelectorAll('.setting-description')].map((line) =>
+    line.innerHTML.replace(/<!--.*?-->| class="[^"]*"/g, ''),
+  )
+
 async function render(
   def: { descriptionPlacement: 'inline' | 'tip'; summary?: string },
   props: { description?: string; searchQuery?: string; descriptionContent?: Snippet } = {},
@@ -117,5 +123,13 @@ describe('SettingRow description placement', () => {
     const target = await render({ descriptionPlacement: 'tip' }, { searchQuery: '   ' })
     expect(target.textContent).not.toContain(DETAIL)
     expect(tipButton(target)).not.toBeNull()
+  })
+
+  it('draws what stands between backticks as code, without them', async () => {
+    const target = await render(
+      { descriptionPlacement: 'inline' },
+      { description: 'Agents connect with the `cmdr mcp` command.' },
+    )
+    expect(linesOf(target)).toEqual(['Agents connect with the <code>cmdr mcp</code> command.'])
   })
 })

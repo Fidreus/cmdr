@@ -15,6 +15,7 @@
     import { onMount } from 'svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { isSettingLocked } from '#lib/managed-policy/managed-policy.svelte.js'
+    import CodeText from './CodeText.svelte'
     import { registerSectionRow } from './section-rows.svelte'
     import { placeDescription } from './description-placement'
     import { hasSettingLinkHost } from './setting-link-host'
@@ -168,7 +169,7 @@
                 {/if}
             </div>
             {#each placed.underLabel as line, i (i)}
-                <p class="setting-description type-caption">{line}</p>
+                <p class="setting-description type-caption"><CodeText text={line} /></p>
             {/each}
             {#if descriptionContent}
                 <p class="setting-description type-caption">{@render descriptionContent()}</p>

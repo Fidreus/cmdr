@@ -13,6 +13,7 @@
         formatDurationSetting,
     } from '#lib/settings/index.js'
     import SettingsSection from '../components/SettingsSection.svelte'
+    import CodeText from '../components/CodeText.svelte'
     import SettingRadioGroup from '../components/SettingRadioGroup.svelte'
     import SectionCard from '#lib/ui/SectionCard.svelte'
     import Button from '#lib/ui/Button.svelte'
@@ -234,7 +235,7 @@ Timestamp: ${info.timestamp}
                     </div>
                     <!-- `SettingRow`'s placement rule: every visible line sits under the name. -->
                     {#each placed.underLabel as line, i (i)}
-                        <div class="setting-description">{line}</div>
+                        <div class="setting-description"><CodeText text={line} /></div>
                     {/each}
                     <div class="setting-default">
                         {tString('settings.advanced.defaultPrefix')}

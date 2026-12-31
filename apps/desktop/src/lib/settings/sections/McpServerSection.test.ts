@@ -145,7 +145,7 @@ describe('McpServerSection', () => {
     await flushMicrotasks()
     await tick()
     const text = target.textContent
-    expect(text).toContain('Agents connect with the `cmdr mcp` command')
+    expect(text).toContain('Agents connect with the cmdr mcp command')
     expect(text).not.toContain('Server is running on port')
     expect(target.querySelector('[data-setting-id="developer.mcpPort"]')).toBeNull()
     expect(target.textContent).not.toContain('Check port')
@@ -168,7 +168,7 @@ describe('McpServerSection', () => {
 
   it('switching agents on starts the socket and says how agents connect, leaving the HTTP door alone', async () => {
     const { target, component } = await render()
-    expect(target.textContent).not.toContain('Agents connect with the `cmdr mcp` command')
+    expect(target.textContent).not.toContain('Agents connect with the cmdr mcp command')
 
     tauriState.agentsListening = true
     fireSettingChange('agents.enabled', true)
@@ -177,7 +177,7 @@ describe('McpServerSection', () => {
 
     expect(setAgentsEnabled).toHaveBeenCalledWith(true)
     expect(setMcpEnabled).not.toHaveBeenCalled()
-    expect(target.textContent).toContain('Agents connect with the `cmdr mcp` command')
+    expect(target.textContent).toContain('Agents connect with the cmdr mcp command')
     void unmount(component)
   })
 

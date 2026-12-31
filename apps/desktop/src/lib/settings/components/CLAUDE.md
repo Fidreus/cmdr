@@ -12,7 +12,8 @@ in the section or registry, not here. Parent: `../CLAUDE.md` (registry, store, s
   `descriptionInTip` and `description-placement.ts`, + control + reset pip) wrapping `SettingSwitch` / `Select` /
   `ToggleGroup` / `RadioGroup` / `Slider` / `NumberInput` / `TextInput` / `PasswordInput` / `ColorSwatchPicker`. Which
   one to reach for: DETAILS § Picking a control. `SettingSwitch` takes its state from `boolean-setting.svelte.ts`
-  (`useBooleanSetting(id)`). `SettingSwitchRow`: a plain on/off row, guard included.
+  (`useBooleanSetting(id)`). `CodeText` draws a description's `backticked` parts as code. `SettingSwitchRow`: a plain
+  on/off row, guard included.
 - `SettingLinkMenu`: the one context menu ("Copy link to this setting") for every row carrying `data-setting-id`.
   DETAILS § Copy link to this setting.
 - Every `.svelte` here is axe-audited (tier 3) from one directory-level file, `setting-components.a11y.test.ts`. Adding

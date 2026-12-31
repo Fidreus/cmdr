@@ -1,6 +1,7 @@
 <script lang="ts">
     import { buildSectionTree, type SettingsSection } from '#lib/settings/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
+    import CodeText from './CodeText.svelte'
     import { sectionTitle } from '#lib/settings/section-i18n.js'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
 
@@ -62,7 +63,7 @@
                     }}
                 >
                     <h3 class="subsection-name type-panel-title">{sectionTitle(subsection.name)}</h3>
-                    <p class="subsection-description">{getSubsectionDescription(subsection)}</p>
+                    <p class="subsection-description"><CodeText text={getSubsectionDescription(subsection)} /></p>
                 </button>
             {/each}
         </div>
