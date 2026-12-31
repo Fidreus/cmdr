@@ -17,21 +17,49 @@ function foldersNamedLikeARoute(path: string): string[] {
   )
 }
 
+/** How long an earlier yes stands while a new answer is out. */
+export const ANSWER_PATIENCE_MS = 2_000
+
+/** The newest ask per folder that's still out. Only that one may record what it hears. */
+const newestAsks = new Map<string, symbol>()
+
+/**
+ * Asks about one folder and records the answer.
+ *
+ * ❗ An earlier yes lets writes in, and an archive may have taken the folder's place since. So a yes
+ * that a newer ask outran is not recorded, and a lost or slow answer takes the earlier yes back. A
+ * slow one still counts once it lands.
+ */
+async function askAboutOne(volumeId: string, folder: string): Promise<boolean> {
+  const ask = Symbol(folder)
+  newestAsks.set(folder, ask)
+  const record = (isPlain: boolean) => {
+    if (newestAsks.get(folder) === ask) rememberPlainFolder(folder, isPlain)
+  }
+  const patience = setTimeout(() => {
+    record(false)
+  }, ANSWER_PATIENCE_MS)
+  try {
+    const isPlain = await isPlainFolder(volumeId, folder)
+    record(isPlain)
+    return isPlain
+  } catch {
+    record(false)
+    return false
+  } finally {
+    clearTimeout(patience)
+    if (newestAsks.get(folder) === ask) newestAsks.delete(folder)
+  }
+}
+
 /**
  * Asks the backend whether the folders `path` goes through that are named like an archive or a
  * snapshot view are real folders, which take writes. From the left up to the first that isn't:
  * what's below that one is its own. The listing loader calls it on every load and doesn't wait:
- * until an answer lands the pane takes no writes, the safe side.
+ * until a first answer lands the pane takes no writes, the safe side.
  */
 export async function askAboutPlainFolders(volumeId: string, path: string): Promise<void> {
   for (const folder of foldersNamedLikeARoute(path)) {
-    try {
-      const isPlain = await isPlainFolder(volumeId, folder)
-      rememberPlainFolder(folder, isPlain)
-      if (!isPlain) return
-    } catch {
-      // No answer: the last one stands.
-      return
-    }
+    if (!(await askAboutOne(volumeId, folder))) return
   }
 }

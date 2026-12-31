@@ -2296,8 +2296,10 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   can't. An edit to the lists forgets every answer. A built-in name keeps its suffix's rule.
 - **A real folder may carry such a name** (`old.tar`, `Browse snapshots`), and only the backend can tell, so the listing
   loader asks `isPlainFolder` as a pane opens one, and `volume/plain-folders.svelte.ts` holds the answers (reactive).
-  Every name predicate reads them and looks past such a folder, so it takes writes like any other. No answer: the name
-  counts. A folder named so INSIDE an archive isn't asked about.
+  Every name predicate reads them and looks past such a folder, so it takes writes like any other. Until an answer
+  lands, the name counts. An earlier yes stands for two seconds at most while a refresh asks again, a lost answer takes
+  it back, and only the newest ask counts (`volume/ask-plain-folders.ts`): an archive may have taken the folder's place.
+  A folder named so INSIDE an archive isn't asked about.
 - **Why `VolumeInfo.mountIsReadOnly` still matters**: the archive pane's `volumeId` is the parent drive. A writable zip
   runs the real managed archive-edit flow, but a zip that lives on a read-only `VolumeInfo` (a locked disk image) can't
   be rewritten in place — the write guards (`file-operation-commands.ts` `readOnlyRefusal`, `transfer-entry.ts`
