@@ -15,6 +15,7 @@
 use std::fs::Metadata;
 use std::path::Path;
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 use cmdr_fs::volume::LandedModified;
 
@@ -51,6 +52,10 @@ pub(crate) struct WrittenFile<P = PathBuf> {
     /// local entry, whose row takes it from the stat the copy made. ❗ The journal's, like
     /// [`Self::landed_modified`].
     pub(crate) source_modified: Option<u64>,
+    /// A local entry's date in the stat it was recorded from. ❗ The panic net's alone
+    /// ([`CopyTransaction::remove_everything`]), which compares it with a second stat of the same
+    /// file, so the reasons [`WrittenIdentity`] holds no mtime don't apply.
+    stat_date: Option<SystemTime>,
 }
 
 impl WrittenFile {
@@ -62,6 +67,9 @@ impl WrittenFile {
     pub(crate) fn local(path: PathBuf) -> Self {
         let identity = WrittenIdentity::at_local_path(&path);
         Self {
+            stat_date: cmdr_fs::disk::symlink_metadata(&path)
+                .and_then(|meta| meta.modified())
+                .ok(),
             path,
             identity,
             landed_modified: LandedModified::Unknown,
@@ -77,15 +85,23 @@ impl WrittenFile {
     pub(crate) fn local_stat(path: PathBuf, meta: Option<&Metadata>) -> Self {
         Self {
             identity: WrittenIdentity::of_stat(&path, meta),
+            stat_date: meta.and_then(|meta| meta.modified().ok()),
             path,
             landed_modified: LandedModified::Unknown,
             source_modified: None,
         }
     }
 
-    /// Whether what's at the path right now is provably this entry.
-    fn is_still_there(&self) -> bool {
-        self.identity != WrittenIdentity::Unverifiable && self.identity == WrittenIdentity::at_local_path(&self.path)
+    /// Whether what's at the path right now is provably this entry, untouched: the same node, size,
+    /// and date.
+    fn is_untouched(&self) -> bool {
+        let Ok(now) = cmdr_fs::disk::symlink_metadata(&self.path) else {
+            return false;
+        };
+        self.identity != WrittenIdentity::Unverifiable
+            && self.identity == WrittenIdentity::of_stat(&self.path, Some(&now))
+            && self.stat_date.is_some()
+            && self.stat_date == now.modified().ok()
     }
 
     /// [`Self::volume_at`] at a `std::path` value, for a test.
@@ -104,6 +120,7 @@ impl<P> WrittenFile<P> {
             identity: WrittenIdentity::VolumeFile { size },
             landed_modified: LandedModified::Unknown,
             source_modified: None,
+            stat_date: None,
         }
     }
 
@@ -114,6 +131,7 @@ impl<P> WrittenFile<P> {
             identity: WrittenIdentity::VolumeLink { target },
             landed_modified: LandedModified::Unknown,
             source_modified: None,
+            stat_date: None,
         }
     }
 
@@ -192,6 +210,7 @@ impl WrittenIdentity {
     /// The identity of the entry at `path`, read with `symlink_metadata` so a
     /// symlink describes itself rather than whatever it points at. The recheck
     /// must stat the same way, or a copied link that dangles reads as absent.
+    #[cfg(test)]
     pub(crate) fn at_local_path(path: &Path) -> Self {
         Self::of_stat(path, cmdr_fs::disk::symlink_metadata(path).ok().as_ref())
     }
@@ -318,10 +337,10 @@ impl CopyTransaction {
     /// (and a FAILURE reverses nothing at all: it keeps what landed). This one runs
     /// because a thread died mid-copy, so nobody is left to read a report.
     ///
-    /// ❗ A file goes only while its size and node still match, as in that reversal. It
-    /// strands no partials: a file is recorded once it has landed whole, and one still on
-    /// its way is a `.cmdr-tmp-*`, which the in-flight ledger clears. The compare is the
-    /// ledger's own: `reversal.rs` builds on this module, so asking it is a cycle.
+    /// ❗ A file goes only while its size, node, and date still match: stricter than that
+    /// reversal, which a person asked for. It strands no partials: a file is recorded once
+    /// it has landed whole, and one still on its way is a `.cmdr-tmp-*`, which the in-flight
+    /// ledger clears. The compare is the ledger's own: `reversal.rs` builds on this module, so asking it is a cycle.
     ///
     /// Intentional: it removes the files THIS operation created; it does NOT
     /// restore an original that an Overwrite replaced (we keep no per-file
@@ -334,7 +353,7 @@ impl CopyTransaction {
     /// is retried (`cmdr_fs::metadata`), so the net can always remove what it made.
     fn remove_everything(&mut self) {
         while let Some(file) = self.pop_file() {
-            if file.is_still_there() {
+            if file.is_untouched() {
                 let _ = cmdr_fs::metadata::remove_file_clearing_blockers(&file.path);
             }
         }

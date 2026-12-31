@@ -268,7 +268,7 @@
         "calls": {
           "remove_file_clearing_blockers": 1
         },
-        "safe": "The copy's ledger says Cmdr made the file, and its size and node still match right before. Can't tell: it stays. Only after a copy's thread died."
+        "safe": "The copy's ledger says Cmdr made the file, and its size, node, and date still match right before. Can't tell: it stays. Only after a copy's thread died."
       },
       {
         "calls": {

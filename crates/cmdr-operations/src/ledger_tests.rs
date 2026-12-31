@@ -231,6 +231,31 @@ fn the_panic_net_keeps_a_file_that_changed_since_it_landed() {
     assert!(unknown.exists(), "nothing proves whose it is");
 }
 
+/// ❗ An edit in place can keep the size and the node, so the date has to answer too.
+#[test]
+fn the_panic_net_keeps_a_file_edited_in_place_at_the_same_size() {
+    let tmp = tempfile::tempdir().unwrap();
+    let file = tmp.path().join("edited.txt");
+    fs::write(&file, b"as copied").unwrap();
+    let mut tx = CopyTransaction::new();
+    tx.record_file(WrittenFile::local_stat(
+        file.clone(),
+        fs::symlink_metadata(&file).ok().as_ref(),
+    ));
+    fs::write(&file, b"as edited").unwrap();
+    let later = SystemTime::now() + std::time::Duration::from_secs(5);
+    fs::File::options()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_modified(later)
+        .unwrap();
+
+    drop(tx);
+
+    assert_eq!(fs::read(&file).unwrap(), b"as edited");
+}
+
 /// A rollback over an entry that is already gone completes rather than panicking.
 ///
 /// An external delete between the record and the reversal (the user, another

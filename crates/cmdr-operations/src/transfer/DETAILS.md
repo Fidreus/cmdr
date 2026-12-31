@@ -275,7 +275,7 @@ as an item. Pinned by
 `crates/cmdr-operation-log/DETAILS.md` § "Why a directory merge isn't reversible". This is the in-flight
 Cancel-with-rollback, which has the per-child ledger the journal doesn't.)
 
-**The `Drop` net rechecks each file too**, by its size and node, in a sweep of its own in `ledger.rs`
+**The `Drop` net rechecks each file too**, by its size, node, and date, in a sweep of its own in `ledger.rs`
 (`CopyTransaction::remove_everything`). It runs only because a thread panicked mid-copy, and by then someone may have
 edited a file that landed an hour ago. **Why it strands no partials**: a file enters the ledger once it has landed whole
 (`copy/settle.rs`), and one still on its way is a `.cmdr-tmp-*` that the in-flight ledger clears. ❌ Don't route it
