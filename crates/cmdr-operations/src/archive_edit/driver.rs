@@ -286,22 +286,23 @@ impl crate::Operations {
         request: ArchiveEditRequest,
         progress_interval_ms: u64,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        self.archive_edit_start_as(
+        Ok(self.archive_edit_start_as(
             cmdr_operation_log::new_operation_id(),
             events,
             request,
             progress_interval_ms,
-        )
+        ))
     }
 
-    /// A rename already has an id credited to the caller before routing.
+    /// A rename already has an id credited to the caller before routing. It always starts: what goes
+    /// wrong after this is the operation's own end.
     pub(crate) fn archive_edit_start_as(
         &self,
         operation_id: OperationId,
         events: Arc<dyn OperationEventSink>,
         request: ArchiveEditRequest,
         progress_interval_ms: u64,
-    ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    ) -> WriteOperationStartResult {
         let state = Arc::new(self.new_operation_state(Duration::from_millis(progress_interval_ms)));
 
         // Share the parent drive's lane so the op serializes against other work on
@@ -502,9 +503,9 @@ impl crate::Operations {
 
         self.manager().spawn_managed(descriptor, state, Box::new(deferred));
 
-        Ok(WriteOperationStartResult {
+        WriteOperationStartResult {
             operation_id: operation_id.to_string(),
             operation_type: WriteOperationType::ArchiveEdit,
-        })
+        }
     }
 }

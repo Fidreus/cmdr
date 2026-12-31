@@ -668,11 +668,7 @@ async fn route_archive_rename(
         packed_by: None,
         initiator,
     };
-    engine
-        .archive_edit_start_as(operation_id, events, request, 200)
-        .map_err(|e| MutationError::ArchiveEditCouldntStart {
-            detail: cmdr_fs::error_detail::ErrorDetail::of(e),
-        })?;
+    engine.archive_edit_start_as(operation_id, events, request, 200);
     Ok(())
 }
 
