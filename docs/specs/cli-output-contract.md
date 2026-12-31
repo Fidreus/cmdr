@@ -194,12 +194,14 @@ separators and direction marks. An empty table prints nothing on stdout and says
   and new `toolRenamed`.
 - **8**: **queued for a person, and nothing has changed.** `state: "queued"` with a `proposalId`.
 - **9**: it ended, and not everything was done. A job that failed, was cancelled, or left something out (a taken name it
-  skipped, too), or that a rollback has undone since, all or in part; a partial rollback or tag.
+  skipped, a pipe or a socket, or a link in an archive, too), or that a rollback has undone since, all or in part; a
+  partial rollback or tag.
 - **10**: it isn't over. `--timeout` ran out, the job waits on a question, or `cmdr job` without `--wait` found it
   queued, running, or paused. The job goes on: `cmdr job <id> --wait` picks it up.
 - **11**: nobody knows if it happened, so look before retrying. The connection broke after the call was sent
   (`outcomeUnknown`), `outcome: "unknown"`, an eject that ran out of time (`timedOut`: it may still land), an answer
-  that came with no code, or a copy that ended with no list left of what it left out (`leftOut: null`).
+  that came with no code, a copy that ended with no list left of what it left out (`leftOut: null`), or one whose drive
+  never confirmed the last writes (`notConfirmed`).
 
 `cmdr job <id>` uses them too. Ctrl-C ends with 130 (before an answer, read it like 11), whatever became of the job. On
 macOS and Linux the signal itself ends the command, so a script around it stops too, as with `cp`. The shell keeps 126
@@ -235,7 +237,7 @@ and sends it in the MCP result's `_meta`, so `cmdr` never guesses.
   command returns at once.
 - **A question in Cmdr's window** (a create outside the grant; until G6a every change but creates and tags) blocks the
   command for up to five minutes, with `--no-wait` too, since nothing has started yet. After two seconds stderr says so.
-  Ctrl-C takes the question down.
+  Ctrl-C takes the question down. After a `kill` it stays up for about five seconds more, and a yes then still counts.
 
 ### A new agent's first command
 

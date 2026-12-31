@@ -240,6 +240,12 @@ struct Outcome {
     originals_kept: u64,
     /// [`SettledOp::left_behind`].
     left_behind: Option<String>,
+    /// [`SettledOp::not_confirmed`].
+    not_confirmed: bool,
+    /// [`SettledOp::stayed_in_source`].
+    stayed_in_source: u64,
+    /// [`SettledOp::archive_files_left_out`].
+    archive_files_left_out: u64,
 }
 
 impl Outcome {
@@ -247,6 +253,9 @@ impl Outcome {
         let left_behind = op.left_behind();
         Self {
             left_behind,
+            not_confirmed: op.not_confirmed,
+            stayed_in_source: op.stayed_in_source,
+            archive_files_left_out: op.archive_files_left_out,
             originals_kept: op.originals_kept,
             ending: op.ending,
             files_done: op.files_done,
@@ -280,6 +289,9 @@ impl Outcome {
             error: None,
             skipped: SkipList::Unrecorded,
             not_transferred: journal.not_transferred.clone(),
+            not_confirmed: false,
+            stayed_in_source: 0,
+            archive_files_left_out: 0,
         }))
     }
 
@@ -300,6 +312,9 @@ impl Outcome {
             error: None,
             skipped: SkipList::Unrecorded,
             not_transferred: None,
+            not_confirmed: false,
+            stayed_in_source: 0,
+            archive_files_left_out: 0,
         })
     }
 }
@@ -613,6 +628,17 @@ fn outcome_json(outcome: &Outcome, kind: Option<WriteOperationType>, budget: usi
     }
     if let Some(list) = &outcome.not_transferred {
         out.insert("notTransferred".into(), not_transferred_json(list, budget));
+    }
+    if outcome.not_confirmed {
+        out.insert("notConfirmed".into(), json!(true));
+    }
+    for (key, count) in [
+        ("stayedInSource", outcome.stayed_in_source),
+        ("archiveFilesLeftOut", outcome.archive_files_left_out),
+    ] {
+        if count > 0 {
+            out.insert(key.into(), json!(count));
+        }
     }
     if let Some(left_behind) = &outcome.left_behind {
         out.insert("next".into(), json!(left_behind));

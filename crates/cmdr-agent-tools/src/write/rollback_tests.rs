@@ -521,6 +521,9 @@ impl SettledOps for HoldsTheEnd {
             error: None,
             skipped: SkipList::Pending,
             not_transferred: None,
+            not_confirmed: false,
+            stayed_in_source: 0,
+            archive_files_left_out: 0,
         })
     }
 

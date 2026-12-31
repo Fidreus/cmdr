@@ -84,7 +84,8 @@ side effect added here reaches the person only through what each wrapper forward
 The four terminal emits carry app side effects in a pinned order (`terminal_effects.rs`, pinned by
 `terminal_effects_tests.rs` with a recorder):
 
-- `write-complete`: completion analytics (`analytics.rs`), then the MCP terminal ring, then the emit.
+- `write-complete`: completion analytics (`analytics.rs`), then the MCP terminal ring (with what the
+  event says beside its counts, which a `cmdr copy` can't end with 0 over), then the emit.
 - `write-complete` of a job that left files behind (`not_transferred`) keeps its row too
   (`Operations::retain_unfinished`), right before the emit.
 - `write-cancelled`: the ring, what a move brought where no rollback took anything back

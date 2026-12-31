@@ -711,6 +711,9 @@ mod operation_await_tests {
                 error: None,
                 skipped: SkipList::Pending,
                 not_transferred: None,
+                not_confirmed: false,
+                stayed_in_source: 0,
+                archive_files_left_out: 0,
             },
         );
         let (early, settling) = at_rest(terminal_ops::lookup(&id));

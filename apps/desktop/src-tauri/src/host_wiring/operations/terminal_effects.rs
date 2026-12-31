@@ -192,6 +192,21 @@ fn refused_by_the_trash(event: &WriteCompleteEvent) -> u64 {
         .map_or(0, |refused| u64::from(refused.item_count))
 }
 
+/// What a move left in the old place that no count has. The originals kept for want of a date have one of
+/// their own.
+fn stayed_in_source(event: &WriteCompleteEvent) -> u64 {
+    event.appeared_during_move.as_ref().map_or(0, |left| {
+        let stayed = [
+            left.item_count,
+            left.changed_count,
+            left.unproven_count.saturating_sub(left.undated_count),
+            left.not_held_count,
+            left.streams_kept_count,
+        ];
+        stayed.into_iter().map(u64::from).sum()
+    })
+}
+
 /// `write-complete`: analytics, then the ring, the drop-folder release, the clipboard cut's
 /// settle, the retained row of one that left files behind, then the emit.
 pub(crate) fn complete(fx: &impl TerminalEffects, event: WriteCompleteEvent, emit: impl FnOnce(WriteCompleteEvent)) {
@@ -223,6 +238,9 @@ pub(crate) fn complete(fx: &impl TerminalEffects, event: WriteCompleteEvent, emi
             error: None,
             skipped: SkipList::Pending,
             not_transferred: event.not_transferred.as_ref().map(|list| list.for_the_log()),
+            not_confirmed: event.durability_unconfirmed.is_some(),
+            stayed_in_source: stayed_in_source(&event),
+            archive_files_left_out: event.unlisted_in_archive as u64,
         },
     );
     // The copy out of a promised drop's folder is done with it.
@@ -256,6 +274,9 @@ pub(crate) fn cancelled(fx: &impl TerminalEffects, event: WriteCancelledEvent, e
             error: None,
             skipped: SkipList::Pending,
             not_transferred: event.not_transferred.as_ref().map(|list| list.for_the_log()),
+            not_confirmed: false,
+            stayed_in_source: 0,
+            archive_files_left_out: 0,
         },
     );
     fx.release_drop_folder(&operation_id);
@@ -289,6 +310,9 @@ pub(crate) fn error(fx: &impl TerminalEffects, event: WriteErrorEvent, emit: imp
             error: Some(event.error.clone()),
             skipped: SkipList::Pending,
             not_transferred: event.not_transferred.as_ref().map(|list| list.for_the_log()),
+            not_confirmed: false,
+            stayed_in_source: 0,
+            archive_files_left_out: 0,
         },
     );
     fx.settle_clipboard_cut(&operation_id, MoveEnding::LeftSome);

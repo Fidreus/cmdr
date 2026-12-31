@@ -505,6 +505,11 @@ whatever keeps a copy or a move safe lives in the layer, so no tool can run arou
   form, a reason as a kind (❌ never the engine's error, whose words a server or a file's name could have chosen), and
   `truncated` whenever `items` hasn't got them all. A rollback names the not-sure items too (`notSure`), since it leaves
   them alone. `operations_list` filters by `partlyDone`, and `operation_status` and `operations_get` say what it means.
+- **What an ending says beside its counts**: `outcome.notConfirmed` (the drive never confirmed the last writes),
+  `stayedInSource` (new in the old place since a move began, or maybe holding what its copy doesn't), and
+  `archiveFilesLeftOut` (what the whole archive holds that nobody can take out, whatever was picked from it). Each has
+  its sentence in `outcome.next`, since "completed" alone reads as "the originals can go". ❗ Only the settled record
+  has them: one rebuilt from the journal can't say.
 - **An operation that did less than asked says how much and what to do** (`SettledOp::left_behind`, the one place that
   words it): `outcome.next`, with `outcome.filesNotDone` for a copy or move. ❗ A stopped move's `leftOut` can be empty
   with hundreds of files unmoved, so it's no answer alone (#2594). Counts and a next step, ❌ never a file's name.

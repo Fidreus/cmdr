@@ -6,6 +6,7 @@
 //! answers it only for a shape that says the change is done, and one nobody listed here is
 //! [`ExitCode::NobodyKnows`].
 
+use cmdr_fs::pluralize::pluralize_grouped;
 use serde_json::{Value, json};
 
 use crate::ToolId;
@@ -46,7 +47,8 @@ impl ExitCode {
 impl ToolId {
     /// The exit code a `cmdr <verb>` ends with after this tool gave `answer`, or `None` for a tool no verb
     /// runs. Beside it, the jobs a verb waits for before it ends, if the answer left any going:
-    /// `{ operationIds, exit }`, where `exit` is the code once they're all over, or `null` for the job's own.
+    /// `{ operationIds, exit }`, where `exit` is the code once they're all over, or `null` for the job's own. For
+    /// a job this call started it stands in for a 0 of the job's, since the call left something out itself.
     pub fn exit_code_after(&self, answer: &Value) -> Option<(u8, Option<Value>)> {
         let tool = self.as_wire_name();
         Some((of_answer(tool, answer)?.code(), jobs_behind(tool, answer)))
@@ -70,7 +72,28 @@ fn jobs_behind(tool: &str, answer: &Value) -> Option<Value> {
     }
     // `operation_status` answers about a job somebody else started, or that this caller waits for by itself.
     let id = answer.get("started").and(answer.get("operationId"))?;
-    Some(json!({ "operationIds": [id], "exit": null }))
+    let mut jobs = json!({ "operationIds": [id], "exit": null });
+    if let Some(left_out) = left_out_at_the_start(answer) {
+        jobs["exit"] = ExitCode::PartlyDone.code().into();
+        jobs["leftOut"] = left_out.into();
+    }
+    Some(jobs)
+}
+
+/// What a call left out before it started its job, which the job knows nothing of.
+fn left_out_at_the_start(answer: &Value) -> Option<String> {
+    let sentences: Vec<String> = [
+        ("archiveLinksLeftOut", "link", "in the archive won't be extracted."),
+        ("archiveEntriesRejected", "file", "in the archive can't be extracted."),
+        ("swapsLeftOut", "item", "to swap names won't be renamed."),
+    ]
+    .into_iter()
+    .filter_map(|(key, noun, rest)| {
+        let count = answer.get(key).and_then(Value::as_u64).filter(|count| *count > 0)?;
+        Some(format!("{} {rest}", pluralize_grouped(count, noun)))
+    })
+    .collect();
+    (!sentences.is_empty()).then(|| sentences.join(" "))
 }
 
 /// The code for `answer`, which `tool` gave, or `None` for a tool no verb runs.
@@ -150,16 +173,27 @@ fn of_job(answer: &Value) -> ExitCode {
         };
     };
     let outcome = &answer["outcome"];
+    let unconfirmed = outcome.get("notConfirmed") == Some(&Value::Bool(true));
     // What an outcome says when something stayed. `filesSkipped` counts a taken name, too.
     let stayed = text(outcome, "ending") != Some("completed")
-        || ["filesSkipped", "filesNotDone", "originalsKept"]
-            .iter()
-            .any(|key| is_over_zero(outcome, key))
+        || [
+            "filesSkipped",
+            "filesNotDone",
+            "originalsKept",
+            "stayedInSource",
+            "archiveFilesLeftOut",
+        ]
+        .iter()
+        .any(|key| is_over_zero(outcome, key))
         || is_over_zero(&outcome["leftOut"], "total")
         || outcome.get("notTransferred").is_some()
-        || outcome.get("next").is_some();
+        || (outcome.get("next").is_some() && !unconfirmed);
     if stayed || was_undone(answer) {
         return ExitCode::PartlyDone;
+    }
+    // All of it was written, and the drive or the server didn't confirm that it's safe there.
+    if unconfirmed {
+        return ExitCode::NobodyKnows;
     }
     // Neither a count nor a list says that nothing stayed: a copy's list is gone (`null`), or the job is from
     // before Cmdr kept count.

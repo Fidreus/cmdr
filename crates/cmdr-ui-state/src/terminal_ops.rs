@@ -206,6 +206,9 @@ mod tests {
                 error: None,
                 skipped: SkipList::Unrecorded,
                 not_transferred: None,
+                not_confirmed: false,
+                stayed_in_source: 0,
+                archive_files_left_out: 0,
             },
         );
     }

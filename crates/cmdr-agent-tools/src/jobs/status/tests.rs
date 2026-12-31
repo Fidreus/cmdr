@@ -190,6 +190,9 @@ fn completed_copy() -> SettledOp {
         error: None,
         skipped: SkipList::Known(SkippedItems::default()),
         not_transferred: None,
+        not_confirmed: false,
+        stayed_in_source: 0,
+        archive_files_left_out: 0,
     }
 }
 
@@ -996,6 +999,35 @@ fn stayed_json() -> Value {
         "truncated": false,
         "notSure": [{ "path": "/src/maybe.txt", "mayBeAt": "/dst/maybe.txt" }],
     })
+}
+
+/// ❗ All counts say "everything", so nothing else would tell an agent to keep the originals.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_an_ending_says_beside_its_counts_is_told() {
+    let told = outcome_of(SettledOp {
+        not_confirmed: true,
+        stayed_in_source: 2,
+        archive_files_left_out: 1,
+        ..completed_copy()
+    })
+    .await;
+    assert_eq!(
+        (
+            &told["notConfirmed"],
+            &told["stayedInSource"],
+            &told["archiveFilesLeftOut"]
+        ),
+        (&json!(true), &json!(2), &json!(1)),
+        "{told}"
+    );
+    let next = told["next"].as_str().expect("what to do");
+    for part in ["2 items stayed", "holds 1 file", "didn't confirm"] {
+        assert!(next.contains(part), "{part}: {next}");
+    }
+    let quiet = outcome_of(completed_copy()).await;
+    for key in ["notConfirmed", "stayedInSource", "archiveFilesLeftOut"] {
+        assert!(quiet.get(key).is_none(), "{quiet}");
+    }
 }
 
 /// ❗ From the record, and from the journal once the record forgot it.

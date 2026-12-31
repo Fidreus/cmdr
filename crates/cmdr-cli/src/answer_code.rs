@@ -6,7 +6,8 @@ pub const META_KEY: &str = "getcmdr.com/exitCode";
 
 /// The key in a `tools/call` result's `_meta` that names the jobs an answer left going, which a verb waits
 /// for: `{ "operationIds": […], "exit": 0 }`. `exit` is the code once all of them are over, or `null` when
-/// it's the job's own, as `operation_status` answers it.
+/// it's the job's own, as `operation_status` answers it. For a job the call itself started, it stands in for a
+/// 0 of the job's: the call left something out before the job began, and `leftOut` says what, in a sentence.
 pub const WAIT_KEY: &str = "getcmdr.com/waitFor";
 
 /// The experimental capability a Cmdr that sends [`META_KEY`] names in its answer to `initialize`.

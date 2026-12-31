@@ -136,6 +136,9 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
   - ❗ **Every way out but "Cmdr calls it done" has a code of its own**: a question or a pause 10, `--timeout` 10, a job
     Cmdr has forgotten 11, a broken connection 11, a refusal to say how it's going 11 (its own token's code would say
     that nothing changed). `src/run/tests.rs` goes through them.
+  - **What the call left out before the job began** (an archive's links) is in no outcome, so the answer brings a
+    sentence about it (`leftOut`) and the code that stands in for the job's 0 (`exit`). ❗ `extract --no-wait` says it
+    on stderr alone: a later `cmdr job <id>` doesn't know.
   - `cancel` waits until what it cancelled has stopped. Cmdr forgets a queued job that's cancelled, so there `unknown`
     counts as stopped. The one look that repeats on a timer is at a job that was paused: Cmdr answers at once about it,
     and it stays paused until it has stopped, which takes milliseconds.

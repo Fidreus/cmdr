@@ -190,6 +190,7 @@ impl<W: Write> Command<'_, '_, W> {
             let jobs = Jobs {
                 ids: vec![id],
                 exit: None,
+                left_out: None,
             };
             return self.stay(None, &jobs, limit, false);
         }
@@ -252,6 +253,7 @@ impl<W: Write> Command<'_, '_, W> {
                     "Started, and not done yet. `cmdr job {} --wait` waits for its end.",
                     jobs.ids.join(" ")
                 )];
+                end.err.extend(jobs.left_out);
                 // Begun is what `--no-wait` asks for.
                 End { code: 0, ..end }
             }
@@ -262,6 +264,9 @@ impl<W: Write> Command<'_, '_, W> {
                 };
                 if started {
                     self.voice.say(&format!("started job {}", jobs.ids.join(" ")));
+                    if let Some(left_out) = &jobs.left_out {
+                        self.voice.say(left_out);
+                    }
                 }
                 self.stay(Some(end), &jobs, limit, interrupted)
             }
@@ -316,7 +321,10 @@ impl<W: Write> Command<'_, '_, W> {
                 ..answered.unwrap_or_else(|| broke_off(Some(id)))
             },
             Ended::Over { status, exit } => {
-                let code = known(exit);
+                let code = match known(exit) {
+                    0 => jobs.exit.unwrap_or(0),
+                    code => code,
+                };
                 let err = match code {
                     _ if interrupted => Vec::new(),
                     PARTLY_DONE => vec!["Not all of it was done, or not all of it still is.".to_string()],

@@ -321,6 +321,10 @@ jobs the answer left going, for `cmdr` to wait for: the one it `started`, or the
   run). `started` is 10. Anything unlisted is 11, so a new answer can't pass for a finished change.
 - ❗ **A settled job is 0 only when a count or a list says that nothing stayed.** An old journal row without either
   is 11.
+- ❗ **Not everything left out is a count of the job's.** What the ending says beside its counts makes it 9 or 11
+  (`SettledOp::not_confirmed` and the two fields after it), and what a tool left out before its job began (an archive's
+  links, a rename's swaps) rides the start's answer as the code in place of the job's 0, with a sentence
+  (`left_out_at_the_start`).
 
 ## Refusal tokens (`refusal_tokens.rs`)
 

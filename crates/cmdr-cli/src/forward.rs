@@ -48,8 +48,11 @@ pub(crate) enum Reply {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Jobs {
     pub(crate) ids: Vec<String>,
-    /// What the command ends with once they're all over. `None`: with the job's own code.
+    /// What the command ends with once they're all over and nothing about them says otherwise. `None`: with
+    /// the job's own code.
     pub(crate) exit: Option<u8>,
+    /// What the call left out before the job began, as Cmdr says it.
+    pub(crate) left_out: Option<String>,
 }
 
 /// Why nothing was asked.
@@ -240,6 +243,7 @@ fn reply_in(answer: &mut Value) -> Option<Reply> {
         jobs: ids.filter(|ids| !ids.is_empty()).map(|ids| Jobs {
             ids,
             exit: code(&jobs["exit"]),
+            left_out: jobs["leftOut"].as_str().map(str::to_string),
         }),
     })
 }
@@ -384,6 +388,7 @@ mod tests {
                 jobs: Some(Jobs {
                     ids: vec!["op-1".to_string()],
                     exit: None,
+                    left_out: None,
                 }),
             })
         );

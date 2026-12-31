@@ -296,3 +296,42 @@ fn each_token_has_the_code_the_contract_says() {
     assert_eq!(with(11), ["timedOut"]);
     assert_eq!(with(0), Vec::<&str>::new());
 }
+
+/// ❗ `cmdr extract a.zip b && rm a.zip`: the call leaves links and unsafe names out before the job begins, so
+/// the job itself ends with all of its own done.
+#[test]
+fn a_job_that_began_without_all_of_it_brings_a_code_in_place_of_its_zero() {
+    let exit = |more: Value| {
+        let mut answer = json!({ "started": "extract", "operationId": "op-1" });
+        for (key, value) in more.as_object().expect("fields") {
+            answer[key] = value.clone();
+        }
+        super::jobs_behind("extract_archive", &answer).expect("a job to wait for")["exit"].clone()
+    };
+    assert_eq!(exit(json!({ "archiveLinksLeftOut": 1 })), 9);
+    assert_eq!(exit(json!({ "archiveEntriesRejected": 2 })), 9);
+    assert_eq!(exit(json!({ "swapsLeftOut": 2 })), 9);
+    assert_eq!(exit(json!({ "swapsLeftOut": 0 })), Value::Null);
+}
+
+/// ❗ Each of these ends "completed" with every count at its best.
+#[test]
+fn a_job_with_something_to_say_beside_its_counts_is_no_zero() {
+    let ended = |more: Value| {
+        let mut outcome = json!({ "ending": "completed", "filesDone": 1, "filesSkipped": 0, "filesNotDone": 0,
+            "leftOut": { "total": 0, "items": [] }, "next": "Look first." });
+        for (key, value) in more.as_object().expect("fields") {
+            outcome[key] = value.clone();
+        }
+        json!({ "state": "settled", "kind": "copy", "outcome": outcome, "rollbackState": "rollbackable" })
+    };
+    assert_code("operation_status", ended(json!({ "stayedInSource": 1 })), PartlyDone);
+    assert_code(
+        "operation_status",
+        ended(json!({ "archiveFilesLeftOut": 1 })),
+        PartlyDone,
+    );
+    assert_code("operation_status", ended(json!({ "notConfirmed": true })), NobodyKnows);
+    let both = json!({ "notConfirmed": true, "filesSkipped": 1 });
+    assert_code("operation_status", ended(both), PartlyDone);
+}

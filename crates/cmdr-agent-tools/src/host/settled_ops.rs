@@ -47,6 +47,15 @@ pub struct SettledOp {
     pub skipped: SkipList,
     /// What a copy or move couldn't bring over and carried on past, or isn't sure of, however it ended.
     pub not_transferred: Option<LoggedNotTransferred>,
+    /// All of a copy was written, and the drive or the server didn't confirm that it's safe there. Like the two
+    /// below, no count above has it, and the journal doesn't either: only the ending says it.
+    pub not_confirmed: bool,
+    /// Items a move left in the old place that no count has: they turned up there while it ran, or
+    /// may hold something their copy doesn't.
+    pub stayed_in_source: u64,
+    /// Files the archive it read from holds that Cmdr won't take out: their names aren't safe, or another
+    /// entry has their place. Of the whole archive, whichever items were asked for.
+    pub archive_files_left_out: u64,
 }
 
 impl SettledOp {
@@ -74,6 +83,7 @@ impl SettledOp {
         let sentences: Vec<String> = [self.originals_stay(), self.left_out(), self.in_doubt()]
             .into_iter()
             .flatten()
+            .chain(self.beside_the_counts())
             .collect();
         (!sentences.is_empty()).then(|| sentences.join(" "))
     }
@@ -205,6 +215,29 @@ impl SettledOp {
             "{done}{} left as they were. Look at the items you named to see which, and tell the user.",
             grouped(left)
         ))
+    }
+
+    /// What it says beside its counts, each a reason not to delete anything yet.
+    fn beside_the_counts(&self) -> impl Iterator<Item = String> {
+        let stayed = (self.stayed_in_source > 0).then(|| {
+            format!(
+                "{} stayed in the old place: new there since the move began, or it may hold something its copy \
+                 doesn't. Look before you delete anything there.",
+                pluralize_grouped(self.stayed_in_source, "item")
+            )
+        });
+        let left_out = (self.archive_files_left_out > 0).then(|| {
+            format!(
+                "The archive holds {} Cmdr can't take out, so don't delete it. Tell the user.",
+                pluralize_grouped(self.archive_files_left_out, "file")
+            )
+        });
+        let unconfirmed = self.not_confirmed.then(|| {
+            "All of it was written, but the destination didn't confirm that it's safely stored, so a power cut or a \
+             pulled drive could still lose it. Keep the originals, and tell the user."
+                .to_string()
+        });
+        [stayed, left_out, unconfirmed].into_iter().flatten()
     }
 }
 

@@ -657,6 +657,23 @@ fn a_timeout_doesnt_cut_the_cancel_short() {
     );
 }
 
+/// ❗ `cmdr extract a.zip b && rm a.zip`: the job knows nothing of what was left out before it began.
+#[test]
+fn a_job_that_began_without_all_of_it_never_ends_with_a_zero() {
+    for (exit, code) in [(0, 9), (9, 9), (11, 11)] {
+        let ran = ran(&["extract", "/a.zip", "/b"], false, move |tool, _| match tool {
+            "extract_archive" => vec![answered(
+                &json!({ "started": "extract", "operationId": "op-1", "archiveLinksLeftOut": 1 }),
+                10,
+                Some(json!({ "operationIds": ["op-1"], "exit": 9, "leftOut": "1 link wasn't extracted." })),
+            )],
+            _ => vec![settled("completed", exit)],
+        });
+        assert_eq!(ran.end.code, code);
+        assert!(ran.err.contains("1 link wasn't extracted."), "{}", ran.err);
+    }
+}
+
 /// Nothing is left to wait for: it stands still, and this command may not stop it.
 #[test]
 fn ctrl_c_that_cmdr_refuses_says_so_and_ends() {

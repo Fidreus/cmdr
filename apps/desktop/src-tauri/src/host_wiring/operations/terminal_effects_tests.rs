@@ -23,6 +23,7 @@ use cmdr_operations::{
     WriteOperationError, WriteOperationType, WriteSettledEvent,
 };
 use cmdr_ui_state::terminal_ops;
+use serde_json::json;
 
 /// One thing a terminal event did, as the recorder saw it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,9 +44,13 @@ enum Fired {
 }
 
 /// Records every effect in call order; the emit closure appends `Emitted`. Beside them, what the ring
-/// was last told of the files done and skipped.
+/// was last told of the files done and skipped, and of what no count has.
 #[derive(Default)]
-struct Recorder(Mutex<Vec<Fired>>, Mutex<(Option<u64>, Option<u64>)>);
+struct Recorder(
+    Mutex<Vec<Fired>>,
+    Mutex<(Option<u64>, Option<u64>)>,
+    Mutex<(bool, u64, u64)>,
+);
 
 impl Recorder {
     fn push(&self, fired: Fired) {
@@ -63,6 +68,11 @@ impl TerminalEffects for Recorder {
     }
     fn record_terminal(&self, _operation_id: &OperationId, outcome: SettledOp) {
         *self.1.lock_ignore_poison() = (outcome.files_done, outcome.files_skipped);
+        *self.2.lock_ignore_poison() = (
+            outcome.not_confirmed,
+            outcome.stayed_in_source,
+            outcome.archive_files_left_out,
+        );
         self.push(Fired::Terminal(outcome.ending));
     }
     fn note_settled(&self, _operation_id: &OperationId, _skipped: Option<cmdr_operations::SkippedItems>) {}
@@ -135,7 +145,7 @@ pub(super) fn complete_event(operation_id: &str, operation_type: WriteOperationT
 
 /// A list of `files` failed files, with the first one's path and reason.
 pub(super) fn left_behind<T: serde::de::DeserializeOwned>(files: usize) -> T {
-    serde_json::from_value(serde_json::json!({
+    serde_json::from_value(json!({
         "files": files,
         "items": [{
             "path": "/Users/me/a.txt",
@@ -232,12 +242,30 @@ fn a_complete_tells_agents_what_it_did_apart_from_what_it_skipped() {
     assert_eq!(*fx.1.lock_ignore_poison(), (Some(2), Some(4)));
 }
 
+/// ❗ With all counts at their best, these are all that keeps a script from deleting what it copied.
+#[test]
+fn a_complete_tells_agents_what_no_count_has() {
+    let fx = Recorder::default();
+    let mut event = complete_event("op-says-more", WriteOperationType::Copy);
+    event.unlisted_in_archive = 2;
+    // Read as the frontend reads them: the engine doesn't publish the types.
+    let ended = "this is how the engine spells it";
+    event.durability_unconfirmed = serde_json::from_value(json!({ "volumeName": null })).expect(ended);
+    event.appeared_during_move = serde_json::from_value(json!({
+        "itemCount": 1, "changedCount": 1, "unprovenCount": 3, "undatedCount": 3, "notHeldCount": 0,
+        "streamsKeptCount": 0, "archiveUnconfirmed": false, "folderName": "photos", "folderCount": 1,
+    }))
+    .expect(ended);
+    terminal_effects::complete(&fx, event, |_| {});
+    assert_eq!(*fx.2.lock_ignore_poison(), (true, 2, 2));
+}
+
 /// What the trash refused is in none of the completion's counts, and an agent has to hear of it.
 #[test]
 fn a_complete_tells_agents_what_the_trash_refused() {
     let fx = Recorder::default();
     let mut event = complete_event("op-some-refused", WriteOperationType::Trash);
-    event.refused = serde_json::from_value(serde_json::json!({
+    event.refused = serde_json::from_value(json!({
         "itemCount": 2, "reason": "other", "byReason": [], "finderMayTrash": [],
     }))
     .expect("a refusal's wire shape");
@@ -250,7 +278,7 @@ fn a_complete_tells_agents_what_the_trash_refused() {
 fn an_error_tells_agents_what_it_did_and_never_the_bars_count() {
     let fx = Recorder::default();
     // Read from its wire shape, since only the engine makes one. The count itself never crosses the wire.
-    let mut stop = serde_json::from_value::<WriteErrorEvent>(serde_json::json!({
+    let mut stop = serde_json::from_value::<WriteErrorEvent>(json!({
         "operationId": "op-stopped-some-skipped",
         "operationType": "copy",
         "error": error_event("unused").error,
@@ -346,7 +374,7 @@ fn an_operation_that_lost_its_drive_is_what_tells_and_any_other_failure_isnt() {
     };
     // As the wire spells it: the engine keeps the side's type to itself.
     let lost = |volume_id: &VolumeId| -> WriteOperationError {
-        serde_json::from_value(serde_json::json!({
+        serde_json::from_value(json!({
             "type": "device_disconnected",
             "path": "/Volumes/TEST-STICK/a.txt",
             "side": {
