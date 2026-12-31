@@ -14,6 +14,7 @@ use cmdr_fs::metadata::{AttributeChange, BitChange};
 use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, symlink, test_volume_id, wait_until_async};
 use cmdr_operation_log::types::Initiator;
 
+use crate::attributes::{AttributesConfig, AttributesInside};
 use crate::event_sinks::CollectorEventSink;
 use crate::hidden_loop_tests::mounted_share;
 use crate::testing::{TestOperations, app_path_of, app_paths_of};
@@ -21,7 +22,6 @@ use crate::transfer::copy::copy_files_with_progress_inner;
 use crate::transfer::move_op::move_files_with_progress_inner;
 use crate::transfer::volume::{copy_volumes_with_progress, move_within_same_volume_with_progress};
 use crate::types::{ConflictResolution, VolumeCopyConfig, WriteOperationConfig};
-use crate::{AttributesConfig, AttributesInside};
 
 /// The two ways a mount answers for a folder reached twice.
 const IDS: [FolderIds; 2] = [FolderIds::Kept, FolderIds::MadeUpPerPath];

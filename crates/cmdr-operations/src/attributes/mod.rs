@@ -15,7 +15,7 @@ mod start;
 mod summary;
 mod walk;
 
-pub use summary::{AttributesSummary, BitSummary};
+pub use summary::AttributesSummary;
 
 /// What a Change attributes operation does: the change, and whether it also reaches inside
 /// the selected folders.

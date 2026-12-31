@@ -14,7 +14,7 @@ use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::store::{open_read_connection, recent_operations};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
-use super::{EarlyTransfer, PreparedAs, WholeTransfer};
+use super::{EarlyTransfer, PreparedAs};
 use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::testing::{TestOperationLog, TestOperations, app_path_of, app_paths_of};
 use crate::types::{
@@ -120,18 +120,15 @@ impl Rig {
             initiator: Initiator::User,
             read: Box::new(move |config| {
                 let _ = waits.recv();
-                Ok(WholeTransfer {
-                    source_paths: sources,
-                    config,
-                    once_prepared: Box::new(move |_, prepared| {
-                        let _ = says.send(prepared);
-                    }),
-                })
+                let says = Box::new(move |_: &OperationId, prepared| {
+                    let _ = says.send(prepared);
+                });
+                Ok((sources, config, says))
             }),
         };
         let started = match asked.is_move {
-            true => self.engine.begin_volume_move(transfer).await,
-            false => self.engine.begin_volume_copy(transfer).await,
+            true => transfer.begin_move(&self.engine).await,
+            false => transfer.begin_copy(&self.engine).await,
         };
         HeldBack {
             started,
@@ -469,7 +466,7 @@ async fn a_list_that_cant_be_read_ends_the_operation() {
         initiator: Initiator::User,
         read: Box::new(|_| Err(WriteOperationError::SourceNotFound { path: "x/../y".into() })),
     };
-    rig.engine.begin_volume_move(transfer).await.expect("it has its id");
+    transfer.begin_move(&rig.engine).await.expect("it has its id");
     rig.settled().await;
     let errors = rig.heard.errors.lock_ignore_poison();
     assert!(matches!(errors[0].error, WriteOperationError::SourceNotFound { .. }));
@@ -492,7 +489,7 @@ async fn a_panic_in_the_checks_still_ends_the_operation() {
         initiator: Initiator::User,
         read: Box::new(|_| panic!("on purpose")),
     };
-    rig.engine.begin_volume_copy(transfer).await.expect("it has its id");
+    transfer.begin_copy(&rig.engine).await.expect("it has its id");
     rig.settled().await;
     assert_eq!(rig.heard.errors.lock_ignore_poison().len(), 1);
     rig.assert_no_trace("panicked", &before);

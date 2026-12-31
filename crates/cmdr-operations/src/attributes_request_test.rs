@@ -1,6 +1,6 @@
 //! The Change attributes start's wire request becomes exactly the change the dialog confirmed.
 
-use crate::AttributesInside;
+use crate::attributes::AttributesInside;
 use cmdr_fs::metadata::{BitChange, DosAttributes, UserFlags};
 
 use super::{AttributeChangeRequest, AttributeDos, AttributeFlag, AttributesInsideChoice};

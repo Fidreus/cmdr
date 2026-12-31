@@ -48,7 +48,7 @@ pub use destination::resolve_dest_path;
 #[cfg(test)]
 use destination::resolve_dest_path_as;
 use destination::{destination_undecided, no_such_destination};
-pub use early::{EarlyTransfer, OncePrepared, PreparedAs, ReadTransfer, WholeTransfer};
+pub use early::{EarlyTransfer, PreparedAs};
 use landing::validate_leaves_for_route;
 pub(crate) use landing::{landing_parent, landings_on_a_source};
 pub(crate) use retry::{RetryRecipe, RetryStart, attach as attach_retry};

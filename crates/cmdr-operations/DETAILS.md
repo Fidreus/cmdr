@@ -1971,11 +1971,14 @@ Root promises (153), by who needs them:
   couldn't order deletes before copies or re-check each item right before it acts (§ "Synchronize").
 - **The Change attributes request** (4): `AttributeChangeRequest`, `AttributeFlag`, `AttributeDos`, and
   `AttributesInsideChoice`, the wire twin the app's command and the agents' `change_attributes` both build.
-- **Changing attributes** (4): what `start_change_attributes` takes, `AttributesConfig` and `AttributesInside` (which
-  items inside the selected folders the change reaches), and the dialog's read before it, `AttributesSummary` with a
-  `BitSummary` per attribute (`attributes_summary`'s answer, which `get_attributes_summary` passes through). One
-  recursive, journaled operation with its own scan and access-ordered write (`src/attributes/DETAILS.md`); the per-bit
-  change itself is `cmdr_fs::metadata::AttributeChange`, so it costs no promise here.
+- **A copy's or move's id before its checks** (2): `EarlyTransfer`, what the window hands over (its `begin_copy` and
+  `begin_move` are associated fns, so they cost no promise), and `PreparedAs`, how the checks ended (§ "An id before the
+  checks").
+- **Changing attributes** (2): what `start_change_attributes` takes, `AttributesConfig` (hosts build it from the request
+  above, so `AttributesInside` stays unnamed), and the dialog's read before it, `AttributesSummary`
+  (`attributes_summary`'s answer, which `get_attributes_summary` passes through; its `BitSummary` too). One recursive,
+  journaled operation with its own scan and access-ordered write (`src/attributes/DETAILS.md`); the per-bit change
+  itself is `cmdr_fs::metadata::AttributeChange`, so it costs no promise here.
 - **Engine-free helpers the IPC edge asks** (9): `trash_routing_for_selection` and its `TrashRoutingAnswer` (F8's
   trash-or-delete question), `trash_dir_for_path`, `move_to_trash_sync` (the bare, unjournaled trash move, for the
   open-with reaper's changed copies, which no undo should list; a second objc trash call app-side would fork the refusal
@@ -2035,7 +2038,6 @@ verbs read one-to-one:
   `abort_all_write_operations`, and `flush_in_flight_temps`. `take_interrupted_jobs` is the start's one read of what the
   last run never finished.
 - **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
-  `begin_volume_copy` and `begin_volume_move` with `EarlyTransfer` (§ "An id before the checks"),
   `start_volume_compress`, `start_extract`, `start_rename_by_move`, `start_renames`, `start_sync`,
   `start_change_attributes`, `start_tag_rename` with `tag_rename_count` (its dialog's count), `save_back`,
   `save_beside`, and `undo_edit` (§ "Saving an edited file back"), `dispatch_rollback`, `undo_operations`,
@@ -2498,7 +2500,7 @@ the checks still read the selection (#1975; at 200,000 files they take about hal
 
 Two doors:
 
-- **The window's, `begin_volume_copy` / `begin_volume_move`**: answers with the id, and reads the list and checks it on
+- **The window's, `EarlyTransfer::begin_copy` / `begin_move`**: answers with the id, and reads the list and checks it on
   the host's runtime. The caller hands over the first few sources, the count, and a closure that reads the rest.
   - **Refused before the id**, so the dialog hears it as the start's answer: a volume that's gone, a destination that
     isn't there, takes no writes, or can't be told, a move out of a snapshot, a filter on a move, a bad path among the
@@ -3625,11 +3627,11 @@ only by duplicating it.
   volume below `/`) confirmed nothing, and a copy into the zip fell through to the local engine as
   `destination_not_a_folder` (#1369; `routing::tests::a_volume_relative_destination_still_routes_into_its_zip`).
 - **`start_volume_copy` / `start_volume_move` / `start_volume_compress`** are the three entry points (the window's copy
-  and move come in through `begin_volume_copy` / `begin_volume_move`, § "An id before the checks"); extracting one whole
-  archive has its own (§ "Extracting a whole archive"). Between them they cover the plain cross-volume engine, copy/move
-  INTO a zip (one `{ add }` changeset), move OUT of one (the compound extract-then-delete op), and compress (seed an
-  empty archive, then copy into it). Each takes an injected `Arc<dyn OperationEventSink>`; the IPC commands build the
-  sink and pass it in, nothing more.
+  and move come in through `EarlyTransfer::begin_copy` / `begin_move`, § "An id before the checks"); extracting one
+  whole archive has its own (§ "Extracting a whole archive"). Between them they cover the plain cross-volume engine,
+  copy/move INTO a zip (one `{ add }` changeset), move OUT of one (the compound extract-then-delete op), and compress
+  (seed an empty archive, then copy into it). Each takes an injected `Arc<dyn OperationEventSink>`; the IPC commands
+  build the sink and pass it in, nothing more.
 
 **A route that cannot hold a binding refuses the transfer rather than running it unbound.** The archive-changeset routes
 (copy or move INTO a zip, move OUT of one) plan their work from their own `dir_read::walk` instead of the per-source

@@ -13,7 +13,7 @@ use cmdr_fs::volume::ScanConflict;
 use cmdr_fs::volume::VolumeId;
 use cmdr_operations::{
     CONFLICT_CHECK_BUDGET, CompressEncryption, EarlyTransfer, OperationEventSink, Operations, PreparedAs,
-    SourceItemInput, VolumeCopyConfig, VolumeScanError, WholeTransfer, WriteOperationError, WriteOperationStartResult,
+    SourceItemInput, VolumeCopyConfig, VolumeScanError, WriteOperationError, WriteOperationStartResult,
 };
 use std::sync::Arc;
 use tokio::time::Duration;
@@ -67,21 +67,18 @@ async fn copy_between_volumes_on(
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
     // Before `install` there is no engine to start on: refuse, never write.
     let engine = engine.map_err(refuse_not_installed)?;
-    engine
-        .begin_volume_copy(
-            early_transfer(
-                events,
-                source_volume_id,
-                source_paths,
-                dest_volume_id,
-                dest_path,
-                config,
-                initiator,
-                false,
-            )
-            .await?,
-        )
-        .await
+    let transfer = early_transfer(
+        events,
+        source_volume_id,
+        source_paths,
+        dest_volume_id,
+        dest_path,
+        config,
+        initiator,
+        false,
+    )
+    .await?;
+    transfer.begin_copy(engine).await
 }
 
 /// A copy or move as the engine gives it an id: the first few sources read here, all of them once it
@@ -123,13 +120,11 @@ async fn early_transfer(
                 let last = crate::clipboard::cut_paste::last_paste(&sources);
                 config.landed_before.go_on_from(last);
             }
-            Ok(WholeTransfer {
-                source_paths: sources.clone(),
-                config,
-                once_prepared: Box::new(move |operation_id, prepared| {
-                    claim_what_it_takes(operation_id, prepared, &sources, is_move);
-                }),
-            })
+            let its_sources = sources.clone();
+            let once_prepared = Box::new(move |operation_id: &OperationId, prepared| {
+                claim_what_it_takes(operation_id, prepared, &its_sources, is_move);
+            });
+            Ok((sources, config, once_prepared))
         }),
     })
 }
@@ -218,7 +213,7 @@ pub(crate) async fn move_between_volumes_on(
         true,
     )
     .await?;
-    let started = engine.begin_volume_move(transfer).await?;
+    let started = transfer.begin_move(engine).await?;
     log::debug!("move command: has its id {:.1?} after receipt", received.elapsed());
     Ok(started)
 }

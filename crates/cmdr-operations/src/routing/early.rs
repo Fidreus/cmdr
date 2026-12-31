@@ -4,7 +4,7 @@
 //! under it, so ❗ no check lives here twice or moved: the route asks everything it always asked.
 //! There are two doors:
 //!
-//! - **The window's** ([`Operations::begin_volume_copy`], [`Operations::begin_volume_move`]) answers
+//! - **The window's** ([`EarlyTransfer::begin_copy`], [`EarlyTransfer::begin_move`]) answers
 //!   with the id at once. What it can ask without the whole list still refuses before the id. A later
 //!   refusal is the operation's own ending: `write-error`, then `write-settled`.
 //! - **Everyone else's** ([`Operations::start_volume_copy`], [`Operations::start_volume_move`]: an
@@ -29,20 +29,14 @@ use crate::types::{
 use crate::wire_paths::text_without_trailing_separators;
 
 /// Reads the rest of an [`EarlyTransfer`], off the caller's path. Its refusal is the operation's.
-pub type ReadTransfer = Box<dyn FnOnce(VolumeCopyConfig) -> Result<WholeTransfer, WriteOperationError> + Send>;
+type ReadTransfer = Box<dyn FnOnce(VolumeCopyConfig) -> Result<WholeTransfer, WriteOperationError> + Send>;
 
 /// Hears how the checks of an [`EarlyTransfer`] ended, once.
-pub type OncePrepared = Box<dyn FnOnce(&OperationId, PreparedAs) + Send>;
+type OncePrepared = Box<dyn FnOnce(&OperationId, PreparedAs) + Send>;
 
-/// What an [`EarlyTransfer`] left to read.
-pub struct WholeTransfer {
-    /// Every source.
-    pub source_paths: Vec<AppPathBuf>,
-    /// The config, with whatever it takes the sources to know.
-    pub config: VolumeCopyConfig,
-    /// What the caller owes the operation once its checks end.
-    pub once_prepared: OncePrepared,
-}
+/// What an [`EarlyTransfer`] left to read: every source, the config with whatever it takes the sources
+/// to know, and what the caller owes the operation once its checks end.
+type WholeTransfer = (Vec<AppPathBuf>, VolumeCopyConfig, OncePrepared);
 
 /// How a start's checks ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +74,25 @@ pub struct EarlyTransfer {
 impl EarlyTransfer {
     /// How many sources a caller reads before it asks.
     pub const SOURCES_AHEAD: usize = ITEM_NAMES_SHOWN;
+
+    /// Gives a copy its id and answers at once; the checks that read every source go on behind it.
+    ///
+    /// # Errors
+    ///
+    /// What it can tell without the whole list: a volume that's gone, a destination that isn't there,
+    /// takes no writes, or can't be told.
+    pub async fn begin_copy(self, engine: &Operations) -> Result<WriteOperationStartResult, WriteOperationError> {
+        engine.begin(Kind::Copy, self).await
+    }
+
+    /// Gives a move its id, as [`Self::begin_copy`] gives a copy one.
+    ///
+    /// # Errors
+    ///
+    /// A copy's, and a source that can't give up its files.
+    pub async fn begin_move(self, engine: &Operations) -> Result<WriteOperationStartResult, WriteOperationError> {
+        engine.begin(Kind::Move, self).await
+    }
 }
 
 /// Which of the two it is.
@@ -390,31 +403,6 @@ impl Operations {
         }
     }
 
-    /// Gives a copy its id and answers at once; the checks that read every source go on behind it.
-    ///
-    /// # Errors
-    ///
-    /// What it can tell without the whole list: a volume that's gone, a destination that isn't there,
-    /// takes no writes, or can't be told.
-    pub async fn begin_volume_copy(
-        &self,
-        transfer: EarlyTransfer,
-    ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        self.begin(Kind::Copy, transfer).await
-    }
-
-    /// Gives a move its id, as [`Self::begin_volume_copy`] gives a copy one.
-    ///
-    /// # Errors
-    ///
-    /// A copy's, and a source that can't give up its files.
-    pub async fn begin_volume_move(
-        &self,
-        transfer: EarlyTransfer,
-    ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        self.begin(Kind::Move, transfer).await
-    }
-
     async fn begin(
         &self,
         kind: Kind,
@@ -481,11 +469,7 @@ impl Operations {
                 ),
             );
         self.host().runtime().spawn(async move {
-            let WholeTransfer {
-                source_paths,
-                config,
-                once_prepared,
-            } = match read(config) {
+            let (source_paths, config, once_prepared) = match read(config) {
                 Ok(whole) => whole,
                 Err(refusal) => {
                     reserved.end(Some(&refusal));
