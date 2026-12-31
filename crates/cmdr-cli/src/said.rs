@@ -2,17 +2,27 @@
 //! fields (`onConflict`), which nobody typed. This says the verb and the flag instead, whatever way the
 //! words come. ❗ Wording alone: nothing here decides an exit code.
 
+use serde_json::Value;
+
 use crate::verbs::{Field, Verb, Verbs};
 
 /// `sentence` with this verb for its own tool, another verb for another tool's, and each field of the verb
-/// as it's typed: `--on-conflict`, `<paths>`.
-pub(crate) fn said(verbs: &Verbs, verb: &Verb, sentence: &str) -> String {
+/// as it's typed: `--on-conflict`, `<paths>`. ❗ `names` are somebody's (files, folders, volumes): where the
+/// sentence has one of them, it stays to the letter.
+pub(crate) fn said(verbs: &Verbs, verb: &Verb, sentence: &str, names: &[&str]) -> String {
     let mut out = String::new();
     let mut rest = sentence;
     while let Some(first) = rest.chars().next() {
         let starts_a_word = !out.ends_with(joins_a_word);
-        let swap = starts_a_word.then(|| swap_at(verbs, verb, rest)).flatten();
+        let name = starts_a_word.then(|| name_at(names, rest)).flatten();
+        let swap = (starts_a_word && name.is_none())
+            .then(|| swap_at(verbs, verb, rest))
+            .flatten();
         let taken = match &swap {
+            _ if let Some(length) = name => {
+                out.push_str(&rest[..length]);
+                length
+            }
             Some((from, to)) => {
                 out.push_str(to);
                 *from
@@ -25,6 +35,33 @@ pub(crate) fn said(verbs: &Verbs, verb: &Verb, sentence: &str) -> String {
         rest = &rest[taken..];
     }
     out
+}
+
+/// Every text in `value`, for [`said`] to leave alone.
+pub(crate) fn names_in<'v>(value: &'v Value, names: &mut Vec<&'v str>) {
+    match value {
+        Value::String(name) => names.push(name),
+        Value::Array(list) => list.iter().for_each(|value| names_in(value, names)),
+        Value::Object(object) => object.values().for_each(|value| names_in(value, names)),
+        _ => {}
+    }
+}
+
+/// How much of `rest` is one of `names`, the longest that fits, in the quotes Cmdr puts around one or without.
+fn name_at(names: &[&str], rest: &str) -> Option<usize> {
+    let quoted = rest.strip_prefix('\'');
+    let is_here = |name: &&&str| {
+        let in_quotes =
+            quoted.is_some_and(|rest| rest.strip_prefix(**name).is_some_and(|after| after.starts_with('\'')));
+        in_quotes || rest.strip_prefix(**name).is_some_and(ends_a_word)
+    };
+    let longest = names
+        .iter()
+        .filter(|name| !name.is_empty())
+        .filter(is_here)
+        .map(|name| name.len())
+        .max()?;
+    Some(longest + if quoted.is_some() { 2 } else { 0 })
 }
 
 /// How much of `rest` a person's word replaces, and that word.
@@ -95,7 +132,7 @@ mod tests {
     fn assert_said(verb: &str, sentence: &str, expected: &str) {
         let verbs = Verbs::read().expect("the embedded file reads");
         let verb = verbs.find(verb).expect("a verb");
-        assert_eq!(said(&verbs, verb, sentence), expected);
+        assert_eq!(said(&verbs, verb, sentence, &[]), expected);
     }
 
     #[test]
@@ -155,7 +192,7 @@ mod tests {
         let verbs = Verbs::read().expect("the embedded file reads");
         for verb in &verbs.verbs {
             for name in verbs.words.keys().chain([&verb.tool]).filter(|name| name.contains('_')) {
-                let out = said(&verbs, verb, &format!("Call {name}, or `{name}`."));
+                let out = said(&verbs, verb, &format!("Call {name}, or `{name}`."), &[]);
                 assert!(!out.contains(name.as_str()), "`{}`: {out}", verb.name);
             }
         }

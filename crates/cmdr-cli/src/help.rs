@@ -13,7 +13,7 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb) -> String {
     let mut out = vec![format!("Usage: cmdr {}{words} [options]", verb.name), String::new()];
     out.extend(wrapped(&verb.brief, 0));
     let explained = |field: &Field| {
-        let help = field.help.as_deref().map(|help| said(verbs, verb, help));
+        let help = field.help.as_deref().map(|help| said(verbs, verb, help, &[]));
         match (&field.values, values_beside(field)) {
             (Some(values), None) => {
                 let one_of = format!("One of {}.", values.join(", "));

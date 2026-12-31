@@ -21,7 +21,7 @@ use crate::notes;
 use crate::plain::{self, json_line};
 use crate::platform;
 use crate::reach::{self, Unreachable};
-use crate::said::said;
+use crate::said::{names_in, said};
 use crate::shell_path::Shell;
 use crate::verbs::{Does, Verb, Verbs, Waits};
 use crate::voice::{Format, Voice};
@@ -425,11 +425,20 @@ fn end_of(verbs: &Verbs, verb: &Verb, params: &Value, reply: Reply) -> End {
                     "The Cmdr that's running has no `cmdr {}`: it's too old for it, or this system doesn't offer it.",
                     verb.name
                 ),
-                _ => said(verbs, verb, &message),
+                _ => said(verbs, verb, &message, &named_in(&facts)),
             };
             refused(facts, token.as_deref(), &message, exit)
         }
     }
+}
+
+/// What a refusal's facts name. `field` is a word of Cmdr's own, which [`said`] puts as it's typed.
+fn named_in(facts: &Map<String, Value>) -> Vec<&str> {
+    let mut names = Vec::new();
+    for (_, value) in facts.iter().filter(|(key, _)| *key != "field") {
+        names_in(value, &mut names);
+    }
+    names
 }
 
 /// `answer` as this command's end.

@@ -122,7 +122,7 @@ impl<W: Write> Waiting<'_, '_, W> {
             match self.talk.next(Some(until)) {
                 Next::Reply(replied, reply) if replied == asked => return Ok(reply),
                 Next::Reply(replied, Reply::Refusal { message, .. }) if Some(replied) == self.cancelling => {
-                    self.voice.say(&said(self.verbs, self.verb, &message));
+                    self.voice.say(&said(self.verbs, self.verb, &message, &[id]));
                     self.goes_on = true;
                 }
                 Next::Reply(..) => {}

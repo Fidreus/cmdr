@@ -164,6 +164,38 @@ fn a_refusal_names_the_verb_and_the_flag_that_were_typed() {
     );
 }
 
+/// ❗ A script reads `message`, and a person goes by it: it has to have the name that's on the disk.
+#[test]
+fn a_refusal_never_changes_the_name_of_a_file() {
+    let said = |message: &str, data: Value| {
+        let reply = Reply::Refusal {
+            code: -32602,
+            message: message.to_string(),
+            data,
+        };
+        let out = end("mkdir", reply, true).out.expect("an object");
+        serde_json::from_str::<Value>(&out).expect("JSON")["message"].clone()
+    };
+    for name in ["list_dir", "name", "old copy_items", "queue cancel"] {
+        let taken = format!("Something named '{name}' already exists there, or two renames would land on it.");
+        assert_eq!(said(&taken, json!({ "refusal": "alreadyExists", "name": name })), taken);
+        let path = format!("/Users/test_user_1/{name}");
+        let gone = format!("{path} isn't there. Nothing happened.");
+        assert_eq!(
+            said(&gone, json!({ "refusal": "sourceUnavailable", "path": path })),
+            gone
+        );
+    }
+    // The field a refusal is about is a word of Cmdr's.
+    assert_eq!(
+        said(
+            "'name' is empty.",
+            json!({ "refusal": "invalidParams", "field": "name" })
+        ),
+        "`<path>` is empty."
+    );
+}
+
 #[test]
 fn plain_output_is_a_table_and_an_empty_one_says_so_on_stderr() {
     let listed = end(

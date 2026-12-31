@@ -4,7 +4,7 @@
 use serde_json::Value;
 
 use crate::plain::shown;
-use crate::said::said;
+use crate::said::{names_in, said};
 use crate::verbs::{Verb, Verbs};
 
 /// A line for each, with nothing in it that a terminal obeys. None for a verb whose answer isn't a list:
@@ -13,11 +13,14 @@ pub(crate) fn of(verbs: &Verbs, verb: &Verb, params: &Value, answer: &Value) -> 
     if verb.rows.is_none() {
         return Vec::new();
     }
+    // A note has the places that were asked about in it.
+    let mut named = Vec::new();
+    names_in(params, &mut named);
     let notes = answer["notes"].as_array().into_iter().flatten();
     let notes = std::iter::once(&answer["coverage"]["note"])
         .chain(notes)
         .filter_map(Value::as_str)
-        .map(|note| shown(said(verbs, verb, note)));
+        .map(|note| shown(said(verbs, verb, note, &named)));
     cut_short(verb, params, answer).into_iter().chain(notes).collect()
 }
 
