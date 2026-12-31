@@ -280,7 +280,8 @@ impl Beat {
     /// enumerates nothing for seconds, and its bytes arriving are the read
     /// answering. So is whatever else came in (`ListingProgress::answered`): a huge
     /// folder's names, or the bytes of a list that can only be read whole.
-    fn report(&self, progress: &ListingProgress) {
+    /// Answers whether it moved.
+    fn report(&self, progress: &ListingProgress) -> bool {
         let entries = progress.entries();
         let more_entries = entries > self.best.fetch_max(entries, Ordering::Relaxed);
         let more_came = progress.answered > self.answered.fetch_max(progress.answered, Ordering::Relaxed);
@@ -289,10 +290,12 @@ impl Beat {
             let mut last = self.phase.lock_ignore_poison();
             std::mem::replace(&mut *last, progress.phase) != progress.phase
         };
-        if grew || phase_moved {
+        let has_moved = grew || phase_moved;
+        if has_moved {
             *self.last_moved.lock_ignore_poison() = crate::rt::time::now();
             self.moved.notify_one();
         }
+        has_moved
     }
 
     fn last_moved(&self) -> Instant {
@@ -592,8 +595,11 @@ fn spawn_read(read: &ListingRead<'_>, slot: ReadSlot, beat: Arc<Beat>, cancel: C
             if cancel.is_cancelled() {
                 return;
             }
-            beat.report(&p);
-            report_progress(p);
+            // ❗ The pane takes its "isn't answering" notice down at any progress, and a
+            // stuck read's ticks go on repeating what it last had.
+            if beat.report(&p) {
+                report_progress(p);
+            }
         };
         // A pane can ask by a spelling its volume doesn't store (typed, restored,
         // carried over from the kernel mount); this lands it on the stored one.

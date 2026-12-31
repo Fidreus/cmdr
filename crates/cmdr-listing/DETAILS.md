@@ -1305,13 +1305,14 @@ never shown): the names of a mounted share's folder whose details are still to b
 S3 page with nothing to list. So "isn't answering" means that nothing came for the whole limit, ❌ not that a huge
 folder takes a slow server long. SFTP counts its entries as the batches arrive. An archive's contents list moves the
 phase too, a read of the whole file for a compressed tar (`crates/cmdr-archive/src/volume_read_progress.rs`). Each tick
-reaches the host whole (`ListingEvents::progress`), so the phase rides the `listing-progress` event for the pane to
-word. On a stall the listing emits `listing-stalled` and keeps waiting; the frontend swaps the spinner for the "still
-waiting" screen, and any later progress, complete, error, or cancelled event for the same listing replaces it. A read
-that resumes producing entries clears the stall, and a later silence reports it again. So does a refusal the listing
-retries: the volume moved and then dropped, so nothing is reading, and a retry refused at once never goes silent.
-Without it the pane kept the last progress it heard ("Reading the archive: 48 MB of 312 MB") for as long as the volume
-was gone. Pinned by `stall_test.rs`' `a_listing_that_moved_and_then_only_gets_refusals_reports_the_stall_again`.
+that moved reaches the host whole (`ListingEvents::progress`), so the phase rides the `listing-progress` event for the
+pane to word. ❗ One that only repeats doesn't, or a read stuck on its first `stat` would take the notice down for good.
+On a stall the listing emits `listing-stalled` and keeps waiting; the frontend swaps the spinner for the "still waiting"
+screen, and any later progress, complete, error, or cancelled event for the same listing replaces it. A read that
+resumes producing entries clears the stall, and a later silence reports it again. So does a refusal the listing retries:
+the volume moved and then dropped, so nothing is reading, and a retry refused at once never goes silent. Without it the
+pane kept the last progress it heard ("Reading the archive: 48 MB of 312 MB") for as long as the volume was gone. Pinned
+by `stall_test.rs`' `a_listing_that_moved_and_then_only_gets_refusals_reports_the_stall_again`.
 
 **After a stall, the listing answers for itself** until the volume does, so the pane recovers with no help:
 

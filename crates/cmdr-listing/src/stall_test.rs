@@ -651,6 +651,17 @@ async fn a_read_that_only_says_something_came_in_never_reports_a_stall() {
     assert_eq!(sink.complete.lock_ignore_poison().len(), 1);
 }
 
+/// ❗ A mounted share can send a folder's names and then hang on the first one's details, and the read's ticks
+/// go on repeating that count. The pane takes its notice down at any progress, so it must hear of none.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tick_that_only_repeats_never_takes_the_stall_notice_down() {
+    let engine = list_slow_but_steady(|_| ListingProgress::answering(7), "stall-repeats").await;
+
+    let mut said = engine.events.sequence();
+    said.retain(|kind| ["progress", "stalled"].contains(kind));
+    assert_eq!(said, ["progress", "stalled"]);
+}
+
 /// ❗ A backup's index load enumerates no entry for its whole length (seconds on a
 /// NAS), so its bytes arriving must count as movement, or every load reads as a
 /// dead server and starts a second read. The phase also reaches the pane, which
