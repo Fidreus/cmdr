@@ -904,6 +904,12 @@ test-threads = 1
 retries = 0
 fail-fast = false
 
+[[profile.default.overrides]]
+# Completion in the real shells (`cmdr-cli`'s `completions::tests`): each starts one, and a cold PowerShell on a busy
+# Windows runner took past the 8 s cap three times in a row, a run after it had passed (2026-12-31).
+filter = 'test(powershell_completes_with_it)'
+slow-timeout = { period = "30s", terminate-after = 1 }
+
 [profile.contention-retry]
 # Stage 2: only for tests stage 1 could NOT clear. Grants headroom to separate "got
 # slower" from "broken".

@@ -86,9 +86,9 @@ jobs:
       - name: Leave out the app's second copy
         run: ./scripts/check/leave-out-app-targets.sh Cmdr examples
 
-      # ❗ Before the check below, which starts the servers first and compiles beside them. The build peaks near
-      # the runner's whole memory (`docs/tooling/ci.md` § The app's second copy), and both jobs of this file hung in
-      # that mix until their time limits. The same cargo question as the check asks, so it compiles nothing again.
+      # Before the check below, which starts the servers first: the build peaks near the runner's whole memory
+      # (`docs/tooling/ci.md` § The app's second copy). The same cargo question as the check asks, so it compiles
+      # nothing again.
       - name: Build the test binaries
         if: env.CMDR_RUST_TEST_SCOPE != 'none'
         timeout-minutes: 15
@@ -165,9 +165,11 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/rust-test-scope
 
-      # Last before the build, ❗ after the cache restore and the scope (the script says why).
-      - name: Leave out the app's second copy
-        run: ./scripts/check/leave-out-app-targets.sh Cmdr examples
+      # Last before the build, ❗ after the cache restore and the scope (the script says why). The cells live in
+      # `cmdr-webdav`, so this job compiles no app at all: its test build is the largest compiler by far, and beside
+      # `cmdr-operations`' it took the runner down.
+      - name: Leave out the app
+        run: ./scripts/check/leave-out-app-targets.sh Cmdr cmdr_lib examples
 
       # ❗ Before the check, which starts the server first (see the job above).
       - name: Build the test binaries
