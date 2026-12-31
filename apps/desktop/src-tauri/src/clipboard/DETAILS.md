@@ -183,7 +183,8 @@ them as "Move the rest" does (#2681): it asks about none that arrived unchanged.
 - **What that operation brought is the engine's to know**: nothing once a rollback took anything back, after a pulled
   drive, or for one that ran to its end. The paste then asks as a first one does.
 - **Each paste takes the place of the one before**, and hands on what both brought. So after a paste into another folder,
-  one into the first folder asks. An entry's is forgotten when a paste of it starts, since a second one can run beside it.
+  one into the first folder asks. An entry's is forgotten when a paste of it starts, since a second one can run beside it. ❗ So one that's
+  canceled before its turn puts itself there (`note_paste_that_never_began`): the engine knows whose rest it was.
 - **Not for an Explorer cut** on Windows until Cmdr put its rest on the clipboard, since `state.rs` knows no write of
   it. And Explorer's new cut of the very same files looks like Cmdr's there (§ "The newest press wins").
 - **Once "Move the rest" started, the cut's next paste goes on from that one**: it asks about everything while it runs,

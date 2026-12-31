@@ -291,10 +291,23 @@ pub(super) fn of_local(natives: Vec<PathBuf>, paths: &[String], end: CutEnd) -> 
     CutLeft::Files(keep(natives, &stays(&found, !gone.is_empty())))
 }
 
+/// The file is "not found" while its folder reads as a folder: moved away. ❗ A missing DRIVE
+/// (a pulled stick, a volume not mounted yet) answers "not found" too (Windows'
+/// `ERROR_PATH_NOT_FOUND`), so a parent that's missing, unreadable, or not a folder means the
+/// cut isn't used up: the paste then fails honestly ("the drive went away"), ❌ never a silently
+/// lost cut. Any other error on the file itself (`NotADirectory`, a permission) isn't "gone".
+pub(super) fn moved_away(native: &std::path::Path) -> bool {
+    let file_is_missing = std::fs::symlink_metadata(native).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    file_is_missing
+        && native
+            .parent()
+            .is_some_and(|folder| std::fs::metadata(folder).is_ok_and(|m| m.is_dir()))
+}
+
 fn ask_disk(native: &std::path::Path) -> Found {
     if std::fs::symlink_metadata(native).is_ok() {
         Found::There
-    } else if super::clipboard::moved_away(native) {
+    } else if moved_away(native) {
         Found::Gone
     } else {
         Found::NoAnswer

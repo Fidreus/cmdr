@@ -309,6 +309,17 @@ pub(crate) fn note_last_paste(mark: &EntryMark, operation_id: &OperationId) {
     }
 }
 
+/// The paste `operation_id` of the entry `mark` names was canceled before its turn, so the next one goes on from it,
+/// and through it from the one before: starting took that one's name away. ❗ Not in place of a paste that ended
+/// meanwhile, which knows more.
+pub(crate) fn note_paste_that_never_began(mark: &EntryMark, operation_id: &OperationId) {
+    if let Some(LastWrite::Entry(ours)) = &mut LAST_WRITE.write_ignore_poison().last
+        && ours.mark == *mark
+    {
+        ours.last_paste.get_or_insert_with(|| operation_id.clone());
+    }
+}
+
 /// A paste of the last entry started. ❗ Nothing holds another one back meanwhile, so what the last one brought
 /// is the started one's alone to go on from.
 pub(super) fn forget_last_paste_of_entry() {

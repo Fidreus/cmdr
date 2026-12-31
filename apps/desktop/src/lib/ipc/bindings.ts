@@ -14334,8 +14334,8 @@ export type CutOffJob = {
 }
 
 /**
- *  `cut-rest-left`: a paste of cut files moved some of them and stopped, and the clipboard holds the others
- *  now, still cut. Sent once they're there, so after the move's own ending, and never when the clipboard
+ *  `cut-rest-left`: a paste of cut files brought some of them and stopped, and the clipboard holds the others
+ *  now, still cut, a folder that arrived in part among them. Sent once they're there, so after the move's own ending, and never when the clipboard
  *  had moved on.
  */
 export type CutRestLeft = {

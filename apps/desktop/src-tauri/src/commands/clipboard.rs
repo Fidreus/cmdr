@@ -331,9 +331,14 @@ async fn read_remote_for_paste(
         let owed: Owed = Box::new(move |operation_id, end| {
             clipboard::cut_paste::take_off(&mark, on_volume.taken(&end));
             // ❗ `Untouched`: the entry is still the one on the clipboard, and nothing of it is in doubt.
-            if matches!(end, CutEnd::UsedUp | CutEnd::Untouched) {
-                if end == CutEnd::UsedUp
-                    && let Some(held) = clipboard::cut_paste::entry_now(&mark)
+            if end == CutEnd::Untouched {
+                if let Some(held) = clipboard::cut_paste::entry_now(&mark) {
+                    clipboard::note_paste_that_never_began(&held, operation_id);
+                }
+                return;
+            }
+            if end == CutEnd::UsedUp {
+                if let Some(held) = clipboard::cut_paste::entry_now(&mark)
                     && clipboard::cut_paste::hand_line_on(&held, None)
                 {
                     clipboard::use_up_entry(&held);
@@ -532,25 +537,14 @@ async fn read_for_paste(
 
 /// Whether none of a cut's files is where the clipboard names it: another app already pasted the
 /// cut (Explorer moves a Cmdr cut, and with no data object to answer, nothing tells Cmdr; #1478).
-/// Only a file that's surely gone from a folder still there counts ([`moved_away`]); anything else
+/// Only a file that's surely gone from a folder still there counts ([`clipboard_rest::moved_away`]); anything else
 /// still pastes, and fails typed with its own wording.
 async fn every_source_is_gone(natives: Vec<PathBuf>) -> bool {
-    tokio::task::spawn_blocking(move || !natives.is_empty() && natives.iter().all(|native| moved_away(native)))
-        .await
-        .unwrap_or(false)
-}
-
-/// The file is "not found" while its folder reads as a folder: moved away. ❗ A missing DRIVE
-/// (a pulled stick, a volume not mounted yet) answers "not found" too (Windows'
-/// `ERROR_PATH_NOT_FOUND`), so a parent that's missing, unreadable, or not a folder means the
-/// cut isn't used up: the paste then fails honestly ("the drive went away"), ❌ never a silently
-/// lost cut. Any other error on the file itself (`NotADirectory`, a permission) isn't "gone".
-pub(super) fn moved_away(native: &std::path::Path) -> bool {
-    let file_is_missing = std::fs::symlink_metadata(native).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
-    file_is_missing
-        && native
-            .parent()
-            .is_some_and(|folder| std::fs::metadata(folder).is_ok_and(|m| m.is_dir()))
+    tokio::task::spawn_blocking(move || {
+        !natives.is_empty() && natives.iter().all(|native| clipboard_rest::moved_away(native))
+    })
+    .await
+    .unwrap_or(false)
 }
 
 /// A cut someone else already pasted is used up, as a cut pasted in Explorer is: the paste finds
