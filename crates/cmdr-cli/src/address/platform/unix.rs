@@ -14,7 +14,7 @@ pub(crate) fn if_only_we_can_write_in(folder: PathBuf) -> Result<Option<PathBuf>
     let found = match folder.symlink_metadata() {
         Ok(found) => found,
         Err(err) if err.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(err) => return Err(NoPlace::Io(err)),
+        Err(err) => return Err(NoPlace::Io { at: folder, err }),
     };
     // SAFETY: a plain call with no arguments.
     let me = unsafe { libc::geteuid() };

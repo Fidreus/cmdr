@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
-use cmdr_cli::address::MAX_SOCKET_PATH_BYTES;
+use cmdr_cli::address::{MAX_SOCKET_PATH_BYTES, SocketPlace};
 
 use crate::locate::Place;
 use crate::platform::{self, ConnectError, Connection};
@@ -83,7 +83,8 @@ impl Unreachable {
             }
             Unreachable::DidNotStart => "Cmdr didn't start in time. Open Cmdr, then try again.",
             Unreachable::NotAccepting => {
-                "Cmdr is running but isn't accepting agents. Turn on Settings > AI > MCP server in Cmdr (or ask whoever manages this computer, if the switch is locked), then try again."
+                let short = |dir| SocketPlace::of(dir).is_ok_and(|place| place.is_short());
+                return Cow::Borrowed(not_accepting(place.data_dir.as_deref().is_some_and(short)));
             }
             Unreachable::CantStartHere => {
                 "Cmdr isn't running, and this copy of the command can't start it. Open Cmdr, then try again."
@@ -105,6 +106,19 @@ impl Unreachable {
             }
         };
         Cow::Borrowed(fixed)
+    }
+}
+
+/// What to do about a Cmdr that runs and doesn't listen. One from before the short addresses (0.66.0) listens at none,
+/// whatever its switch says, and still runs right after an update.
+fn not_accepting(at_a_short_address: bool) -> &'static str {
+    match at_a_short_address {
+        false => {
+            "Cmdr is running but isn't accepting agents. Turn on Settings > AI > MCP server in Cmdr (or ask whoever manages this computer, if the switch is locked), then try again."
+        }
+        true => {
+            "Cmdr is running but isn't accepting agents. If it was updated since it was opened, quit and reopen it. If not, turn on Settings > AI > MCP server in Cmdr (or ask whoever manages this computer, if the switch is locked). Then try again."
+        }
     }
 }
 
@@ -204,6 +218,16 @@ mod tests {
                 address(&too_long)
             )
         );
+    }
+
+    /// The switch may well be on: the Cmdr that runs is from before the update, and knows no short address.
+    #[test]
+    fn at_a_short_address_an_older_cmdr_may_be_why_nobody_listens() {
+        assert_eq!(
+            Unreachable::NotAccepting.message(&place_on("/data")),
+            not_accepting(false)
+        );
+        assert!(!not_accepting(false).contains("reopen") && not_accepting(true).contains("quit and reopen"));
     }
 
     /// Whoever runs the sandbox has to know what to allow, and nothing else tells them.

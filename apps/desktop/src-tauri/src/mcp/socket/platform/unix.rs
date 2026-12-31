@@ -39,7 +39,7 @@ fn bind_at(place: Result<SocketPlace, NoPlace>) -> Result<Bound, SocketError> {
     let place = place.map_err(|why| match why {
         NoPlace::TooLong => SocketError::AddressTooLong,
         NoPlace::NotOurs => SocketError::NotPrivate,
-        NoPlace::Io(err) => SocketError::Io(err),
+        NoPlace::Io { err, .. } => SocketError::Io(err),
     })?;
     let path = place.path();
     make_private_dir(place.dir())?;

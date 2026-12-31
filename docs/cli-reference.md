@@ -76,7 +76,8 @@ cmdr copy --help                     # what one verb takes
 
 All of these end with 7, and `message` says what to do:
 
-- `notAcceptingAgents`: Cmdr runs, and "MCP server" is off in Settings > AI.
+- `notAcceptingAgents`: Cmdr runs, and "MCP server" is off in Settings > AI. Or it was updated and not reopened yet,
+  which matters only where the path of its data folder is very long.
 - `cmdrNotRunning`, `cmdrNotFound`, `cmdrDidNotStart`: Cmdr isn't running, and couldn't be started from here.
 - `socketBlocked`: the system kept the command from Cmdr's socket, most often a sandbox around the shell. The message
   names the address to allow.

@@ -55,8 +55,8 @@ pub enum NoPlace {
     TooLong,
     /// The folder a short one would go in is open to somebody else.
     NotOurs,
-    /// The OS doesn't say which folder the data dir is, or whose the short one's parent is.
-    Io(std::io::Error),
+    /// The OS doesn't say which folder `at` is, or whose: the data dir, or the one a short one would go in.
+    Io { at: PathBuf, err: std::io::Error },
 }
 
 impl SocketPlace {
@@ -70,16 +70,27 @@ impl SocketPlace {
         data_dir: &Path,
         short_home: impl FnOnce() -> Result<Option<PathBuf>, NoPlace>,
     ) -> Result<Self, NoPlace> {
-        let usual = Self {
-            dir: socket_dir(data_dir),
-            short: false,
+        let usual = |data_dir: &Path| {
+            let usual = Self {
+                dir: socket_dir(data_dir),
+                short: false,
+            };
+            fits_in_a_socket_address(&usual.path()).then_some(usual)
         };
-        if fits_in_a_socket_address(&usual.path()) {
+        if let Some(usual) = usual(data_dir) {
+            return Ok(usual);
+        }
+        // As the disk names it, so a slash too many or a link on the way leads both sides to one folder. Where that
+        // name fits, it's the usual folder, which a side that was given a shorter spelling uses too.
+        let real = data_dir.canonicalize();
+        if let Some(usual) = real.as_deref().ok().and_then(usual) {
             return Ok(usual);
         }
         let home = short_home()?.ok_or(NoPlace::TooLong)?;
-        // As the disk names it, so a slash too many or a link on the way leads both sides to one folder.
-        let real = data_dir.canonicalize().map_err(NoPlace::Io)?;
+        let real = real.map_err(|err| NoPlace::Io {
+            at: data_dir.to_path_buf(),
+            err,
+        })?;
         let short = Self {
             dir: home.join(format!(
                 "{SHORT_DIR_PREFIX}{}",
@@ -180,6 +191,23 @@ mod tests {
         assert_ne!(place(&other), short, "one folder for each data dir");
     }
 
+    /// One side may be given the folder by a long link, and the other by its own short name.
+    #[cfg(unix)]
+    #[test]
+    fn a_long_spelling_of_a_short_folder_leads_to_the_usual_place() {
+        let root = tempfile::Builder::new()
+            .prefix("ca")
+            .tempdir_in("/tmp")
+            .expect("tempdir");
+        let real = root.path().canonicalize().expect("a real path").join("data");
+        std::fs::create_dir(&real).expect("mkdir");
+        let long = root.path().join("l".repeat(120));
+        std::os::unix::fs::symlink(&real, &long).expect("a link");
+        let at = |dir: &Path| SocketPlace::with(dir, || panic!("nobody needs it")).expect("a place");
+        assert_eq!(at(&long), at(&real));
+        assert_eq!(at(&long).path(), socket_path(&real));
+    }
+
     /// ❗ An app and a `cmdr` of two versions meet at this name. ❌ Never change how it's made.
     #[test]
     fn the_short_folders_name_is_pinned() {
@@ -210,7 +238,7 @@ mod tests {
     fn a_long_data_dir_that_isnt_there_says_so() {
         let gone = PathBuf::from(format!("/{}", "d".repeat(120)));
         let answer = SocketPlace::with(&gone, under(Path::new(MAC_HOME)));
-        assert!(matches!(answer, Err(NoPlace::Io(err)) if err.kind() == std::io::ErrorKind::NotFound));
+        assert!(matches!(answer, Err(NoPlace::Io { err, .. }) if err.kind() == std::io::ErrorKind::NotFound));
     }
 
     #[test]

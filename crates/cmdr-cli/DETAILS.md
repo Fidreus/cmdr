@@ -39,13 +39,17 @@ it. Then `SocketPlace::of` gives a **short folder** instead, `<the user's own fo
   or somebody else's; the socket is `0600`. `cmdr` also refuses it when anyone else could enter, since no data dir
   around it keeps them out.
 - **The hash** is of the data dir as the disk names it (`canonicalize`), so a link on the way or a slash too many leads
-  to one folder.
+  to one folder. Where that name is short enough for the usual path, the usual folder is used after all.
 - **Where the usual path fits, nothing changes**, so an app and a `cmdr` of different versions meet as before. ❗ Which
   one is used and how the short one is named can't change between versions; `the_short_folders_name_is_pinned` holds it.
 - **`addressTooLong` is left for a system with no such folder**: a Linux with no login session (a container, some cron
   jobs). `CMDR_DATA_DIR` with a shorter path is the way out there.
-- **One gap**: whether the path is too long goes by how it was typed. Two spellings of one folder, one short enough and
-  one not, lead to two places.
+- **One gap**: a short link to a data dir whose own name is too long leads to the usual path, and the long name to the
+  short folder. So the app and the command have to be given such a folder the same way.
+- **An app from before this (0.66.0) listens nowhere with a long path**, and still runs right after an update. So
+  `notAcceptingAgents` says to reopen Cmdr first where the address is a short one.
+- **What the OS keeps `cmdr` from looking at** on the way (`NoPlace::Io`) is what `socketBlocked` names to allow, since
+  the address isn't known then.
 - The empty folder stays after Cmdr quits, as the usual one does.
 
 ## Reaching Cmdr (`reach.rs`)
@@ -228,7 +232,8 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
 - **The reference** (`docs/cli-reference.md`): its list of verbs is written by the test in `src/reference.rs`, from
   `verbs.json` and the help, between two marks. The rest of the page is by hand. The test fails when the list is out of
   date, when an example isn't a good command line, and when the page misses an exit code. Its Markdown has to be what
-  `oxfmt` would write, since that formats the page too.
+  `oxfmt` would write, since that formats the page too. A change to the page alone runs no Rust lane, so run the test
+  yourself after one.
 - **Completions** (`completions.rs`, one file per shell under `completions/`): `cmdr completions <shell>` prints a
   script with every verb, option, and fixed choice in it, so a Tab press starts no process and asks Cmdr nothing. It's
   loaded as the shell starts, so it's always this `cmdr`'s.

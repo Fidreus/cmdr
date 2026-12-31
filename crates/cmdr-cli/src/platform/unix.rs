@@ -51,7 +51,7 @@ fn connect_at(place: Result<SocketPlace, NoPlace>) -> Result<Connection, Connect
         NoPlace::TooLong => ConnectError::AddressTooLong,
         NoPlace::NotOurs => ConnectError::NotOurs,
         // A data dir that isn't there yet: nobody listens on it.
-        NoPlace::Io(err) => why_not(&err),
+        NoPlace::Io { err, .. } => why_not(&err),
     })?;
     match std::fs::symlink_metadata(place.dir()) {
         // SAFETY: a plain call with no arguments.
@@ -75,7 +75,16 @@ fn why_not(err: &io::Error) -> ConnectError {
 }
 
 pub(crate) fn address(data_dir: &Path) -> String {
-    let path = SocketPlace::of(data_dir).map_or_else(|_| socket_path(data_dir), |place| place.path());
+    address_at(SocketPlace::of(data_dir), data_dir)
+}
+
+fn address_at(place: Result<SocketPlace, NoPlace>, data_dir: &Path) -> String {
+    let path = match place {
+        Ok(place) => place.path(),
+        // What this process may not look at has to be allowed first. ❌ Never the usual path, where Cmdr isn't then.
+        Err(NoPlace::Io { at, .. }) => at,
+        Err(NoPlace::TooLong | NoPlace::NotOurs) => socket_path(data_dir),
+    };
     path.display().to_string()
 }
 
@@ -237,6 +246,20 @@ mod tests {
             connect_at(Err(NoPlace::TooLong)).err(),
             Some(ConnectError::AddressTooLong)
         );
+    }
+
+    /// `socketBlocked` tells people to allow it, and Cmdr doesn't listen at the usual path then.
+    #[test]
+    fn a_folder_we_may_not_look_at_is_the_one_to_allow() {
+        let data = Path::new("/data");
+        let err = || io::Error::from_raw_os_error(libc::EACCES);
+        let kept = |at: &str| NoPlace::Io {
+            at: at.into(),
+            err: err(),
+        };
+        assert_eq!(connect_at(Err(kept("/home"))).err(), Some(ConnectError::Blocked));
+        assert_eq!(address_at(Err(kept("/home")), data), "/home");
+        assert_eq!(address_at(Err(NoPlace::TooLong), data), "/data/agent-socket/cmdr.sock");
     }
 
     /// The short folder stands on its own, so a loose one is nobody's word for being Cmdr's.
