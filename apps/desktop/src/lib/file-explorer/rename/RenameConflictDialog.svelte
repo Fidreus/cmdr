@@ -214,12 +214,10 @@
 
     .file-card-header {
         padding: var(--spacing-sm) var(--spacing-md);
-        font-size: var(--font-size-sm); /* allowed-typography: an uppercase card header, semibold secondary, no named style */
+        font-size: var(--font-size-sm); /* allowed-typography: a card header holding a filename, semibold secondary, no named style */
         font-weight: var(--font-weight-semibold); /* allowed-typography: pairs with the header size above */
         color: var(--color-text-secondary); /* allowed-typography: pairs with the header size above */
         background: var(--color-bg-tertiary);
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
     }
 
     .file-card-body {
