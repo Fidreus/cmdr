@@ -131,6 +131,8 @@ impl super::Operations {
                 EntryType::File,
                 &volume_id_str,
                 result.as_ref().ok().map(|(path_app, _)| &**path_app),
+                // An undo leaves a pasted file: its size alone wouldn't show an edit of the same length.
+                None,
                 &endings,
             );
             result

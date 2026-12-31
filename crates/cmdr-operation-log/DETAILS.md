@@ -1783,7 +1783,8 @@ created-in-place override below and is the ONE per-item decision: the reversal a
   the snapshot, AND its original is still there, § "A copy's original must still be there"); dir: the created dir is
   `RemoveDirIfEmpty`. A copy of a whole tree removes its copied files, then its created dirs. A folder has no snapshot,
   so it has to be the one that was made (`LinksSinceCopy::reach_the_folder_made`), else it stays (`Drift`).
-- **create_file** → `RemoveFileIfUnchanged` (delete the created file only if unchanged).
+- **create_file** → `RemoveFileIfUnchanged` (delete the created file only while it's still empty). A pasted one
+  (`create_numbered.rs`) has no size in its row, so an undo leaves it.
 - **compress** (`archive_edit`) → `RemoveArchiveIfOriginalsStay` (delete the net-new archive only if it's unchanged — a
   later zip-edit drifts it, so it's left untouched — AND every original it packed is still there, § "A compress's
   originals must still be there").

@@ -268,6 +268,7 @@ async fn create_managed_inner(
             entry_type,
             &journal_volume_id,
             result.as_ref().ok().map(|created| &*created.app),
+            matches!(kind, CreatedKind::EmptyFile).then_some(0),
             &state.endings,
         );
         result

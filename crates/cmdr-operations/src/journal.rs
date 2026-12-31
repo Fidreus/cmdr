@@ -511,7 +511,8 @@ pub(super) fn record_created_dirs_on(scope: &OpScope, dest_volume_id: &VolumeId,
 /// Journal the terminal state of a `run_instant` create (mkdir / mkfile) on
 /// volume `volume_id` (`"root"` for the local drive). On success the created path
 /// is a net-new item (source == dest, so the rollback removes it if still
-/// empty/unchanged); on failure the op finalizes `failed` with no item, by what `waited`, the op's own
+/// empty/unchanged). `size` is a file's, which that check goes by: ❗ without one an undo leaves the
+/// file, since nothing says it's unchanged. On failure the op finalizes `failed` with no item, by what `waited`, the op's own
 /// state's record, knows ([`finalize_refused_item`]). The
 /// matching open call must have opened on the same `scope`.
 pub(super) fn journal_instant_create(
@@ -520,6 +521,7 @@ pub(super) fn journal_instant_create(
     entry_type: EntryType,
     volume_id: &VolumeId,
     created: Option<&AppPath>,
+    size: Option<i64>,
     waited: &Endings,
 ) {
     match created {
@@ -530,7 +532,7 @@ pub(super) fn journal_instant_create(
                 volume_id,
                 path,
                 Some((volume_id, path)),
-                None,
+                size,
                 None,
                 false,
                 ItemOutcome::Done,

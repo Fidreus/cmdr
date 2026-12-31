@@ -182,6 +182,59 @@ async fn a_new_folder_and_a_new_file_are_each_journaled_and_reported_as_what_the
     }
 }
 
+/// An undo takes a new file away again while it's as empty as it was made, and ❌ never one that
+/// holds something by now.
+#[tokio::test]
+async fn an_undo_removes_a_new_file_only_while_it_is_empty() {
+    use crate::host::testing::FakeVolumes;
+    use crate::rollback::Reversal;
+    use cmdr_operation_log::rollback::{execute_rollback, rollback_operation};
+    use cmdr_operation_log::store::{open_read_connection, recent_operations};
+    use cmdr_operation_log::types::{Initiator, RollbackState};
+
+    for (written_since, ends, stays) in [
+        (&b""[..], RollbackState::RolledBack, false),
+        (b"words", RollbackState::PartiallyRolledBack, true),
+    ] {
+        let log = TestOperationLog::new("undo_new_file");
+        let engine = TestOperations::journaling_into(&log);
+        engine.register_local_root();
+        let tmp = create_test_dir("undo_new_file");
+        let parent = crate::testing::app_path_of(tmp.path());
+        engine
+            .create_file_managed(None, parent, "made.txt".into(), Initiator::User)
+            .await
+            .expect("the create");
+        let made = tmp.path().join("made.txt");
+        if !written_since.is_empty() {
+            fs::write(&made, written_since).unwrap();
+        }
+
+        let conn = open_read_connection(log.db()).expect("read conn");
+        let op = OperationId::from_wire(&recent_operations(&conn, 1).expect("ops")[0].op_id);
+        let volumes = FakeVolumes::default();
+        let root = engine
+            .host()
+            .volumes()
+            .get(root_volume_id_ref())
+            .expect("the local root");
+        volumes.register(root_volume_id_ref(), root);
+        let plan = rollback_operation(&volumes, log.writer(), &op, |_| Ok(())).expect("it can be undone");
+        let report = execute_rollback(
+            &volumes,
+            log.writer(),
+            &plan.original,
+            &plan.inverse_op_id,
+            Initiator::User,
+            Reversal::on(&engine, "undo-new-file").runner(),
+        )
+        .await;
+
+        assert_eq!(report.final_state, ends);
+        assert_eq!(made.exists(), stays);
+    }
+}
+
 #[tokio::test]
 async fn create_directory_success() {
     let engine = TestOperations::new();
