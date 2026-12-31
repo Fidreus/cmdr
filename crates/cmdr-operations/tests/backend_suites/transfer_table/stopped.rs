@@ -269,7 +269,7 @@ pub(super) fn after_a_stop(stop: &Stopped, op: PairOp, carried: Tree, sides: &Si
         // A folder the drive renames whole is one to the engine, so more can be gone than it says.
         assert!(
             gone >= stop.files,
-            "it says it moved {} files, and {gone} originals are gone",
+            "files it says it moved: {}, originals that are gone: {gone}",
             stop.files
         );
     }
