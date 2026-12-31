@@ -632,6 +632,39 @@ impl crate::Operations {
         encryption: Option<CompressEncryption>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        let preview_id = config.preview_id.clone();
+        // Boxed: the route's future is big, and a caller's holds this one by value.
+        let started = Box::pin(self.route_volume_compress(
+            events,
+            source_volume_id,
+            source_paths,
+            dest_volume_id,
+            dest_zip_path,
+            config,
+            encryption,
+            initiator,
+        ));
+        started
+            .await
+            .inspect_err(|_| self.let_preview_go(preview_id.as_deref()))
+    }
+
+    /// [`Self::start_volume_compress`]'s checks and start.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "`start_volume_compress`'s request, passed through whole"
+    )]
+    async fn route_volume_compress(
+        &self,
+        events: Arc<dyn OperationEventSink>,
+        source_volume_id: VolumeId,
+        source_paths: Vec<AppPathBuf>,
+        dest_volume_id: VolumeId,
+        dest_zip_path: String,
+        config: VolumeCopyConfig,
+        encryption: Option<CompressEncryption>,
+        initiator: Initiator,
+    ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let config = config.held_to_its_answers();
         refuse_a_filter_here(&config.only_files, "a compress")?;
         // A path the list names twice is one item (`wire_paths::distinct_sources`).

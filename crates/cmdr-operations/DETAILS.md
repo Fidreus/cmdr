@@ -1026,16 +1026,19 @@ refuses it and walks nothing. The same goes for an operation that asks for a pre
 sends a copy right behind its dialog's preview (#1975), so `claim_preview` answers `Unknown`, the operation walks for
 itself, and the id is noted as `NotNeeded` in that same write, so the late start walks nothing: ❌ never two walks of
 one tree. It isn't a `Cancelled` entry on purpose: a second operation naming the id would read that as its own walk's
-cancel. `register_preview` also refuses an id that's already live, ❌ never overwriting a running walk's entry. The
-entry is either in flight or settled, and a settled one carries WHY: complete (with its `CachedScanResult`), errored
-(with its message), or cancelled. `copy_files_start` / `delete_files_start` consume a completed result via `preview_id`
-in `WriteOperationConfig`, skipping a redundant scan. An entry is freed by three paths: (1)
-`take_cached_scan_result(preview_id, sources)` at op start (the consume path), (2) `cancel_scan_preview(preview_id)` on
-dialog teardown — it sets the in-flight cancel flag AND drops the entry, so a dialog dismissed after the scan completed
-doesn't leak the result — and (3) a TTL safety net: `settle_preview` first evicts settled, UNCLAIMED entries older than
-`SCAN_RESULT_TTL` (5 min). The TTL is a backstop for a caller that forgets both (1) and (2); the pure
-`expired_scan_result_ids` helper is unit-tested. A `CachedScanResult` can hold tens of thousands of `FileInfo`, so none
-of these paths is optional.
+cancel. An operation that ends without claiming its preview (refused by its checks, canceled during them, or a move that
+renames in place) leaves the same note through `let_go`, since the dialog that handed the preview over frees it no more:
+a walk under way stops, its result is dropped, and a start still on its way walks nothing. ❗ Not `cancel_scan_preview`,
+which drops the tombstone of an earlier cancel. `register_preview` also refuses an id that's already live, ❌ never
+overwriting a running walk's entry. The entry is either in flight or settled, and a settled one carries WHY: complete
+(with its `CachedScanResult`), errored (with its message), or cancelled. `copy_files_start` / `delete_files_start`
+consume a completed result via `preview_id` in `WriteOperationConfig`, skipping a redundant scan. An entry is freed by
+three paths: (1) `take_cached_scan_result(preview_id, sources)` at op start (the consume path), (2)
+`cancel_scan_preview(preview_id)` on dialog teardown — it sets the in-flight cancel flag AND drops the entry, so a
+dialog dismissed after the scan completed doesn't leak the result — and (3) a TTL safety net: `settle_preview` first
+evicts settled, UNCLAIMED entries older than `SCAN_RESULT_TTL` (5 min). The TTL is a backstop for a caller that forgets
+both (1) and (2); the pure `expired_scan_result_ids` helper is unit-tested. A `CachedScanResult` can hold tens of
+thousands of `FileInfo`, so none of these paths is optional.
 
 **The cache is bound to its request, and says so when it's incoherent.** A `preview_id` proves the frontend once asked
 for a scan. It proves nothing about WHICH scan, and three of the six consumers act on the cached file list without ever

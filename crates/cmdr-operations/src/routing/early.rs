@@ -228,6 +228,13 @@ impl Operations {
         }
     }
 
+    /// Lets the preview of a start that was refused go: its dialog handed it over, so nobody else will.
+    pub(super) fn let_preview_go(&self, preview_id: Option<&str>) {
+        if let Some(preview_id) = preview_id {
+            self.stores().previews().let_go(preview_id);
+        }
+    }
+
     /// Whether a Cancel ended the start this handle speaks for while it was still being checked.
     pub(super) fn start_was_canceled(&self) -> bool {
         let reserved = self.starting.as_ref();
@@ -350,6 +357,7 @@ impl Operations {
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let volumes = self.host().volumes();
+        let preview_id = config.preview_id.clone();
         // A rest's was picked at the press.
         let speaks = self.speaking_for(self.starting_id());
         // A volume that isn't there (yet) has no row to show; the route registers it, or refuses.
@@ -364,13 +372,12 @@ impl Operations {
                 destination: &destination,
             };
             let ends = (&source_volume_id, &dest_volume_id);
-            let preview_id = config.preview_id.clone();
             Some(self.reserve(
                 speaks.starting.clone()?,
                 shown,
                 (Arc::clone(&events), false),
                 ends,
-                preview_id,
+                preview_id.clone(),
             ))
         });
         let engine = reserved.as_ref().map_or(&speaks, |reserved| &reserved.engine);
@@ -387,9 +394,10 @@ impl Operations {
                 expected_sources,
             )
             .await;
-        if let Some(reserved) = &mut reserved
-            && reserved.end(None) == Prepared::Canceled
-        {
+        let Some(reserved) = &mut reserved else {
+            return started.inspect_err(|_| self.let_preview_go(preview_id.as_deref()));
+        };
+        if reserved.end(None) == Prepared::Canceled {
             return Ok(reserved.started());
         }
         started
@@ -471,7 +479,8 @@ impl Operations {
                 (&dest_volume_id, &dest_path),
                 &config,
             )
-            .await?;
+            .await
+            .inspect_err(|_| self.let_preview_go(config.preview_id.as_deref()))?;
         let mut items = volume_items_at(
             &*source,
             &first_sources,

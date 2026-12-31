@@ -530,7 +530,7 @@ impl Operations {
             .unwrap_or(false);
         if renames {
             log::debug!("move renames in place; freeing scan preview {preview_id} it would never read");
-            self.cancel_scan_preview(&preview_id);
+            self.stores().previews().let_go(&preview_id);
             config.preview_id = None;
         }
         config

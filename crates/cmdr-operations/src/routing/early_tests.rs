@@ -627,3 +627,118 @@ async fn an_agents_start_can_be_canceled_while_its_checked() {
         rig.assert_no_trace("an agent's", &before);
     }
 }
+
+/// Asks for the scan preview `id` over `from/`, as the dialog did right before its copy.
+async fn ask_for_preview(rig: &Rig, id: &str) {
+    let sink = Arc::new(crate::event_sinks::CollectorScanPreviewSink::new());
+    let started = rig.engine.start_scan_preview(
+        sink,
+        id.to_string(),
+        vec![app_path_of(&rig.dir.join("from"))],
+        root_volume_id(),
+        50,
+        crate::types::ScanPreviewPurpose::Transfer,
+        cmdr_fs::os_junk_files::OsJunkFiles::Include,
+    );
+    started.await.expect("it answers");
+}
+
+/// Nothing walks for `id`, and nothing it counted stays.
+fn assert_nobody_walks(rig: &Rig, id: &str, what: &str) {
+    let previews = rig.engine.stores().previews();
+    assert!(previews.in_flight_state(id).is_none(), "{what}: nothing walks");
+    assert!(
+        rig.engine.get_scan_preview_totals(id).is_none(),
+        "{what}: and nothing is kept"
+    );
+}
+
+/// The window hands its dialog's preview over with the start and never frees it after that (#1975). One
+/// refused before it could claim the preview lets it go, whichever of the two the engine heard of first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_start_leaves_no_preview_walking() {
+    for (sources, to) in [("people", "root"), ("from/a.txt", "gone")] {
+        for preview_first in [true, false] {
+            let what = format!("{sources} to {to}, its preview first: {preview_first}");
+            let rig = Rig::new();
+            let mut asked = Asked {
+                to,
+                ..rig.asked(true, &[sources], "to")
+            };
+            asked.config.preview_id = Some("p".into());
+            if preview_first {
+                ask_for_preview(&rig, "p").await;
+            }
+            let held = rig.begin(asked).await;
+            if held.started.is_ok() {
+                assert_eq!(held.let_go().await, PreparedAs::Refused, "{what}");
+            }
+            if !preview_first {
+                ask_for_preview(&rig, "p").await;
+            }
+            assert_nobody_walks(&rig, "p", &what);
+        }
+    }
+}
+
+/// A compress has no early id, and its dialog hands its preview over all the same.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_compress_leaves_no_preview_walking() {
+    for preview_first in [true, false] {
+        let rig = Rig::new();
+        let config = VolumeCopyConfig {
+            preview_id: Some("p".into()),
+            ..VolumeCopyConfig::default()
+        };
+        if preview_first {
+            ask_for_preview(&rig, "p").await;
+        }
+        let refused = rig.engine.start_volume_compress(
+            Arc::clone(&rig.heard) as Arc<dyn OperationEventSink>,
+            root_volume_id(),
+            app_paths_of(&[rig.dir.join("from/a.txt")]),
+            test_volume_id("gone"),
+            "/all.zip".into(),
+            config,
+            None,
+            Initiator::User,
+        );
+        refused.await.expect_err("the drive is gone");
+        if !preview_first {
+            ask_for_preview(&rig, "p").await;
+        }
+        assert_nobody_walks(&rig, "p", &format!("its preview first: {preview_first}"));
+    }
+}
+
+/// A Cancel ends the start in the middle of its checks, which then go on to their end. The preview that
+/// comes after all that still walks nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_that_comes_after_its_start_was_canceled_walks_nothing() {
+    use crate::host::OperationVolumes;
+    for is_move in [false, true] {
+        let rig = Rig::new();
+        let share: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Share").with_space_info(1_000_000, 1_000_000));
+        let (id, root) = (test_volume_id("share"), share.root().to_owned());
+        rig.engine.volumes().register(&id, Arc::clone(&share));
+        rig.engine.volumes().play_share(&id, &root, Ok(share));
+        let engine = (*rig.engine).clone();
+        rig.engine.volumes().on_volume_arrival(Box::new(move |_| {
+            for row in engine.list_operations() {
+                engine.cancel_operation(&OperationId::from_wire(row.operation_id.as_str()));
+            }
+        }));
+        let mut asked = Asked {
+            to: "share",
+            dest: "/".into(),
+            ..rig.asked(is_move, &["from/a.txt"], "to")
+        };
+        asked.config.preview_id = Some("p".into());
+
+        rig.start(asked).await.expect("it had started");
+        assert_eq!(rig.heard.cancelled.lock_ignore_poison().len(), 1);
+
+        ask_for_preview(&rig, "p").await;
+        assert_nobody_walks(&rig, "p", &format!("is a move: {is_move}"));
+    }
+}

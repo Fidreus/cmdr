@@ -69,8 +69,9 @@ enum PreviewPhase {
         /// Drives the TTL safety net (`prune_expired`). See `SCAN_RESULT_TTL`.
         settled_at: Instant,
     },
-    /// An operation asked for it before it was registered, and walks for itself: the start that comes
-    /// later walks nothing. It ages out under the same TTL.
+    /// No operation wants it any more: one asked for it before it was registered and walks for itself,
+    /// or ended without it ([`ScanPreviews::let_go`]). A start that comes later walks nothing, and a
+    /// walk on its way out leaves nothing. It ages out under the same TTL.
     NotNeeded(Instant),
 }
 
@@ -82,6 +83,24 @@ struct PreviewEntry {
     /// to its own walk, because `take_cached_scan_result` REMOVES what it reads
     /// and two claimants would race for one consumable result.
     claim: Option<OperationId>,
+}
+
+impl PreviewEntry {
+    /// The note for an id whose preview nobody needs.
+    fn not_needed() -> Self {
+        Self {
+            phase: PreviewPhase::NotNeeded(crate::rt::now()),
+            claim: None,
+        }
+    }
+
+    /// Stops a walk under way, and leaves the note in its place.
+    fn stop_for_good(&mut self) {
+        if let PreviewPhase::InFlight(state) = &self.phase {
+            state.cancelled.store(true, Ordering::Relaxed);
+        }
+        *self = Self::not_needed();
+    }
 }
 
 /// How long a settled preview entry lives before the TTL safety net evicts it.
@@ -258,7 +277,8 @@ impl ScanPreviews {
     /// The single choke point for a settled entry, so the TTL sweep can't be
     /// forgotten by a new call site and the coherence canary below sees every
     /// completed walk. A preview nobody registered still settles (an entry is
-    /// created), which keeps a late worker from silently dropping its result.
+    /// created), which keeps a late worker from silently dropping its result. One
+    /// nobody needs any more leaves nothing: its result has no reader.
     pub(crate) fn settle_preview(&self, preview_id: &str, outcome: ScanOutcome, result: Option<CachedScanResult>) {
         // The incoherent shape: a completed walk that counted files but recorded no
         // per-source result. Downstream that reads as "no information", and a copy
@@ -285,18 +305,19 @@ impl ScanPreviews {
         {
             let mut previews = self.write();
             prune_expired(&mut previews);
-            let claim = previews.remove(preview_id).and_then(|entry| entry.claim);
-            previews.insert(
-                preview_id.to_string(),
-                PreviewEntry {
+            let entry = previews.remove(preview_id);
+            let settled = match entry {
+                Some(unneeded) if matches!(unneeded.phase, PreviewPhase::NotNeeded(_)) => unneeded,
+                entry => PreviewEntry {
                     phase: PreviewPhase::Settled {
                         outcome,
                         result: result.map(Box::new),
                         settled_at: crate::rt::now(),
                     },
-                    claim,
+                    claim: entry.and_then(|entry| entry.claim),
                 },
-            );
+            };
+            previews.insert(preview_id.to_string(), settled);
         }
         self.settled.notify_waiters();
     }
@@ -341,10 +362,9 @@ impl ScanPreviews {
     /// needed in the same write: ❌ never two walks of one tree.
     pub(crate) fn claim_preview(&self, preview_id: &str, operation_id: &OperationId) -> PreviewClaim {
         let mut previews = self.write();
-        let entry = previews.entry(preview_id.to_string()).or_insert_with(|| PreviewEntry {
-            phase: PreviewPhase::NotNeeded(crate::rt::now()),
-            claim: None,
-        });
+        let entry = previews
+            .entry(preview_id.to_string())
+            .or_insert_with(PreviewEntry::not_needed);
         let claimed = match &entry.phase {
             PreviewPhase::NotNeeded(_) => return PreviewClaim::Unknown,
             PreviewPhase::InFlight(_) => PreviewClaim::Waiting,
@@ -386,23 +406,32 @@ impl ScanPreviews {
         }
     }
 
-    /// Ends a claim AND frees the preview: cancels a still-running walk so it stops
-    /// working for nobody, and drops any result. For every path where the owner
-    /// stops without consuming (cancel, error, a queued op cancelled before
+    /// Ends a claim AND lets the preview go ([`Self::let_go`]). For every path where the
+    /// owner stops without consuming (cancel, error, a queued op cancelled before
     /// admission, the panic net). Idempotent, and a no-op for a preview nobody
     /// claimed.
     pub(crate) fn abandon_claim(&self, preview_id: &str) {
         let mut previews = self.write();
-        let Some(entry) = previews.get(preview_id) else {
-            return;
-        };
+        if let Some(entry) = previews.get_mut(preview_id)
+            && entry.claim.is_some()
+        {
+            entry.stop_for_good();
+        }
+    }
+
+    /// Ends the preview of an operation that goes without it: a walk under way stops, a result is
+    /// dropped, and a start still on its way walks nothing. For an operation that ends, or no longer
+    /// wants its preview, before it claimed it: its dialog handed the preview over and frees it no
+    /// more (#1975). One another operation claimed stays that one's. Idempotent, ❗ which
+    /// `cancel_scan_preview` isn't: a second cancel drops the first one's note.
+    pub(crate) fn let_go(&self, preview_id: &str) {
+        let mut previews = self.write();
+        let entry = previews
+            .entry(preview_id.to_string())
+            .or_insert_with(PreviewEntry::not_needed);
         if entry.claim.is_none() {
-            return;
+            entry.stop_for_good();
         }
-        if let PreviewPhase::InFlight(state) = &entry.phase {
-            state.cancelled.store(true, Ordering::Relaxed);
-        }
-        previews.remove(preview_id);
     }
 
     /// Tries to get cached scan results for a preview, removing them from cache.

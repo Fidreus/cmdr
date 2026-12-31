@@ -102,8 +102,17 @@ impl OperationManager {
         }
     }
 
-    /// Takes a reserved operation that never started off the list.
+    /// Takes a reserved operation that never started off the list, and lets its dialog's preview go. One
+    /// the start claimed meanwhile is `spawn_managed`'s to let go.
     pub(crate) fn free_reserved(&self, operation_id: &OperationId) {
+        let preview_id = {
+            let mut inner = self.inner.lock_ignore_poison();
+            let record = inner.records.get_mut(operation_id);
+            record.and_then(|record| record.descriptor.preview_id.take())
+        };
+        if let Some(preview_id) = preview_id {
+            self.previews.let_go(&preview_id);
+        }
         self.free_and_remove(operation_id);
         self.emit_changed();
     }
@@ -115,7 +124,7 @@ impl OperationManager {
     /// ❗ Nothing was touched and nothing journaled, so there's nothing to put back whichever Cancel
     /// it was, and the history never hears of it. The rest of a stopped job goes back to it, in the same moment.
     pub(crate) fn cancel_if_preparing(&self, operation_id: &OperationId) -> bool {
-        let (preparing, operation_type, preview_id, picked, goes_on) = {
+        let (preparing, operation_type, picked, goes_on) = {
             let mut inner = self.inner.lock_ignore_poison();
             let Some(record) = inner.records.get_mut(operation_id) else {
                 return false;
@@ -124,17 +133,12 @@ impl OperationManager {
                 return false;
             };
             let operation_type = record.descriptor.operation_type;
-            let preview_id = record.descriptor.preview_id.take();
             let picked = record.descriptor.summary.items.as_ref().map_or(1, |items| items.count);
             inner.canceled_starts.insert(operation_id.clone());
             let goes_on = inner.starting_rest_canceled(operation_id);
-            (preparing, operation_type, preview_id, picked, goes_on)
+            (preparing, operation_type, picked, goes_on)
         };
         log::info!(target: "op_manager", "cancel op={operation_id} before it started");
-        // A preview the start claimed meanwhile is let go by `spawn_managed`.
-        if let (Some(preview_id), Some(inner)) = (preview_id, self.engine.upgrade()) {
-            super::super::Operations { inner, starting: None }.cancel_scan_preview(&preview_id);
-        }
         preparing.events.emit_cancelled(WriteCancelledEvent {
             operation_id: operation_id.to_string(),
             operation_type,
