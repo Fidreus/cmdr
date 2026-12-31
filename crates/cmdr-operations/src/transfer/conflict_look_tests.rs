@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, wait_until};
 use cmdr_fs::volume::{EntryKind, InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::types::OperationId;
 use futures_util::FutureExt;
@@ -241,14 +241,14 @@ async fn run_through(
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     let _registered = engine.register_state(OPERATION, Arc::clone(&state));
     let (asked, there) = (AtomicUsize::new(0), place.clone());
-    let (canceler, cancel_after) = (engine.clone(), through.as_ref().and_then(|t| t.cancel_after));
+    let (canceler, cancel_once) = (engine.clone(), through.as_ref().and_then(|t| t.cancel_once.clone()));
     let events = Arc::new(
         ConflictResponderSink::scripted(&engine, OPERATION, &state, answers.iter().copied()).on_prompt(move || {
             while_asked(&there, asked.fetch_add(1, Ordering::Relaxed));
-            if let Some(wait) = cancel_after {
+            if let Some(once) = cancel_once.clone() {
                 let engine = canceler.clone();
                 std::thread::spawn(move || {
-                    std::thread::sleep(wait);
+                    wait_until(PATIENCE, "the moment to cancel", || once());
                     engine.cancel_write_operation(&OperationId::from_wire(OPERATION), false);
                 });
             }
@@ -329,8 +329,8 @@ async fn run_through(
 /// What stands in front of the destination volume.
 struct Through {
     volume: Arc<dyn Volume>,
-    /// Cancels the transfer this long after a question goes out.
-    cancel_after: Option<Duration>,
+    /// Cancels the transfer once this holds, from when a question goes out.
+    cancel_once: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
 /// When [`Meddler`] acts.
@@ -426,7 +426,7 @@ async fn run_meddled(
     };
     let through = Through {
         volume: Arc::new(meddler),
-        cancel_after: None,
+        cancel_once: None,
     };
     let while_asked = move |place: &Place, asked| {
         while_asked(place, asked);
@@ -784,9 +784,10 @@ async fn a_cancel_ends_a_look_that_waits_for_a_lost_share() {
         place.save("src/a.txt", INCOMING, 2_000_000);
         place.save("dst/a.txt", SHOWN, 1_000_000);
         let share = OutageVolume::wrap(Arc::clone(place.volume_of("dst")), &format!("look-{way:?}"));
+        let waited_for = Arc::clone(&share);
         let through = Through {
             volume: Arc::clone(&share) as Arc<dyn Volume>,
-            cancel_after: Some(Duration::from_millis(100)),
+            cancel_once: Some(Arc::new(move || waited_for.reconnect_attempts() > 0)),
         };
         let went = move |_: &Place, _| share.go_away();
         let ran = run_through(way, place, &["a.txt"], &[(Overwrite, false)], went, Some(through)).await;
@@ -870,10 +871,10 @@ async fn an_answer_on_a_volume_of_one_folder_is_held_to_the_item_in_that_folder(
     std::fs::create_dir(disk.join("dst")).unwrap();
     std::fs::write(disk.join("dst/a.txt"), SHOWN).unwrap();
     let volume =
-        cmdr_local::LocalPosixVolume::local_folder("Folder", disk.join(""), crate::host::testing::pane_order_host());
+        cmdr_local::LocalVolume::local_folder("Folder", disk.join(""), crate::host::testing::pane_order_host());
     let through = Through {
         volume: Arc::new(volume),
-        cancel_after: None,
+        cancel_once: None,
     };
     let there = Arc::clone(&disk);
     let saved = move |_: &Place, asked| {
