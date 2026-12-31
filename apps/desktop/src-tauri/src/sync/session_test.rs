@@ -328,7 +328,7 @@ async fn a_missing_root_is_typed_per_side() {
 
 #[tokio::test]
 async fn an_unknown_volume_is_refused_before_a_session_opens() {
-    let missing = cmdr_sync::presets::SyncLocation {
+    let missing = SyncLocation {
         volume_id: test_volume_id("sync-test-no-such-volume"),
         path: "/x".to_string(),
     };

@@ -548,7 +548,6 @@ describe('drag-drop-controller', () => {
       const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
       controller.handleDragOver({ x: 5, y: 5 })
       expect(lastOverlayArgs()[4]).toBe('copy')
-
       controller.handleDrop([inside], { x: 5, y: 5 })
       await flushDrop()
       expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')

@@ -49,7 +49,7 @@ impl EngineEvents for JournalAsTheyLeave {
     fn renamed_item_back(&self, _: RenamedItemBack) {}
     fn leftovers_kept(&self, _: LeftoversKeptEvent) {}
     fn item_left(&self, _place: &app_path::AppPath) {}
-    fn queued_operation_canceled(&self, _operation_id: &cmdr_operation_log::types::OperationId) {}
+    fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
     fn instant_mutation_settled(&self, _: InstantMutationFact) {}
     fn rollback_settled(&self, _: Initiator, _: bool, _: &RollbackReport) {}
     fn error_report(&self, _: OperationErrorReport) {}

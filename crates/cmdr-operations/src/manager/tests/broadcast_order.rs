@@ -42,7 +42,7 @@ impl EngineEvents for GatedQueueEvents {
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn item_left(&self, _place: &cmdr_fs::app_path::AppPath) {}
-    fn queued_operation_canceled(&self, _operation_id: &cmdr_operation_log::types::OperationId) {}
+    fn queued_operation_canceled(&self, _operation_id: &OperationId) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
     fn error_report(&self, _report: OperationErrorReport) {}
