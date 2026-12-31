@@ -52,6 +52,12 @@ const ONLINE_ONLY_ANSWER_TIMEOUT_MS = 90_000
  *  finished, or after a cancel. */
 export type CountStopped = 'nothingCounted' | 'partlyCounted'
 
+/** What a walk counts, read from the dialog's props before any await. */
+interface WalkRequest {
+  sourcePaths: string[]
+  sourceVolumeId: string
+}
+
 export interface DeleteScanStateDeps {
   getSourcePaths: () => string[]
   /** Routes the walk through the Volume trait for non-local volumes (MTP, SMB). */
@@ -101,6 +107,8 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
    *  it may connect to the share first; a confirm that beats the answer meets the same refusal
    *  at the start. */
   let hiddenLinks = $state<HiddenLinksDoubt | null>(null)
+  /** Counts the asks above, so an old answer never replaces a newer one. */
+  let hiddenLinksAsk = 0
   /** Selected items a permanent delete can't remove whole, once the walk finished. A trash doesn't mind
    *  them, so only the dialog's permanent mode acts on it. */
   let blockedSources = $state.raw<BlockedDeleteSource[]>([])
@@ -143,10 +151,7 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
    * (`transfer-scan-state.svelte.ts` says more).
    */
   async function startScan() {
-    const request = {
-      sourcePaths: deps.getSourcePaths(),
-      sourceVolumeId: deps.getSourceVolumeId(),
-    }
+    const request = readRequest()
     // Subscribe to events BEFORE starting scan (avoid missing fast completions)
     keepListener(
       await onScanPreviewProgress((event) => {
@@ -202,8 +207,15 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
     )
 
     if (deps.getDestroyed()) return
+    await walk(request)
+  }
 
-    // Start the scan
+  function readRequest(): WalkRequest {
+    return { sourcePaths: deps.getSourcePaths(), sourceVolumeId: deps.getSourceVolumeId() }
+  }
+
+  /** Starts one walk under a fresh id. The listeners are up already, and follow the newest id. */
+  async function walk(request: WalkRequest) {
     isScanning = true
     const mintedId = crypto.randomUUID()
     previewId = mintedId
@@ -215,6 +227,12 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
       progressIntervalMs,
       request.sourceVolumeId,
     )
+    if (deps.getDestroyed()) {
+      void cancelScanPreview(mintedId)
+      return
+    }
+    // `recount` took this walk's place while its start was on the way.
+    if (previewId !== mintedId) return
     if ('refusal' in result) {
       previewId = null
       // Nothing was walked and no preview exists. For the home folder the dialog
@@ -228,19 +246,37 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
       }
       isScanning = false
       settleOnlineOnlyAnswer()
-      return
     }
-    if (deps.getDestroyed()) void cancelScanPreview(mintedId)
   }
 
   async function askAboutHiddenLinks(): Promise<void> {
+    const ask = ++hiddenLinksAsk
     const answer = await checkHiddenLinks(deps.getSourcePaths(), deps.getSourceVolumeId())
-    if (!deps.getDestroyed() && answer?.type === 'folders_may_be_links') hiddenLinks = answer
+    if (deps.getDestroyed() || ask !== hiddenLinksAsk) return
+    hiddenLinks = answer?.type === 'folders_may_be_links' ? answer : null
   }
 
   /** Starts the walk. Called from the dialog's `onMount`; confirm awaits `scanStarted`. */
   function start() {
     scanStarted = startScan()
+    if (deps.getMayHoldHiddenLinks()) void askAboutHiddenLinks()
+  }
+
+  /** Counts the same items again after a walk that stopped, from zero (`recount-when-back.svelte.ts`). The
+   *  stopped walk's preview is freed, and what the share says of hidden links is asked again: a share that
+   *  was away couldn't say. */
+  function recount() {
+    freePreview()
+    filesFound = 0
+    dirsFound = 0
+    bytesFound = 0
+    currentDir = null
+    expectedFilesTotal = null
+    throughput.reset()
+    filesPerSec = null
+    bytesPerSec = null
+    countStopped = null
+    scanStarted = walk(readRequest())
     if (deps.getMayHoldHiddenLinks()) void askAboutHiddenLinks()
   }
 
@@ -272,6 +308,7 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
 
   return {
     start,
+    recount,
     awaitOnlineOnlyAnswer,
     freePreview,
     cleanup,

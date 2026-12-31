@@ -41,6 +41,8 @@
     import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { createDeleteScanState, type HiddenLinksDoubt } from './delete-scan-state.svelte'
+    import { recountWhenBack } from './recount-when-back.svelte'
+    import { getVolumes } from '#lib/stores/volume-store.svelte.js'
     import type { QueuedConfirmKey } from '../write-operation-types'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat, swallowRestOfConfirm } from '../start-in-background-key'
     import { pressOfQueuedKey, startsInBackground, type StartPress } from '../background-by-default'
@@ -257,6 +259,17 @@
      *  line this renders, the dialog just sits there and nothing says the press
      *  didn't take. Cleared by the next press. */
     let handedBackForOnlineOnly = $state(false)
+
+    recountWhenBack({
+        getVolumeInfo: () => getVolumes().find((volume) => volume.id === sourceVolumeId),
+        getCountStopped: () => scan.countStopped,
+        getConfirming: () => confirming,
+        recount: () => {
+            log.info('The volume is back, so the items are counted again')
+            scan.recount()
+        },
+    })
+
     // Priced as a permanent delete only: a trash is unpriced, so it gets no line.
     const costRequest = $derived(
         costRequestFor({

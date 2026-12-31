@@ -217,6 +217,13 @@ drive and on `\\localhost\C$` the dialog read "0 bytes / 0 files", which reads a
 stopped there is still open (the issue is unreproduced; the walk's `scan_preview` / `scan_watchdog` log lines around the
 confirm say which).
 
+**It counts again once the server is back** (`recount-when-back.svelte.ts`), from zero and under a new preview id, so
+the line goes and the tallies climb. Once per live spell of the volume, as the pane's own retry
+(`../../file-explorer/pane/connect/live-retry.svelte.ts`): a count that stops while the server answers has another
+reason. ❌ Never while a confirm is on its way, which names the walk it saw. What the share says of hidden links is
+asked again too, since a share that was away couldn't say. Only a volume with a session of its own: a drive's walk
+decides trash or delete for online-only files, and a confirm waits for its first answer alone.
+
 **A dismiss can land before the scan is under way.** The start is async (four listener registrations, then the IPC), so
 `startScan` reads its props before the first await, and a dialog that closed keeps no listener and no preview it
 started. Why a prop read after unmount throws, and the rule both scanning dialogs follow: `../DETAILS.md` § "A dialog's
