@@ -19,4 +19,9 @@ impl ScanSource for NfsVolume {
     fn scan_list<'a>(&'a self, path: &'a AppPath) -> Walking<'a, Vec<FileEntry>> {
         Box::pin(async move { self.list_directory_impl(path, None, None).await })
     }
+
+    /// Both read the same attributes, and a link says it's one.
+    fn rows_answer_for_a_stat(&self) -> bool {
+        true
+    }
 }

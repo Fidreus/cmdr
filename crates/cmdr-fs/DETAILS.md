@@ -2201,6 +2201,12 @@ everything on `scan_walk`) asks per entry; one whose per-path scan is a bounded 
 (in-memory, archive) asks per source path, which is the smallest unit of waiting it has. `volume::conformance`'s
 `assert_batch_scan_stops_when_told` and `assert_batch_scan_asks_inside_the_walk` pin which is which.
 
+**Loose files picked in one folder come off one listing of it** (`scan_walk::picked_rows`), from 16 of them
+(`ONE_LISTING_FROM`) and only where a backend's rows say what its stat does (`ScanSource::rows_answer_for_a_stat`: SFTP,
+WebDAV, NFS). A link, a row without a size, a name the listing doesn't hold, and a folder that won't list go to their
+own stat. **Why not always**: a few files in a huge folder are cheaper one by one, and no size is known before the
+listing. **Why not S3**: a file's own date is on its HEAD alone, and a copy decides "older" by it.
+
 **A read the walk may abandon races the stop.** Between boundaries, a stop waits out the read in flight: one round trip
 on a share, but a listing in a restic snapshot can wait on the repo's whole index load, minutes on a big repo. A
 `ScanSource` whose reads survive their future being dropped answers `abandons_reads_on_stop()`, and `scan_walk` races

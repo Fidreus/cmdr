@@ -420,6 +420,8 @@ mod read_ahead_test;
 #[cfg(test)]
 mod reconnect_test;
 #[cfg(test)]
+mod scan_test;
+#[cfg(test)]
 mod sharing_test;
 #[cfg(test)]
 mod slow_server_test;

@@ -11,7 +11,9 @@
 //! ❗ **The walk lists, it never stats a child.** A stat is a round trip and a
 //! listing already carries every child's size and type, so a 1,000-file folder
 //! costs one round trip per DIRECTORY instead of one per file. Over a 50 ms link
-//! that is the difference between a second and a minute.
+//! that is the difference between a second and a minute. The picked items themselves
+//! ([`scan_trees`]) come off one listing of their folder too, once there are
+//! [`ONE_LISTING_FROM`] of them in it and the backend says its rows answer for a stat.
 //!
 //! ❌ **Nothing here consults a listing cache.** A backend whose watcher backs
 //! the claim may short-circuit its own batch scan against
@@ -34,10 +36,11 @@
 //! owner and the walk carries on from the directory it was listing.
 
 use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::pin::Pin;
 
-use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, Namer, respelled_text};
+use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, Namer, PathArithmetic, respelled_text};
 use crate::entry::FileEntry;
 use crate::error_detail::ErrorDetail;
 use crate::log_error::{ErrorLogText, ErrorText, write_plain};
@@ -49,6 +52,11 @@ use crate::volume::{NotAChildName, VolumeError};
 /// step of the walk hands back a boxed one, and so does every [`ScanSource`]
 /// method an implementor writes.
 pub type Walking<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
+
+/// From how many picked items in one folder a scan lists the folder rather than ask about each.
+/// A few items in a huge folder are cheaper one by one, and nothing says how big a folder is before
+/// it's listed; past this many, a listing costs at most what opening the folder did.
+pub(crate) const ONE_LISTING_FROM: usize = 16;
 
 /// The two operations a tree walk needs from a backend.
 ///
@@ -68,6 +76,17 @@ pub trait ScanSource: Sync {
 
     /// One directory's children, each carrying its own type and size.
     fn scan_list<'a>(&'a self, path: &'a AppPath) -> Walking<'a, Vec<FileEntry>>;
+
+    /// Whether a row of [`scan_list`](Self::scan_list) says of an entry what
+    /// [`scan_stat`](Self::scan_stat) does: its kind, size, and dates. Then [`scan_trees`] may ask
+    /// for the folder once, in place of each picked item in it. A link, or a row without a size, is
+    /// always asked about by itself.
+    ///
+    /// ❌ Off by default. S3 stays off: a file's own date is only on its HEAD, and a copy decides
+    /// "older" by it.
+    fn rows_answer_for_a_stat(&self) -> bool {
+        false
+    }
 
     /// Whether [`scan_trees`] keeps every file's size and date in
     /// `BatchScanResult::files`, for a backend whose operations are billed per
@@ -119,7 +138,7 @@ pub fn scan_tree<'a>(
 ) -> Walking<'a, CopyScanResult> {
     Box::pin(async move {
         let mut files = None;
-        scan_tree_keeping(source, path, boundary, &mut files).await
+        scan_tree_keeping(source, path, None, boundary, &mut files).await
     })
 }
 
@@ -165,17 +184,72 @@ impl ErrorLogText for RefusedListedName {
     }
 }
 
-/// [`scan_tree`], pushing every file onto `files` when it's `Some`.
+/// The rows of the folders that hold [`ONE_LISTING_FROM`] or more of `paths`, by path, where the
+/// source's rows may answer for a stat. ❗ Only for the paths asked about: whatever is missing here
+/// (a link, a row without a size, a name the folder spells another way, a folder that can't be
+/// listed) gets its own stat, which has the last word on it.
+async fn picked_rows(
+    source: &dyn ScanSource,
+    paths: &[AppPathBuf],
+    boundary: &ScanBoundary<'_>,
+) -> Result<HashMap<AppPathBuf, FileEntry>, VolumeError> {
+    let mut rows = HashMap::new();
+    if !source.rows_answer_for_a_stat() || paths.len() < ONE_LISTING_FROM {
+        return Ok(rows);
+    }
+    let mut picked: HashMap<&AppPath, HashSet<&AppPath>> = HashMap::new();
+    for path in paths {
+        if let Some(folder) = path.parent() {
+            picked.entry(folder).or_default().insert(path);
+        }
+    }
+    for (dir, picked) in picked
+        .into_iter()
+        .filter(|(_, picked)| picked.len() >= ONE_LISTING_FROM)
+    {
+        boundary.check().await?;
+        let listed = boundary
+            .through_outages(dir, || unless_stopped(source, boundary, source.scan_list(dir)))
+            .await;
+        let entries = match listed {
+            Ok(entries) => entries,
+            // Stopped, or the connection is gone: asking about each would end the same way, one wait later.
+            Err(e) if matches!(e, VolumeError::Cancelled(_)) || e.transport_fault().is_some() => return Err(e),
+            Err(_) => continue,
+        };
+        let folder = ListedFolder::new(dir);
+        for entry in entries {
+            if entry.is_symlink || (!entry.is_directory && entry.size.is_none()) {
+                continue;
+            }
+            if let Ok(path) = child_of(&folder, dir, &entry.name.wire())
+                && picked.contains(&*path)
+            {
+                rows.insert(path, entry);
+            }
+        }
+    }
+    Ok(rows)
+}
+
+/// [`scan_tree`], pushing every file onto `files` when it's `Some`. `row` is the top's own row, when
+/// a listing of its folder answered for it.
 fn scan_tree_keeping<'a>(
     source: &'a dyn ScanSource,
     path: &'a AppPath,
+    row: Option<FileEntry>,
     boundary: &'a ScanBoundary<'a>,
     files: &'a mut Option<Vec<ScannedFile>>,
 ) -> Walking<'a, CopyScanResult> {
     Box::pin(async move {
-        let top = boundary
-            .through_outages(path, || unless_stopped(source, boundary, source.scan_stat(path)))
-            .await?;
+        let top = match row {
+            Some(row) => row,
+            None => {
+                boundary
+                    .through_outages(path, || unless_stopped(source, boundary, source.scan_stat(path)))
+                    .await?
+            }
+        };
         if !top.is_directory {
             let size = top.size.unwrap_or(0);
             keep(files, &top);
@@ -241,8 +315,10 @@ pub fn scan_trees<'a>(
     Box::pin(async move {
         let mut per_path = Vec::with_capacity(paths.len());
         let mut files = source.keeps_files().then(Vec::new);
+        let mut rows = picked_rows(source, paths, boundary).await?;
         for path in paths {
-            let scan = scan_tree_keeping(source, path, boundary, &mut files).await?;
+            let row = rows.remove(path);
+            let scan = scan_tree_keeping(source, path, row, boundary, &mut files).await?;
             per_path.push((path.clone(), scan));
         }
         Ok(BatchScanResult {
