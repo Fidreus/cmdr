@@ -384,6 +384,12 @@ impl WriterJournal {
         self.open.timer_sleeps()
     }
 
+    /// Whether the timer's thread is gone: nothing but this journal holds the open operations.
+    #[cfg(test)]
+    pub(crate) fn timer_ended(&self) -> bool {
+        Arc::strong_count(&self.open) == 1
+    }
+
     /// Do what the timer does each time it wakes, on this thread.
     #[cfg(test)]
     pub(crate) fn fire_timer(&self) {

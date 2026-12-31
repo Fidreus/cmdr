@@ -4,6 +4,7 @@
 //! [`retention_tests`](super::retention_tests) module (split out to keep each test
 //! file under the length budget); they share [`fresh`] from here.
 
+use super::offer::held::{HeldWriter, Queued};
 use super::*;
 use crate::store::{
     OperationLogStore, operation_log_db_path, ops_in_rolling_back, read_inverse_op, read_operation,
@@ -826,4 +827,23 @@ fn a_batch_waits_for_another_program_to_let_go_of_the_history() {
 
     assert_eq!(finalize_done(&writer, "op").rollback_unit_rows, 2);
     letting_go.join().expect("the other program");
+}
+
+/// A flush says that what came before it is written, so a writer that goes with the flush still
+/// waiting has to be an `Err`: that caller's rows went with it.
+#[test]
+fn a_flush_whose_writer_goes_before_answering_is_refused() {
+    let (writer, queue) = HeldWriter::new();
+    let flushing = thread::spawn(move || writer.flush_blocking());
+
+    let waiting = queue.next();
+    assert!(
+        matches!(waiting, Some(Queued::CaughtUp(_))),
+        "the flush waits in the queue"
+    );
+    // The writer ends without having answered.
+    drop(waiting);
+
+    let answer = flushing.join().expect("the flushing thread");
+    assert!(matches!(answer, Err(OperationLogStoreError::Io(_))), "got {answer:?}");
 }

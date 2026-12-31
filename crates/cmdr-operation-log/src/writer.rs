@@ -476,13 +476,10 @@ impl OperationLogWriter {
         self.send(WriteMessage::BuildTreeIndexes(registry))
     }
 
-    /// Block until all prior messages are committed.
+    /// Block until all prior messages are committed. An `Err` means the writer is gone,
+    /// so nobody can say whether they are.
     pub fn flush_blocking(&self) -> Result<(), OperationLogStoreError> {
-        let (tx, rx) = mpsc::channel();
-        self.send(WriteMessage::Flush(tx))?;
-        // Unlike `ask`, a writer that goes before it answers is no refusal here.
-        let _ = rx.recv();
-        Ok(())
+        self.ask(WriteMessage::Flush)
     }
 
     /// Shut the writer down and join its thread (in the browser build, close its

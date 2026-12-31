@@ -46,8 +46,8 @@ pub(crate) mod held {
         Rows(Vec<JournalItem>),
         /// Rows to commit before their items are written; the sender answers whether they are.
         Intended(Vec<JournalItem>, mpsc::Sender<Result<(), OperationLogStoreError>>),
-        /// Somebody waits until everything queued before this is written; dropping the sender
-        /// tells them it is.
+        /// Somebody waits until everything queued before this is written; an answer tells them it
+        /// is, and dropping the sender that the writer is gone.
         CaughtUp(mpsc::Sender<()>),
         /// The operation's end; dropping it answers the finalize as a gone writer would.
         End,

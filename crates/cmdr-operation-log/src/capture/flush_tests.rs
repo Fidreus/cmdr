@@ -382,7 +382,7 @@ fn the_timer_wakes_on_its_own_with_no_further_row() {
         journal.record_items(&op, vec![row(name)]);
         journal.step_clock(FLUSH_INTERVAL);
         assert_eq!(next_batch(&held), named(&[(seq as i64, name)]));
-        drop(next_catch_up(&held));
+        next_catch_up(&held).send(()).expect("the timer waits");
     }
 }
 
@@ -422,8 +422,33 @@ fn a_writer_that_falls_behind_is_handed_one_batch_and_the_rest_waits_in_order() 
         journal.step_clock(FLUSH_INTERVAL);
     }
     assert!(held.already_queued().is_none(), "the timer waits for the writer");
-    drop(behind);
+    behind.send(()).expect("the timer waits");
     assert_eq!(next_batch(&held), named(&[(1, "b"), (2, "c"), (3, "d")]));
+}
+
+/// A writer that goes while the timer waits for it ends the timer and nothing else: the operation
+/// records on and ends as ever, so no file change stops or runs again over it.
+#[test]
+fn a_writer_that_goes_ends_the_timer_and_the_operation_carries_on() {
+    let (writer, held) = HeldWriter::new();
+    let journal = WriterJournal::stepped_with_timer(writer);
+    let op = OperationId::from_wire("op");
+    journal.open(header(&op, OpKind::Copy));
+    journal.record_items(&op, vec![row("a")]);
+    journal.step_clock(FLUSH_INTERVAL);
+    assert_eq!(next_batch(&held), named(&[(0, "a")]));
+    drop(next_catch_up(&held));
+    // The queue still takes messages, so a timer that went on would hand over the next row.
+    wait_until(Duration::from_secs(6), "the timer's thread to end", || {
+        journal.timer_ended()
+    });
+    journal.record_items(&op, vec![row("b")]);
+    journal.step_clock(FLUSH_INTERVAL);
+    assert!(held.already_queued().is_none(), "nobody offers rows any more");
+
+    drop(held);
+    journal.record_items(&op, vec![row("c")]);
+    journal.finalize(&op, ended(OpKind::Copy));
 }
 
 /// With no room in the queue the timer leaves the rows where they are, and neither it nor an

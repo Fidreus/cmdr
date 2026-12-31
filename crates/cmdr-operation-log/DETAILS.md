@@ -500,6 +500,9 @@ How the timer, a full batch, the op's end, and a retraction stay out of each oth
 - **After offering it waits, with nothing locked, until the writer has caught up.** ❗ Else a writer that stands still
   for minutes would find a message per op per tick in its bounded queue, and once that's full an op's own batch blocks
   on the database.
+- **A writer that goes meanwhile ends the timer's thread, and nothing else.** `flush_blocking` answers `Err` then, since
+  nobody can say whether the rows before it are written. The operations carry on, and each send of theirs logs that the
+  writer is gone.
 - **A row for an op that isn't open is dropped with a warning**: its counts are settled, and a fresh accumulator would
   start `seq` at 0 again and get flushed.
 
