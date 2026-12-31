@@ -161,8 +161,9 @@ pub(crate) fn copy_files_with_progress_inner(
         TreeLanding::under_native(destination, &config.leaves),
     );
     let tree = state.transfer_tree.reporter();
-    state.endings.plan(scan_result.file_count, scan_result.total_bytes);
+    // Ahead of the plan, whose files don't have them: a copy that stops counts both as not done.
     leave_out_unwalked(events, operation_id, state, sources, &scan_result);
+    state.endings.plan(scan_result.file_count, scan_result.total_bytes);
 
     // Nor what wouldn't open, when the copy goes on without it.
     leave_unreadable_out(events, operation_id, state, sources, &scan_result, &landings).map_err(|e| before.ended(e))?;

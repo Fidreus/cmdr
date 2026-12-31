@@ -120,3 +120,24 @@ async fn a_special_file_is_a_counted_skip_wherever_it_sits_and_whoever_walked() 
         }
     }
 }
+
+/// A copy that stops early says how much it didn't do, the pipes it met beforehand included.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_that_stops_counts_the_special_files_too() {
+    let engine = TestOperations::new();
+    let tree = plant();
+    walk_for_a_dialog(&engine, "special-files-stop", &tree.sources);
+    // Gone since the walk, which stops the copy.
+    fs::remove_file(tree.sources[0].join("file.txt")).expect("the scratch folder lets it go");
+    let config = WriteOperationConfig {
+        preview_id: Some("special-files-stop".to_string()),
+        ..WriteOperationConfig::default()
+    };
+    let events = CollectorEventSink::new();
+    let state = Arc::new(engine.new_operation_state(Duration::from_millis(200)));
+    let id = OperationId::from_wire("op-special-files-stop");
+    copy_files_with_progress_inner(&events, &id, &state, &tree.sources, &tree.dst, &config)
+        .expect_err("its one file is gone");
+    let not_done = state.endings.not_done(WriteOperationType::Copy);
+    assert_eq!(not_done, Some(3), "the file and both pipes");
+}
