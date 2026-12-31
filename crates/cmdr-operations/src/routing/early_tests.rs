@@ -271,6 +271,30 @@ async fn the_id_comes_before_the_checks_and_stays_the_operations() {
     }
 }
 
+/// Its row reads as it will once the checks are over: an extract as one, and a copy into a zip as a copy.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_row_says_from_the_start_what_the_operation_does() {
+    for is_extract in [false, true] {
+        let rig = Rig::new();
+        let mut asked = rig.asked(false, &["from/a.txt"], "to");
+        asked.config.is_extract = is_extract;
+        let _held = rig.begin(asked).await;
+        let rows = rig.engine.list_operations();
+        assert_eq!(rows[0].items.as_ref().map(|items| items.extracts), Some(is_extract));
+    }
+    for (is_move, edit) in [(false, WriteOperationType::Copy), (true, WriteOperationType::Move)] {
+        let rig = Rig::new();
+        let zip: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Zip"));
+        let to = app_path_of(&rig.dir.join("to"));
+        rig.engine.volumes().route(&to, RoutedKind::Archive, zip);
+        let held = rig.begin(rig.asked(is_move, &["from/a.txt"], "to")).await;
+        held.id();
+        let rows = rig.engine.list_operations();
+        assert_eq!(rows[0].operation_type, WriteOperationType::ArchiveEdit);
+        assert_eq!(rows[0].items.as_ref().and_then(|items| items.zip_edit), Some(edit));
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancel_before_the_checks_end_leaves_no_trace() {
     for (is_move, rollback) in [(false, false), (false, true), (true, false), (true, true)] {

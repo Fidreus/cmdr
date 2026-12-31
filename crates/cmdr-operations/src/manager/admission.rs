@@ -31,8 +31,9 @@ pub(super) enum Launch {
 
 impl ManagerInner {
     /// Takes a waiting op off the line: reserves its lanes, flips it to Running
-    /// (or Paused, when the person paused it before it had started), and hands out its deferred start for `OperationManager::launch`. Whether
-    /// its lanes are FREE is the caller's question (`start_now.rs` doesn't ask).
+    /// (or Paused, when the person paused it before it had started), and hands
+    /// out its deferred start for `OperationManager::launch`. Whether its lanes
+    /// are FREE is the caller's question (`start_now.rs` doesn't ask).
     pub(super) fn admit(&mut self, operation_id: &OperationId) -> Admitted {
         let rec = self.records.get_mut(operation_id).expect("the caller just found it");
         let lanes = rec.descriptor.lanes.clone();

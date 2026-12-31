@@ -324,9 +324,11 @@ impl Operations {
         // A volume that isn't there (yet) has no row to show; the route registers it, or refuses.
         let ends = volumes.get(&source_volume_id).zip(volumes.get(&dest_volume_id));
         let mut reserved = ends.map(|(source, destination)| {
+            let mut items = volume_items_at(&*source, &source_paths, config.source_kinds, None);
+            items.extracts = config.is_extract;
             let shown = Shown {
                 operation_type: kind.operation_type(),
-                items: volume_items_at(&*source, &source_paths, config.source_kinds, None),
+                items,
                 source: &source,
                 destination: &destination,
             };
@@ -438,6 +440,9 @@ impl Operations {
             config.source_kinds,
             Some((&*destination, &to)),
         );
+        items.extracts = config.is_extract;
+        // Its type says only that a zip changes.
+        items.zip_edit = (operation_type == WriteOperationType::ArchiveEdit).then_some(kind.operation_type());
         if item_count > first_sources.len() {
             items.count = u32::try_from(item_count).unwrap_or(u32::MAX);
             items.kinds = config.source_kinds;
