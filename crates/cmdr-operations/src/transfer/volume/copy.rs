@@ -41,6 +41,7 @@ use super::super::transfer_driver::{LeafProgressLedger, PreSkips, build_pre_skip
 use super::super::volume_outage::through_outages;
 use super::link_carry::LinkCarry;
 use super::preflight::{SourceHint, scan_volume_sources, sources_in_tree_order};
+use super::rest_space::{Sides, room_for_the_rest};
 use super::source_check::check_transfer_source;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
@@ -487,11 +488,20 @@ pub async fn copy_volumes_with_progress(
         && let Some(available) = room_to_check(dest_space)
         && available < total_bytes
     {
-        return Err(WriteFailure::synthetic(WriteOperationError::InsufficientSpace {
-            required: total_bytes,
-            available,
-            volume_name: Some(dest_volume.name().to_string()),
-        }));
+        let sides = Sides {
+            source: &source_volume,
+            dest: &dest_volume,
+            dest_path,
+            leaves: &config.leaves,
+        };
+        let required = Box::pin(room_for_the_rest(state, sides, source_paths, (total_bytes, available))).await?;
+        if available < required {
+            return Err(WriteFailure::synthetic(WriteOperationError::InsufficientSpace {
+                required,
+                available,
+                volume_name: Some(dest_volume.name().to_string()),
+            }));
+        }
     }
 
     // Phase 2.5: a disk image is compared with its own checksums before anything comes out of

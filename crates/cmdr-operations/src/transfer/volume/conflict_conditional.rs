@@ -147,17 +147,26 @@ pub(super) async fn was_brought_before(
             Err(_) => Ok(false),
         };
     }
-    let side = |volume, path, role| Side { volume, path, role };
-    let from = side(source.0, source.1, PathRole::Source).stat(state).await?;
-    let to = side(dest.0, landed, PathRole::Destination).stat(state).await?;
-    let (Some(from), Some(to)) = (from, to) else {
+    let Some(size) = unchanged_since(state, source, (dest.0, landed)).await? else {
         return Ok(false);
     };
-    if !looks_like_its_copy(&from, &to) {
-        return Ok(false);
-    }
-    state.both_places.note(source.1, landed, from.size.unwrap_or_default());
+    state.both_places.note(source.1, landed, size);
     Ok(true)
+}
+
+/// The size of the file at `source` if `landed` still looks like the copy of it, or `None`.
+pub(super) async fn unchanged_since(
+    state: &Arc<WriteOperationState>,
+    source: (&Arc<dyn Volume>, &AppPath),
+    landed: (&Arc<dyn Volume>, &AppPath),
+) -> Result<Option<u64>, PathedVolumeError> {
+    let side = |(volume, path), role| Side { volume, path, role };
+    let from = side(source, PathRole::Source).stat(state).await?;
+    let to = side(landed, PathRole::Destination).stat(state).await?;
+    let (Some(from), Some(to)) = (from, to) else {
+        return Ok(None);
+    };
+    Ok(looks_like_its_copy(&from, &to).then(|| from.size.unwrap_or_default()))
 }
 
 /// One side of a conditional's comparison, stat'd for the facts it compares.

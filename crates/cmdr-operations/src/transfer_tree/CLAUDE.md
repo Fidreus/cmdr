@@ -6,11 +6,11 @@ in flight, what landed, and what's next. The backend owns the model; a view asks
 ## Module map
 
 - `keys.rs` (the two path spaces), `model.rs` (the arena and the per-file-boundary mutations; `model/leave.rs` for what
-  stays as it was), `lookup.rs` (the row a failure names), `build.rs` (`TreeRecorder` for a volume scan,
-  `from_local_scan`, `from_archive_plan`, `from_per_path`, `from_sources`, `sort_sources`), `order.rs` (tree order),
-  `report.rs` (how drivers report: `TreeReporter`, `TreeLeaf`, `TreeLevel`), `view.rs` (flattening into a window).
-  `mod.rs`: `TransferTree` (the shared lock) and `TransferTreeSlot` (where `WriteOperationState` keeps it). The IPC
-  answer is `../tree_view.rs`.
+  stays as it was), `lookup.rs` (the row a failure names), `files.rs` (the scan's files by name), `build.rs`
+  (`TreeRecorder` for a volume scan, `from_local_scan`, `from_archive_plan`, `from_per_path`, `from_sources`,
+  `sort_sources`), `order.rs` (tree order), `report.rs` (how drivers report: `TreeReporter`, `TreeLeaf`, `TreeLevel`),
+  `view.rs` (flattening into a window). `mod.rs`: `TransferTree` (the shared lock) and `TransferTreeSlot` (where
+  `WriteOperationState` keeps it). The IPC answer is `../tree_view.rs`.
 
 ## Must-knows
 

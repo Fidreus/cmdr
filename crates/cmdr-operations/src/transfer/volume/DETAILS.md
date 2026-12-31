@@ -708,8 +708,10 @@ default, which is their `get_space_info`. `copy_volumes_with_progress`' Phase 2 
 real ceiling being the one that stops the tolerance growing into ignoring a genuine "no room", and end to end by
 `crates/cmdr-operations/tests/backend_suites/sftp_transfer_integration_test.rs`. A real ceiling that refuses is still a
 question for the person: the refusal is `InsufficientSpace`, and "Copy anyway" re-runs the copy with
-`SpaceShortfall::Proceed`, which skips the Phase 2 comparison. Unlike the local engine, this one never looks at what's
-already at the destination (`../../../DETAILS.md` § "The free-space pre-flight").
+`SpaceShortfall::Proceed`, which skips the Phase 2 comparison. Unlike the local engine, this one looks at what's already
+at the destination only for the rest of a stopped copy (`rest_space.rs`), and there only at what that one brought: it
+finds those files in the transfer tree's names, stats both sides, and stops once what's left fits (`../../../DETAILS.md`
+§ "The free-space pre-flight"). A folder the scan never walked counts in full.
 
 **A destination folder that takes no writes is refused BEFORE its space is measured.** `copy.rs::destination_refusal`
 asks `Volume::write_access_at(dest_path)` first: in `copy_volumes_with_progress` (Phase 0.4, before Phase 0.5 creates

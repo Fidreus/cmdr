@@ -19,7 +19,7 @@ use super::is_date_of_copy;
 use crate::carry_on_retry_tests::{Drive, put, stands};
 use crate::testing::{app_path_buf, app_path_of};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
-use crate::types::{Brought, ConflictResolution, LifecycleStatus};
+use crate::types::{Brought, ConflictResolution, LifecycleStatus, WriteOperationError};
 use crate::undo_test_support::{Journaled, Route};
 
 const EVERY_POLICY: [ConflictResolution; 3] = [
@@ -42,9 +42,13 @@ struct Stopped {
 
 impl Stopped {
     async fn staging(why: VolumeError) -> Self {
+        Self::staging_into(InMemoryVolume::new("dst").with_space_info(10_000_000, 10_000_000), why).await
+    }
+
+    async fn staging_into(dst: InMemoryVolume, why: VolumeError) -> Self {
         let journaled = Journaled::with(|engine| engine);
-        let make = |name: &str| Arc::new(InMemoryVolume::new(name).with_space_info(10_000_000, 10_000_000));
-        let (src, dst) = (make("src"), make("dst"));
+        let src = Arc::new(InMemoryVolume::new("src").with_space_info(10_000_000, 10_000_000));
+        let dst = Arc::new(dst);
         for file in ["/f/a.txt", "/f/b.txt", "/f/c.txt"] {
             put(&src, file).await;
             src.set_modified_at(&app_path_buf(file), Some(BEFORE));
@@ -168,6 +172,35 @@ async fn one_that_changed_on_either_side_is_a_clash_like_any_other() {
             !rig.is_marked("/to/f/a.txt").await,
             "❗ changed at the source: {at_the_source}, so it's replaced"
         );
+    }
+}
+
+/// Each file holds its own path, so this is exactly the room all three take.
+const ROOM_FOR_ALL: u64 = 3 * "/f/a.txt".len() as u64;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_rest_asks_for_no_more_room_than_the_rest_takes() {
+    for changed in [false, true] {
+        let dst = InMemoryVolume::new("dst").with_capacity(ROOM_FOR_ALL);
+        let rig = Stopped::staging_into(dst, denied()).await;
+        let id = rig.stops(false, ConflictResolution::Overwrite, "/to/f/a.txt").await;
+        if changed {
+            rig.dst.set_modified_at(&app_path_buf("/to/f/a.txt"), Some(LATER));
+        }
+
+        rig.goes_on(&id).await;
+
+        let refused = rig.journaled.events.errors.lock_ignore_poison().iter().any(|e| {
+            matches!(
+                e.error,
+                WriteOperationError::InsufficientSpace {
+                    required: ROOM_FOR_ALL,
+                    ..
+                }
+            )
+        });
+        assert_eq!(refused, changed, "❗ a changed file takes its room again");
+        assert_eq!(stands(&rig.dst, "/to/f/b.txt").await, !changed, "changed: {changed}");
     }
 }
 

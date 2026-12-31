@@ -4961,6 +4961,10 @@ A copy checks the destination's room after its scan and before anything is writt
   above the real peak whatever the order (proof on `SpaceNeed`). A source already AT the destination is a duplicate,
   counted in full. ❌ Never run that probe against a network destination: it's a round trip per file, so a share keeps
   the full count and relies on the next point.
+- **The rest of a stopped copy needs room for the rest.** On a shortfall, a file the stopped one brought over counts for
+  nothing, whatever the policy, as long as the run will leave it alone too: both engines ask the run's own question
+  (`brought_before.rs::is_there_already`, `conflict_conditional.rs::unchanged_since`), so one that changed counts again.
+  Those files are looked at on a network destination too: only they, and the run stats them anyway.
 - **A shortfall is the person's call.** The figure is an upper bound (it can't see clashes on a network share or inside
   the volume engine), so `InsufficientSpace` is a question: the error dialog offers "Copy anyway", which starts the same
   copy again with `SpaceShortfall::Proceed` (`apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "Copy
@@ -4968,7 +4972,8 @@ A copy checks the destination's room after its scan and before anything is writt
   `error_classification.rs`, `StorageFull` via `transfer/volume/transfer_error.rs`), and a failed copy keeps what
   landed. #351 is the case: re-syncing 1.5 GB onto a 2 GB SMB share that already held most of it was refused outright.
 
-Pinned by `free_space_tests.rs` (the figure order, the per-policy need, the real-folder probe, the verdict) and
+Pinned by `free_space_tests.rs` (the figure order, the per-policy need, the rest, the real-folder probe, the verdict),
+`brought_before_tests.rs::the_rest_asks_for_no_more_room_than_the_rest_takes`, and
 `transfer/volume/copy_space_tests.rs::copy_anyway_goes_past_a_destination_that_says_it_is_too_small`.
 
 ## Shared gotchas

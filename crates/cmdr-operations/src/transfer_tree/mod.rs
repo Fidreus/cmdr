@@ -8,6 +8,7 @@
 //! `DETAILS.md` beside this file.
 
 mod build;
+mod files;
 mod keys;
 mod lookup;
 mod model;
@@ -29,6 +30,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 pub(crate) use build::{TreeRecorder, from_archive_plan, from_local_scan, from_per_path, from_sources, sort_sources};
+pub(crate) use files::Walked;
 pub use model::TreeRowState;
 
 pub(crate) use model::{LeftAs, NodeId, TreeLanding, TreeModel};

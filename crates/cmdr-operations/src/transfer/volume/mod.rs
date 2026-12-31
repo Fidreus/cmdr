@@ -78,6 +78,7 @@ mod removals;
 mod rename_carries;
 mod rename_merge;
 mod replaced_by_link;
+mod rest_space;
 mod same_place;
 mod scan_wait;
 mod sequential_batch;

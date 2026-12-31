@@ -12,7 +12,8 @@
 //!   over 5 s for 40 copies starting at once (measured 2026-10-02, #350).
 //! - **What the copy can need** ([`local_copy_need`]): the full source size,
 //!   unless that doesn't fit and the destination is a local disk. Then each file
-//!   that lands on an existing file counts only what it can add (#351).
+//!   that lands on an existing file counts only what it can add (#351), and one
+//!   that the stopped job before this one brought over counts nothing.
 //!
 //! A shortfall is the person's call, ❌ never a verdict (`SpaceShortfall`).
 
@@ -22,22 +23,24 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::brought_before::is_there_already;
 use super::cancellable::run_cancellable;
 use super::scan_cache::{FileInfo, ScanResult};
 use super::state::WriteOperationState;
-use super::types::{ConflictResolution, SpaceShortfall, WriteOperationConfig, WriteOperationError};
+use super::types::{Brought, ConflictResolution, SpaceShortfall, WriteOperationConfig, WriteOperationError};
 use super::validation::lands_on_itself;
 use cmdr_fs::log_private::LogPrivate;
 
 /// The local copy's free-space pre-flight, skipped when the person chose "Copy
 /// anyway". The space query polls for cancel, so a cancel answers at once even
-/// if `statvfs` blocks on a slow network drive. Only a shortfall onto a local
-/// disk looks at what's already at the destination: a network one keeps the
-/// full size, ❌ never a stat per file.
+/// if `statvfs` blocks on a slow network drive. Only a shortfall looks at what's
+/// already at the destination, and on a network one only at what an earlier run
+/// brought ([`CopyToFit::only_brought`]). `lands_at` is where a scanned file goes.
 pub(super) fn check_local_copy_space(
     destination: &Path,
     sources: &[PathBuf],
     scan_result: &ScanResult,
+    lands_at: impl Fn(&FileInfo) -> PathBuf,
     config: &WriteOperationConfig,
     state: &Arc<WriteOperationState>,
     operation_id: &OperationId,
@@ -55,17 +58,19 @@ pub(super) fn check_local_copy_space(
         operation_id,
     )?;
     check_copy_space(destination, total_bytes, available, config.space_shortfall, || {
-        if crate::local_disk::is_on_network_mount(destination) {
+        let only_brought = crate::local_disk::is_on_network_mount(destination);
+        if only_brought && !state.is_a_rest() {
             return Ok(None);
         }
-        let cancelled = || state.intent().is_cancelled();
-        match local_copy_need(
+        let copy = CopyToFit {
             destination,
             sources,
-            &scan_result.files,
-            config.conflict_resolution,
-            cancelled,
-        ) {
+            files: &scan_result.files,
+            policy: config.conflict_resolution,
+            before: state.placed.before.get().map(|before| &**before),
+            only_brought,
+        };
+        match local_copy_need(&copy, lands_at, || state.intent().is_cancelled()) {
             Some(need) => Ok(Some(need.bytes())),
             None => Err(WriteOperationError::cancelled()),
         }
@@ -149,51 +154,70 @@ impl SpaceNeed {
     }
 }
 
-/// What copying `files` into `destination` can need, given what's already
-/// there, or `None` when `is_cancelled` turned true partway.
+/// The copy [`local_copy_need`] adds up.
+pub(super) struct CopyToFit<'a> {
+    pub(super) destination: &'a Path,
+    pub(super) sources: &'a [PathBuf],
+    pub(super) files: &'a [FileInfo],
+    pub(super) policy: ConflictResolution,
+    /// What the stopped job this one takes the rest of brought over.
+    pub(super) before: Option<&'a Brought>,
+    /// Looks only at what `before` knows, for a network destination: each look
+    /// is a round trip, and the run asks about those files anyway.
+    pub(super) only_brought: bool,
+}
+
+/// What `copy` can need, given what's already there, or `None` when
+/// `is_cancelled` turned true partway.
 ///
-/// One `lstat` per file at its destination name, so ❌ never call it for a
-/// network destination: that's a round trip per file.
+/// One `lstat` per file where `lands_at` says it goes, so ❌ never without
+/// [`CopyToFit::only_brought`] on a network destination: that's a round trip per
+/// file.
+///
+/// A file brought over before adds nothing, whatever the policy, as long as the
+/// run will leave it alone too: both ask [`is_there_already`].
 ///
 /// A source that already lives at the destination is duplicated to a free
 /// ` (N)` name (`transfer/DETAILS.md` § "Self-collision"), so its files count
 /// in full rather than as clashes with themselves.
 pub(super) fn local_copy_need(
-    destination: &Path,
-    sources: &[PathBuf],
-    files: &[FileInfo],
-    policy: ConflictResolution,
+    copy: &CopyToFit<'_>,
+    lands_at: impl Fn(&FileInfo) -> PathBuf,
     is_cancelled: impl Fn() -> bool,
 ) -> Option<SpaceNeed> {
     let mut duplicated: HashSet<&Path> = HashSet::new();
-    for source in sources {
+    for source in copy.sources {
         // Two stats a source, so a cancel is asked about before each.
         if is_cancelled() {
             return None;
         }
         let Some(name) = source.file_name() else { continue };
         // allowed-std-join: the local destination, stat'ed natively
-        if lands_on_itself(source, &destination.join(name)) {
+        if lands_on_itself(source, &copy.destination.join(name)) {
             duplicated.insert(source);
         }
     }
 
     let mut need = SpaceNeed::default();
-    for (index, file) in files.iter().enumerate() {
-        if index % 1024 == 0 && is_cancelled() {
+    for file in copy.files {
+        if is_cancelled() {
             return None;
         }
+        let place = lands_at(file);
+        if copy
+            .before
+            .is_some_and(|before| is_there_already(before, &file.path, &place))
+        {
+            continue;
+        }
         let duplicate = !duplicated.is_empty() && file.path.ancestors().any(|above| duplicated.contains(above));
-        let existing = match file.path.strip_prefix(&file.source_root) {
-            // allowed-std-join: the local destination, stat'ed natively
-            Ok(relative) if !duplicate => fs::symlink_metadata(destination.join(relative))
-                .ok()
-                .filter(|metadata| metadata.file_type().is_file())
-                .map(|metadata| metadata.len()),
-            _ => None,
-        };
+        let existing = (!duplicate && !copy.only_brought)
+            .then(|| fs::symlink_metadata(&place).ok())
+            .flatten()
+            .filter(|metadata| metadata.file_type().is_file())
+            .map(|metadata| metadata.len());
         match existing {
-            Some(existing) => need.add_clash(file.size, existing, policy),
+            Some(existing) => need.add_clash(file.size, existing, copy.policy),
             None => need.add_new(file.size),
         }
     }

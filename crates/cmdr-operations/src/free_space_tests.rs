@@ -5,9 +5,9 @@ use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::free_space::{SpaceNeed, available_space_from, check_copy_space, local_copy_need};
+use super::free_space::{CopyToFit, SpaceNeed, available_space_from, check_copy_space, local_copy_need};
 use super::scan_cache::FileInfo;
-use super::types::{ConflictResolution, SpaceShortfall, WriteOperationError};
+use super::types::{Brought, ConflictResolution, SpaceShortfall, WriteOperationError};
 use cmdr_fs::testing::TestDir;
 
 // ============================================================================
@@ -129,6 +129,25 @@ fn scanned(root: &Path, files: &[(&str, usize)]) -> (PathBuf, Vec<FileInfo>) {
     (source, infos)
 }
 
+/// What a first copy needs, on a disk of its own.
+fn need_of(
+    destination: &Path,
+    sources: &[PathBuf],
+    files: &[FileInfo],
+    policy: ConflictResolution,
+    is_cancelled: impl Fn() -> bool,
+) -> Option<SpaceNeed> {
+    let copy = CopyToFit {
+        destination,
+        sources,
+        files,
+        policy,
+        before: None,
+        only_brought: false,
+    };
+    local_copy_need(&copy, |file| file.dest_path(destination), is_cancelled)
+}
+
 #[test]
 fn a_resync_onto_a_folder_that_holds_most_of_it_needs_only_what_changed() {
     let dir = TestDir::new("free_space_resync");
@@ -138,8 +157,8 @@ fn a_resync_onto_a_folder_that_holds_most_of_it_needs_only_what_changed() {
     fs::write(dest.join("docs/a.bin"), vec![b'y'; 4_000]).expect("write dest a");
     fs::write(dest.join("docs/sub/b.bin"), vec![b'y'; 2_000]).expect("write dest b");
 
-    let need = local_copy_need(&dest, &[source], &files, ConflictResolution::OverwriteSmaller, || false)
-        .expect("not cancelled");
+    let need =
+        need_of(&dest, &[source], &files, ConflictResolution::OverwriteSmaller, || false).expect("not cancelled");
 
     // new.bin in full, b.bin's 1,000 growth, and 4,000 to stage a.bin.
     assert_eq!(need.bytes(), 500 + 1_000 + 4_000);
@@ -152,8 +171,7 @@ fn a_folder_in_the_way_of_a_file_is_not_a_clash() {
     let dest = dir.join("dest");
     fs::create_dir_all(dest.join("docs/a.bin")).expect("mkdir folder at the file's name");
 
-    let need =
-        local_copy_need(&dest, &[source], &files, ConflictResolution::Overwrite, || false).expect("not cancelled");
+    let need = need_of(&dest, &[source], &files, ConflictResolution::Overwrite, || false).expect("not cancelled");
     assert_eq!(need.bytes(), 1_000);
 }
 
@@ -162,8 +180,7 @@ fn a_duplicate_in_place_counts_in_full_rather_than_as_a_clash_with_itself() {
     let dir = TestDir::new("free_space_duplicate");
     let (source, files) = scanned(&dir, &[("a.bin", 1_000)]);
     // Copying `src/docs` into `src` duplicates it as `docs (1)`.
-    let need = local_copy_need(&dir.join("src"), &[source], &files, ConflictResolution::Skip, || false)
-        .expect("not cancelled");
+    let need = need_of(&dir.join("src"), &[source], &files, ConflictResolution::Skip, || false).expect("not cancelled");
     assert_eq!(need.bytes(), 1_000);
 }
 
@@ -171,13 +188,13 @@ fn a_duplicate_in_place_counts_in_full_rather_than_as_a_clash_with_itself() {
 fn a_cancel_during_the_probe_answers_nothing() {
     let dir = TestDir::new("free_space_cancel");
     let (source, files) = scanned(&dir, &[("a.bin", 10)]);
-    assert!(local_copy_need(&dir.join("dest"), &[source], &files, ConflictResolution::Skip, || true).is_none());
+    assert!(need_of(&dir.join("dest"), &[source], &files, ConflictResolution::Skip, || true).is_none());
     // While it still looks for sources to duplicate, too, before the first file.
     let sources = [dir.join("a"), dir.join("b"), dir.join("c")];
     let asked = Cell::new(0);
     let on_the_second = || asked.replace(asked.get() + 1) == 1;
     assert!(
-        local_copy_need(
+        need_of(
             &dir.join("dest"),
             &sources,
             &[],
@@ -186,6 +203,49 @@ fn a_cancel_during_the_probe_answers_nothing() {
         )
         .is_none()
     );
+}
+
+/// The rest of a stopped copy needs room for the rest: what landed counts for nothing, under any policy and
+/// on a network drive too, where nothing else is looked at.
+#[test]
+fn the_rest_counts_only_what_has_not_landed() {
+    let policies = [
+        ConflictResolution::Stop,
+        ConflictResolution::Rename,
+        ConflictResolution::Overwrite,
+    ];
+    for policy in policies {
+        for only_brought in [false, true] {
+            let cell = format!("{policy:?}, only what was brought: {only_brought}");
+            let dir = TestDir::new("free_space_rest");
+            let (source, files) = scanned(&dir, &[("a.bin", 4_000), ("changed.bin", 2_000), ("new.bin", 500)]);
+            let dest = dir.join("dest");
+            fs::create_dir_all(dest.join("docs")).expect("mkdir dest");
+            let mut before = Brought::default();
+            for file in &files[..2] {
+                let place = file.dest_path(&dest);
+                fs::copy(&file.path, &place).expect("it landed");
+                let date = fs::metadata(&file.path).and_then(|it| it.modified()).expect("a date");
+                let landed = fs::OpenOptions::new().write(true).open(&place).expect("it opens");
+                landed.set_modified(date).expect("the original's date");
+                before.note(&file.path, &place);
+            }
+            // Somebody wrote to this one since, so it's a clash like any other.
+            fs::write(dest.join("docs/changed.bin"), "other").expect("write");
+            let copy = CopyToFit {
+                destination: &dest,
+                sources: &[source],
+                files: &files,
+                policy,
+                before: Some(&before),
+                only_brought,
+            };
+
+            let need = local_copy_need(&copy, |file| file.dest_path(&dest), || false).expect("not cancelled");
+
+            assert_eq!(need.bytes(), 2_000 + 500, "❗ {cell}");
+        }
+    }
 }
 
 // ============================================================================

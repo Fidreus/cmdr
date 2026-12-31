@@ -160,8 +160,17 @@ pub(crate) fn copy_files_with_progress_inner(
         "copy_files_with_progress: starting disk space check for operation_id={}",
         operation_id
     );
-    check_local_copy_space(destination, sources, &scan_result, config, state, operation_id)
-        .map_err(|e| before.ended(e))?;
+    let lands_at = |file: &_| landings.file(file, destination);
+    check_local_copy_space(
+        destination,
+        sources,
+        &scan_result,
+        lands_at,
+        config,
+        state,
+        operation_id,
+    )
+    .map_err(|e| before.ended(e))?;
     log::debug!(
         "copy_files_with_progress: disk space check complete for operation_id={}",
         operation_id

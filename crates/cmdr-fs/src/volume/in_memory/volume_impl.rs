@@ -1133,6 +1133,7 @@ impl Volume for InMemoryVolume {
                 .filter(|(under, _)| normalized.starts_with(&self.normalize(under)))
                 .max_by_key(|(under, _)| self.normalize(under).names().count())
                 .map(|(_, space)| *space)
+                .or_else(|| self.capacity_space())
                 .or(self.space_info)
                 .ok_or(VolumeError::NotSupported)
         })
