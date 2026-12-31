@@ -1290,7 +1290,7 @@
   },
   "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Votre ancien élément « {name} » est dans la Corbeille. Un autre élément « {name} » est apparu ici depuis, donc Cmdr n’a encore rien renommé. Appuyez sur Entrée pour comparer les deux.} other {Votre ancien élément « {name} » est dans la corbeille. Un autre élément « {name} » est apparu ici depuis, donc Cmdr n’a encore rien renommé. Appuyez sur Entrée pour comparer les deux.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
-    "sourceHash": "a714df1"
+    "sourceHash": "e94a966"
   },
   "fileExplorer.rename.chainKeptOriginalName": "« {name} » a gardé son nom : {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {

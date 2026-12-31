@@ -1291,7 +1291,7 @@
   },
   "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Seu “{name}” antigo está na Lixeira. Desde então, outro “{name}” apareceu aqui, então o Cmdr ainda não renomeou nada. Pressione Enter para comparar os dois.} other {Seu “{name}” antigo está no Lixo. Desde então, outro “{name}” apareceu aqui, então o Cmdr ainda não renomeou nada. Pressione Enter para comparar os dois.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
-    "sourceHash": "a714df1"
+    "sourceHash": "e94a966"
   },
   "fileExplorer.rename.chainKeptOriginalName": "“{name}” manteve o nome: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {

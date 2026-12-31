@@ -1289,7 +1289,7 @@
   },
   "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Vaše původní položka „{name}“ je v koši. Mezitím se tu objevila jiná položka „{name}“, takže Cmdr zatím nic nepřejmenoval. Stiskněte Enter a obě porovnejte.} other {Vaše původní položka „{name}“ je v koši. Mezitím se tu objevila jiná položka „{name}“, takže Cmdr zatím nic nepřejmenoval. Stiskněte Enter a obě porovnejte.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
-    "sourceHash": "a714df1"
+    "sourceHash": "e94a966"
   },
   "fileExplorer.rename.chainKeptOriginalName": "Název „{name}“ byl ponechán: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {

@@ -1297,7 +1297,7 @@
   },
   "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Je oude ‘{name}’ staat in de prullenbak. Sindsdien is hier een andere ‘{name}’ verschenen, dus Cmdr heeft nog geen naam gewijzigd. Druk op Enter om de twee te vergelijken.} other {Je oude ‘{name}’ staat in de prullenmand. Sindsdien is hier een andere ‘{name}’ verschenen, dus Cmdr heeft nog geen naam gewijzigd. Druk op Enter om de twee te vergelijken.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
-    "sourceHash": "a714df1"
+    "sourceHash": "e94a966"
   },
   "fileExplorer.rename.chainKeptOriginalName": "‘{name}’ behoudt zijn naam: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {

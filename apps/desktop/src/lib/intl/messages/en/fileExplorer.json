@@ -2007,7 +2007,7 @@
       "name": "the name the user typed, which something new holds"
     }
   },
-  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Your old “{name}” is in the Recycle Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed yet. Press Enter to compare the two.} other {Your old “{name}” is in the Trash. Another “{name}” has appeared here since, so Cmdr hasn’t renamed yet. Press Enter to compare the two.}}",
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Your old “{name}” is in the Recycle Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed anything yet. Press Enter to compare the two.} other {Your old “{name}” is in the Trash. Another “{name}” has appeared here since, so Cmdr hasn’t renamed anything yet. Press Enter to compare the two.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
     "description": "Notice shown after the user renamed a file or folder to a name something else held and chose to move that other item to the trash first (fileExplorer.renameConflict.overwriteTrash). The old item went to the trash, and before the rename could run, another app or person put a new item at the same name. Cmdr leaves both alone. The rename editor is still open and has the keyboard, so Enter opens the dialog that shows the user’s item and the new one side by side. Nothing went wrong, so it reads as news. The item can be a file or a folder. fileExplorer.rename.takenAgain says the same once the editor has closed.",
     "placeholders": {

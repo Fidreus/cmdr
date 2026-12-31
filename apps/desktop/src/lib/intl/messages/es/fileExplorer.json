@@ -1290,7 +1290,7 @@
   },
   "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Tu elemento “{name}” antiguo está en la Papelera de reciclaje. Desde entonces ha aparecido aquí otro “{name}”, así que Cmdr aún no ha renombrado nada. Pulsa Intro para comparar los dos.} other {Tu elemento “{name}” antiguo está en la papelera. Desde entonces ha aparecido aquí otro “{name}”, así que Cmdr aún no ha renombrado nada. Pulsa Intro para comparar los dos.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
-    "sourceHash": "a714df1"
+    "sourceHash": "e94a966"
   },
   "fileExplorer.rename.chainKeptOriginalName": "Se ha mantenido el nombre “{name}”: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {

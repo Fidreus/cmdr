@@ -7,9 +7,9 @@
   "@fileExplorer.pane.trashUnconfirmedToast": {
     "sourceHash": "46967f6"
   },
-  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Your old “{name}” is in the Recycle Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed yet. Press Enter to compare the two.} other {Your old “{name}” is in the Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed yet. Press Enter to compare the two.}}",
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Your old “{name}” is in the Recycle Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed anything yet. Press Enter to compare the two.} other {Your old “{name}” is in the Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed anything yet. Press Enter to compare the two.}}",
   "@fileExplorer.rename.takenAgainPressEnter": {
-    "sourceHash": "a714df1"
+    "sourceHash": "e94a966"
   },
   "fileExplorer.renameConflict.overwriteTrash": "{platform, select, windows {Overwrite and delete old file} other {Overwrite and bin old file}}",
   "@fileExplorer.renameConflict.overwriteTrash": {
