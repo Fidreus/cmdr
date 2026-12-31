@@ -18,6 +18,8 @@ use cmdr_operation_log::types::OperationId;
 
 use crate::event_sinks::CollectorEventSink;
 use crate::host::OwnWrites;
+#[cfg(unix)]
+use crate::mounted_dates::played::PlayedMount;
 use crate::outage_slot::OutagePolicy;
 use crate::state::{StopRequest, WriteOperationState};
 use crate::testing::{TestOperations, app_path_buf, app_path_bufs, app_path_of};
@@ -390,11 +392,14 @@ crate::forward_volume_methods!(impl Volume for Classed, inner => every_other_met
 
 /// ❗ The right to write went away mid-extract: the disk refuses the file's name, and the removal of its
 /// temp too. That file didn't arrive, and the job says so, but it stops and keeps what it kept before. A
-/// server that says the same may have done it, and its item stays one nobody can tell about.
+/// server that says the same may have done it, and its item stays one nobody can tell about. So does a share
+/// mounted below the whole disk's volume, which serves it with the disk's own class.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_member_whose_name_a_disk_here_refused_didnt_arrive() {
-    for (class, not_sure) in [(Some(MountClass::LocalDisk), 0), (None, 1)] {
+    let here = Some(MountClass::LocalDisk);
+    for (class, is_mounted, not_sure) in [(here, false, 0), (None, false, 1), (here, true, 1)] {
+        let _mount = is_mounted.then(|| PlayedMount::at(Path::new("/d")));
         let dir = TestDir::new("carry-on-unsure-refused");
         let (archive, picked) = one_pass_archive(&dir);
         let refused = VolumeError::PermissionDenied {
@@ -412,7 +417,9 @@ async fn a_member_whose_name_a_disk_here_refused_didnt_arrive() {
             matches!(ended, Err(WriteOperationError::PermissionDenied { .. })),
             "{class:?}: {ended:?}"
         );
-        assert_eq!(rig.list().map_or(0, |list| list.not_sure.len()), not_sure, "{class:?}");
+        let listed = rig.list().map_or_else(Vec::new, |list| list.not_sure);
+        assert_eq!(listed.len(), not_sure, "{class:?}, mounted: {is_mounted}");
+        assert!(listed.iter().all(|item| !item.on_this_computer), "{listed:?}");
         let tally = rig.state.transfer_tally().expect("a tally");
         assert_eq!((tally.not_sure, tally.done), (not_sure, 0), "{class:?}: {tally:?}");
         assert_eq!(tally.not_reached + tally.not_sure, tally.total, "{class:?}: {tally:?}");

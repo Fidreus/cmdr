@@ -53,12 +53,25 @@ fn an_item_that_landed_after_all_isnt_listed() {
 #[test]
 fn a_refused_item_stops_the_operation_and_isnt_listed() {
     let not_sure = kept();
-    let mine = UntilSure::of(&not_sure, || item("/a"));
+    let mine = UntilSure::of(&not_sure, || NotSureItem {
+        on_this_computer: true,
+        ..item("/a")
+    });
     not_sure.was_refused(|| "/a".to_owned());
     assert!(not_sure.is_unsure_of("/a") && !not_sure.is_unsure_of("/b"));
     drop(mine);
     assert!(listed(&not_sure).is_empty());
     assert!(not_sure.is_unsure_of("/b"), "❗ the operation is over");
+}
+
+/// ❗ The whole disk's volume serves a share mounted below it too, and a server can refuse a rename it did.
+#[test]
+fn a_refused_item_on_a_mounted_share_is_listed() {
+    let not_sure = kept();
+    let mine = UntilSure::of(&not_sure, || item("/a"));
+    not_sure.was_refused(|| "/a".to_owned());
+    drop(mine);
+    assert_eq!(listed(&not_sure), ["/from/a"]);
 }
 
 /// Whichever of the two came first: the unanswered step may have landed it.

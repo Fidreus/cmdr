@@ -330,7 +330,7 @@ pub(super) async fn land_members(
         // does (covers a Downloads-landing local dest; a no-op for MTP/SMB).
         let announced_dest = announce_app_on(state.scope().host(), &**dest_volume, &planned.dest_path);
         let dest_path = &planned.dest_path;
-        let until_sure = until_sure(state, member_path, (&**dest_volume, dest_path));
+        let until_sure = until_sure(state, member_path, (&**dest_volume, dest_path)).await;
         let staged = StagedWrite::begin(state, &**dest_volume, announced_dest, staging);
         // The member reports its own mode off the archive's index; an extract
         // adds the archive's quarantine to its xattrs (`extract_quarantine.rs`).

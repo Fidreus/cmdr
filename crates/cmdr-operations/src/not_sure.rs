@@ -143,6 +143,8 @@ impl Drop for UntilSure<'_> {
         let Some(item) = self.item.take() else { return };
         match self.not_sure.take_mark(&item.place) {
             Some(Why::MayHaveLanded) => self.not_sure.list(item),
+            // The disk that refused may be one with a share mounted below it, and the item is on that share.
+            Some(Why::Refused) if !item.on_this_computer => self.not_sure.list(item),
             Some(Why::Refused) => self.not_sure.noted.lock_ignore_poison().ended_on_a_refusal = true,
             None => {}
         }

@@ -2904,8 +2904,9 @@ is a file the first run never landed.
 
 - **Its ending is `LeftOut::BroughtBefore`**, one of `files_skipped` and `items_skipped` and counted apart as well:
   `WriteCompleteEvent::files_brought_before`, `TransferTally::brought_before` (❗ not in the tally's `skipped`), the
-  log's `items_brought_before`, and `TreeRowState::AlreadyThere`. Nobody chose to skip it, so every surface a person
-  reads says "already there", and a move's that it's in both places. An agent's list keeps it as a conflict.
+  log's `items_brought_before`, and `TreeRowState::AlreadyThere`. Nobody chose to skip it, so the notice and the
+  finished dialog say that it had arrived before the copy stopped, and a move's that it's still in both places. The
+  numbers of a stopped job say "already there". An agent's list keeps it as a conflict.
 
 - **What's known**: which file landed where, by source AND place (`types/landed_before.rs::Brought`, noted by
   `PlacedEntries::note_from` / `note_app_from`), through a Retry of a Retry too. By place alone, a second picked item of
@@ -4459,6 +4460,9 @@ decision; `src/state/carrying_on.rs` asks it, adding what only the whole state k
     didn't arrive, so it counts as not reached (`NotSure::was_refused`, `unanswered_rename.rs::a_disk_refused`). A
     server's refusal is no such proof, since it can refuse a rename it performed.
   - `NotSureItem::on_this_computer` tells the dialog that no connection had a part in it. The history doesn't keep it.
+    ❗ It's asked by the item's place as well as by its volume (`unanswered_rename.rs::is_on_a_disk_here`): the whole
+    disk's volume also serves a share or a FUSE disk mounted below it with no volume of its own, and a refusal there is
+    a server's, so its item is listed.
   - A move that renames takes the original itself, so there it's at one end or the other, and the item names both.
   - The local engines have it on a share the OS mounted, where the rename that gives the item its name ends in what
     `unanswered_rename.rs::may_have_happened` can't call a refusal (`asked_to_land`, `is_landing_in_doubt`). ❗ Once in

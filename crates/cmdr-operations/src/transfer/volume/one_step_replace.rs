@@ -184,7 +184,8 @@ async fn in_one_step(
         }
     }
     let cut_off = CutOff { error, ended, in_doubt };
-    Err(rename_failure(state, volume, (source, dest, false), cut_off).into_write_error())
+    let failure = rename_failure(state, volume, (source, dest, false), cut_off).await;
+    Err(failure.into_write_error())
 }
 
 /// What a drop left at `dest`, and what that says about the rename (module docs).

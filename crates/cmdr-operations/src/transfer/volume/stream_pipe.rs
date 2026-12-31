@@ -195,7 +195,7 @@ pub(super) async fn stream_pipe_source(
     } = source;
     let (source_path, dest_path) = (source_app, dest_app);
     // ❗ Before everything that may leave a landing open, so it's dropped after all of it.
-    let until_sure = until_sure(state, source_app, (&**dest_volume, dest_app));
+    let until_sure = until_sure(state, source_app, (&**dest_volume, dest_app)).await;
     // From before the server-side copy: a sibling that waits to run again must
     // know this file moves.
     let budget = retry::WaitBudget::for_a_file(state);
@@ -303,7 +303,7 @@ pub(super) async fn land_link(
     if state.work_stopped() {
         return Err(volume_outage::cancelled()).at_source(source_path);
     }
-    let until_sure = until_sure(state, source_app, (&**dest_volume, dest_app));
+    let until_sure = until_sure(state, source_app, (&**dest_volume, dest_app)).await;
     let no_progress = |_: FileProgress| ControlFlow::Continue(());
     let mut run = FileRun {
         source_volume,

@@ -17,7 +17,7 @@ use super::super::super::not_sure::UntilSure;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::Headed;
 use super::super::super::types::{NotSureItem, WriteOperationError};
-use super::super::super::unanswered_rename::is_a_disk_here;
+use super::super::super::unanswered_rename::is_on_a_disk_here;
 use super::super::transfer_driver::SourceLeaves;
 use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
 use crate::transfer_sides::root_is_listed;
@@ -47,16 +47,18 @@ pub(super) struct Failed<'a> {
 }
 
 /// A leaf's, for the route that writes it [`UntilSure`].
-pub(super) fn until_sure<'a>(
+pub(super) async fn until_sure<'a>(
     state: &'a WriteOperationState,
     source: &AppPath,
     dest: (&dyn Volume, &AppPath),
 ) -> UntilSure<'a> {
+    // ❗ Asked before the write: a mount that went away answers late or never.
+    let on_this_computer = state.carry_on.is_on() && is_on_a_disk_here(state, dest.0, dest.1).await;
     UntilSure::of(&state.carry_on.not_sure, || NotSureItem {
         path: failed_path_text(source),
         is_folder: false,
         place: failed_path_text(dest.1),
-        on_this_computer: is_a_disk_here(dest.0),
+        on_this_computer,
     })
 }
 

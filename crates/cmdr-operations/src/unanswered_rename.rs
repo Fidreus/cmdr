@@ -9,6 +9,7 @@
 
 use std::path::Path;
 
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::{MountClass, Volume, VolumeError};
 
@@ -122,13 +123,34 @@ pub(crate) fn a_volumes_may_have_happened(failed_with: &VolumeError) -> bool {
     }
 }
 
-/// Whether `volume` is a disk of this computer, which refuses for good and has no connection to lose.
-/// ❗ `false` where its registration found no answer.
-pub(crate) fn is_a_disk_here(volume: &dyn Volume) -> bool {
+/// Whether `volume` was registered as a disk of this computer, which refuses for good and has no connection
+/// to lose. ❗ `false` where its registration found no answer.
+fn is_a_disk_here(volume: &dyn Volume) -> bool {
     volume.mount_class() == Some(MountClass::LocalDisk)
 }
 
-/// Whether `volume` is a disk of this computer that ended a rename in `failed_with`, so said no to it. A server can refuse one it performed (a request sent twice, the first answer lost).
+/// Whether `place` on `volume` is on a disk of this computer. ❗ The volume alone can't say: the whole
+/// disk's serves whatever is mounted below it too, a share or a FUSE disk with no row of its own. So this
+/// asks the OS as well, off the runtime's workers, once per folder. A stop that comes first answers `false`.
+pub(crate) async fn is_on_a_disk_here(
+    state: &super::state::WriteOperationState,
+    volume: &dyn Volume,
+    place: &AppPath,
+) -> bool {
+    if !is_a_disk_here(volume) {
+        return false;
+    }
+    let Some(file) = super::wire_paths::os_key_under(volume.root(), place) else {
+        return false;
+    };
+    let mounts = std::sync::Arc::clone(&state.mounted_dates);
+    let on_a_mount = state.unless_stopped(move || mounts.is_on_a_mount(&file)).await;
+    on_a_mount == Some(false)
+}
+
+/// Whether `volume`, registered as a disk of this computer, ended a rename in `failed_with`, so said no to
+/// it. A server can refuse one it performed (a request sent twice, the first answer lost). ❗ What's mounted
+/// below that disk is one too: whoever says that the item didn't arrive asks [`is_on_a_disk_here`].
 pub(crate) fn a_disk_refused(volume: &dyn Volume, failed_with: &VolumeError) -> bool {
     is_a_disk_here(volume)
         && failed_with.transport_fault().is_none()

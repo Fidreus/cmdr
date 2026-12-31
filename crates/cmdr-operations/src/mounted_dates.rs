@@ -56,7 +56,8 @@ impl MountedDates {
         }
     }
 
-    fn is_on_a_mount(&self, file: &Path) -> bool {
+    /// Whether the folder of `file` is on a share the OS mounted ([`is_on_a_mounted_share`]). Blocking.
+    pub(crate) fn is_on_a_mount(&self, file: &Path) -> bool {
         let Some(folder) = file.parent() else { return false };
         let mut last = self.last_folder.lock_ignore_poison();
         if let Some((asked, answer)) = &*last

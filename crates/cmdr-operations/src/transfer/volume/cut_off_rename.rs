@@ -42,7 +42,7 @@ use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{NotSureItem, WriteOperationError};
-use super::super::super::unanswered_rename::is_a_disk_here;
+use super::super::super::unanswered_rename::is_on_a_disk_here;
 use super::super::cut_off_call::{CutOff, Settled, ride_out_drops};
 use super::super::volume_outage::{OutageEnd, OutageFailure, lost_connection};
 use super::preflight::{SourceHint, source_merges_as_a_directory};
@@ -75,7 +75,9 @@ pub(super) async fn rename_riding_out_drops(
         || rename_settled(volume.as_ref(), source, dest),
     )
     .await;
-    ridden.map_err(|cut_off| rename_failure(state, volume, (source, dest, is_folder), cut_off))?;
+    if let Err(cut_off) = ridden {
+        return Err(rename_failure(state, volume, (source, dest, is_folder), cut_off).await);
+    }
     state.placed.note_app(dest);
     state.endings.an_original_went();
     Ok(())
@@ -83,7 +85,7 @@ pub(super) async fn rename_riding_out_drops(
 
 /// A rename of `source` onto `dest` that ended without a proof that it landed, as the item's failure:
 /// a stop, the lost connection a wait gave up on, or the refusal itself.
-pub(super) fn rename_failure(
+pub(super) async fn rename_failure(
     state: &WriteOperationState,
     volume: &Arc<dyn Volume>,
     (source, dest, is_folder): (&AppPath, &AppPath, bool),
@@ -94,7 +96,7 @@ pub(super) fn rename_failure(
             path: failed_path_text(source),
             is_folder,
             place: failed_path_text(dest),
-            on_this_computer: is_a_disk_here(volume.as_ref()),
+            on_this_computer: is_on_a_disk_here(state, volume.as_ref(), dest).await,
         });
     }
     let failure = PathedVolumeError::new(PathRole::Source, source, error);

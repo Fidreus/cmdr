@@ -73,8 +73,8 @@ pub(crate) enum LeftOut {
     /// one reason the completion event doesn't list: a person hears it as "already existed".
     AlreadyThere,
     /// The stopped job this one takes the rest of had brought it over, and nobody changed it since
-    /// (`brought_before.rs`). Nobody chose to skip it, so a person hears "already there"
-    /// (`WriteCompleteEvent::files_brought_before`).
+    /// (`brought_before.rs`). Nobody chose to skip it, so a person hears that it had
+    /// arrived before the stop (`WriteCompleteEvent::files_brought_before`).
     BroughtBefore,
     /// Anything else.
     Because(SkipReason),
