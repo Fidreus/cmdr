@@ -207,6 +207,8 @@ pub(super) fn local_copy_need(
         if copy
             .before
             .is_some_and(|before| is_there_already(before, &file.path, &place))
+            // One that landed as `a (1)`: with its own name free again, the run copies it.
+            && fs::symlink_metadata(&place).is_ok()
         {
             continue;
         }

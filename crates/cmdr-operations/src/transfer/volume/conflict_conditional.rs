@@ -169,6 +169,16 @@ pub(super) async fn unchanged_since(
     Ok(looks_like_its_copy(&from, &to).then(|| from.size.unwrap_or_default()))
 }
 
+/// Whether something holds the name `path` at the destination.
+pub(super) async fn is_taken(
+    state: &Arc<WriteOperationState>,
+    volume: &Arc<dyn Volume>,
+    path: &AppPath,
+) -> Result<bool, PathedVolumeError> {
+    let role = PathRole::Destination;
+    Ok(Side { volume, path, role }.stat(state).await?.is_some())
+}
+
 /// One side of a conditional's comparison, stat'd for the facts it compares.
 struct Side<'a> {
     volume: &'a Arc<dyn Volume>,

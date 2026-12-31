@@ -11,7 +11,7 @@ use cmdr_fs::volume::Volume;
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer_tree::Walked;
 use super::super::super::types::{TransferLeaves, WriteOperationError};
-use super::conflict_conditional::{landed_before, unchanged_since};
+use super::conflict_conditional::{is_taken, landed_before, unchanged_since};
 use super::listed_name::{ListedName, TopLevel, lands_at};
 use super::transfer_error::WriteFailure;
 
@@ -38,11 +38,15 @@ pub(super) async fn room_for_the_rest(
     let brought = brought_files(state, &sides, sources);
     let at_once = sides.source.max_concurrent_ops().min(sides.dest.max_concurrent_ops());
     let mut looks = stream::iter(brought)
-        .map(|(source, landed)| async move {
+        .map(|Landed { source, own_name, at }| async move {
             if state.stop_or_park_async().await {
                 return Ok(None);
             }
-            unchanged_since(state, (sides.source, &source), (sides.dest, &landed)).await
+            // One that landed as `a (1)`: with its own name free again, the run copies it.
+            if at != own_name && !is_taken(state, sides.dest, &own_name).await? {
+                return Ok(None);
+            }
+            unchanged_since(state, (sides.source, &source), (sides.dest, &at)).await
         })
         .buffer_unordered(at_once.max(1));
     let mut needed = total;
@@ -61,12 +65,17 @@ pub(super) async fn room_for_the_rest(
     Ok(needed)
 }
 
-/// Each file the scan found that the stopped job had landed, and where.
-fn brought_files(
-    state: &WriteOperationState,
-    sides: &Sides<'_>,
-    sources: &[AppPathBuf],
-) -> Vec<(AppPathBuf, AppPathBuf)> {
+/// A file the stopped job had landed.
+struct Landed {
+    source: AppPathBuf,
+    /// Where it goes under the name it has at the source.
+    own_name: AppPathBuf,
+    /// Where it landed.
+    at: AppPathBuf,
+}
+
+/// Each file the scan found that the stopped job had landed.
+fn brought_files(state: &WriteOperationState, sides: &Sides<'_>, sources: &[AppPathBuf]) -> Vec<Landed> {
     let mut brought = Vec::new();
     let Some(tree) = state.transfer_tree.shared() else {
         return brought;
@@ -100,8 +109,12 @@ fn brought_files(
                     if let Some((from, to)) = at(name)
                         && let Some(landed) = landed_before(state, &from, &to)
                     {
-                        let landed = landed.to_owned();
-                        brought.push((from, landed));
+                        let at = landed.to_owned();
+                        brought.push(Landed {
+                            source: from,
+                            own_name: to,
+                            at,
+                        });
                     }
                     true
                 }

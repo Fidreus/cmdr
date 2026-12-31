@@ -248,6 +248,43 @@ fn the_rest_counts_only_what_has_not_landed() {
     }
 }
 
+/// One kept beside another file is only left alone while that one holds the name: with the name free again,
+/// the run meets no clash and copies it, so it needs its room.
+#[test]
+fn one_that_landed_under_another_name_counts_once_its_own_name_is_free() {
+    for name_is_free in [false, true] {
+        let dir = TestDir::new("free_space_rest_renamed");
+        let (source, files) = scanned(&dir, &[("a.bin", 4_000)]);
+        let dest = dir.join("dest");
+        fs::create_dir_all(dest.join("docs")).expect("mkdir dest");
+        let landed = dest.join("docs/a (1).bin");
+        fs::copy(&files[0].path, &landed).expect("it landed");
+        let date = fs::metadata(&files[0].path)
+            .and_then(|it| it.modified())
+            .expect("a date");
+        let opened = fs::OpenOptions::new().write(true).open(&landed).expect("it opens");
+        opened.set_modified(date).expect("the original's date");
+        if !name_is_free {
+            fs::write(dest.join("docs/a.bin"), "theirs").expect("write");
+        }
+        let mut before = Brought::default();
+        before.note(&files[0].path, &landed);
+        let copy = CopyToFit {
+            destination: &dest,
+            sources: &[source],
+            files: &files,
+            policy: ConflictResolution::Rename,
+            before: Some(&before),
+            only_brought: true,
+        };
+
+        let need = local_copy_need(&copy, |file| file.dest_path(&dest), || false).expect("not cancelled");
+
+        let expected = if name_is_free { 4_000 } else { 0 };
+        assert_eq!(need.bytes(), expected, "❗ its own name is free: {name_is_free}");
+    }
+}
+
 // ============================================================================
 // The verdict
 // ============================================================================

@@ -204,6 +204,36 @@ async fn the_rest_asks_for_no_more_room_than_the_rest_takes() {
     }
 }
 
+/// One kept as "a (1)" is copied again once "a" is free, so the rest needs room for it too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_rest_asks_for_room_for_a_kept_one_whose_own_name_is_free_again() {
+    const CAPACITY: u64 = 1_000;
+    let landed = "/f/a.txt".len() as u64;
+    let rig = Stopped::staging_into(InMemoryVolume::new("dst").with_capacity(CAPACITY), denied()).await;
+    put(&rig.dst, "/to/f/a.txt").await;
+    let id = rig.stops(false, ConflictResolution::Rename, "/to/f/a (1).txt").await;
+    rig.dst.delete(&app_path_buf("/to/f/a.txt")).await.expect("it goes");
+    // One byte short of room for all three.
+    let filler = usize::try_from(CAPACITY - landed - ROOM_FOR_ALL + 1).expect("a small one");
+    let filled = rig.dst.create_file(&app_path_buf("/filler"), &vec![b'x'; filler]).await;
+    filled.expect("it fits");
+
+    rig.goes_on(&id).await;
+
+    let errors = rig.journaled.events.errors.lock_ignore_poison();
+    let last = errors.last().map(|e| &e.error);
+    assert!(
+        matches!(
+            last,
+            Some(WriteOperationError::InsufficientSpace {
+                required: ROOM_FOR_ALL,
+                ..
+            })
+        ),
+        "❗ it started without the room: {last:?}"
+    );
+}
+
 /// ❗ A drive that was pulled out may have kept a name and lost the bytes, so its files get the policy.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn what_a_pulled_out_drive_took_is_not_trusted() {
