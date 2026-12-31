@@ -620,7 +620,7 @@ test.describe('Browser demo', () => {
       await page.getByRole('button', { name: 'Show in operation queue' }).first().click()
       const queue = page.frameLocator('.cmdr-demo-window iframe')
       await expect(queue.getByText('Couldn’t finish', { exact: true })).toBeVisible({ timeout: 10_000 })
-      await expect(queue.getByText('The destination ran out of space before everything was written.')).toBeVisible()
+      await expect(queue.getByText(/^This needs up to .+, and the destination has .+ free\.$/)).toBeVisible()
       await queue.getByRole('button', { name: /^Retry\b/ }).click()
       await expect(row(right(page), 'notes')).toBeVisible()
       await expect(queue.getByText('Couldn’t finish', { exact: true })).toHaveCount(0)
