@@ -215,3 +215,6 @@ async fn a_rest_that_began_gives_nothing_back_to_the_job_before_it() {
     waiting.lets_go().await;
     assert!(!waiting.offers_the_rest(&run) && !waiting.has_a_row(&run), "❗");
 }
+
+#[path = "still_checked_tests.rs"]
+mod still_checked;

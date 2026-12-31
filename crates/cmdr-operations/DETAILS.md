@@ -2495,7 +2495,7 @@ the checks still read the selection (#1975; at 200,000 files they take about hal
 - **A Cancel in between** (`cancel_if_preparing`, asked first by `cancel_write_operation`, and by the quit's stops) ends
   it on the spot, whichever Cancel it was: `write-cancelled` with nothing done, off the list, `write-settled`. The route
   may still be running; `spawn_managed` finds its id in `canceled_starts` and drops the start. No history row, and a cut
-  stays a cut.
+  stays a cut. The rest of a stopped job is that job's again (§ "The rest after a Cancel or a missing right").
 - **A Cancel right as the checks end** (`cancel_before_it_runs`) asks "being checked?" before "waiting?", the order an
   operation goes through them, so it always finds one that hasn't run and takes it off the list. ❌ The other way
   around, the row would wait for its lane only to stop. One dropped while it waits is broadcast as `Queued` first: the
@@ -2937,11 +2937,14 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
   the record is in doubt, once a Rollback was asked for, even one that was stopped
   (`WriteOperationState::was_asked_to_roll_back`), for an agent's job, for an extract (its second start lands in a
   folder of its own, beside the first), or when either volume was registered anew.
-- **One rest, started once.** A press and a paste of the same cut both claim it under the manager's lock (`retrying`,
-  `claims_the_rest`), and a refused start gives it back (`rest_was_claimed`). Once started, the record points at the
-  operation that goes on (`StoppedMoves::went_on_as`). ❗ The claim sits on the record (`StoppedMoves::claim`), since a
-  row can be dismissed while its rest is starting, and a paste may have looked before a press and claim after it. While
-  that one runs, a paste of the cut knows nothing and asks, and when it stops, the paste goes on from what both brought.
+- **One rest, started once** (`manager/retry/starting.rs`). A press and a paste of the same cut both claim it under the
+  manager's lock, for the id their operation will have. From then on exactly one thing settles it, under the same lock
+  as what happens to that id: `spawn_managed` takes the operation on (the record points at it,
+  `StoppedMoves::went_on_as`), a Cancel ends it while it's checked, or the start ends any other way and drops its
+  `ClaimedRest`. ❌ Nobody asks afterwards how a start went: by then its operation may have waited, ended, or been
+  canceled. ❗ The claim sits on the record (`StoppedMoves::claim`), since a row can be dismissed while its rest is
+  starting, and a paste may have looked before a press and claim after it. While that one runs, a paste of the cut knows
+  nothing and asks, and when it stops, the paste goes on from what both brought.
 - **A rest that stops before it did anything has a way on too**, since the job got somewhere before it:
   `TransferTally::goes_on` says so (the frontend's `gotAnywhere` reads it), and one that never knew its destination
   hands on what it was given (`StartAgain::goes_on_from`). A move's Cancel then says that copies are at the destination
@@ -2949,17 +2952,20 @@ whole start again with its `LandedBefore`, through `retry_failed_operation`.
   `CancelRollback::goes_on`, since its own count leaves out what came before it. ❗ Only where something did come
   (`WriteOperationState::is_a_rest`): a paste after one that brought nothing speaks as a first run, and has no button
   until it brought something itself. What a local move only staged isn't brought (`settle_landed_leaf`).
-- **A rest that's canceled while it still waits in the queue never began** (`manager/retry/never_began.rs`): the row,
-  the canceled dialog's button, and the cut's next paste are as they were before the press or the paste that asked for
-  it. What that takes is kept on the waiting operation's record. Whoever asks by the rest's own id gets the job before
-  it (`StoppedMoves::stands_for`), which is how its dialog has the button back.
+- **A rest that's canceled before it runs never began** (`manager/retry/never_began.rs`): the row, the canceled dialog's
+  button, and the cut's next paste are as they were before the press or the paste that asked for it. While it waits in
+  the queue, what that takes is kept on its record. While it's being checked, the Cancel itself gives the rest back, ❌
+  not the end of the checks, which can be a while. Whoever asks by the rest's own id gets the job before it
+  (`StoppedMoves::stands_for`), which is how its dialog has the button back. The history hears of no Retry.
+- **Known limit**: a paste learns that it's a rest only once its whole list is read. One canceled before that says so as
+  a first run does, with no button of its own. The job before it and the next paste keep theirs.
 - **An extract has none after a missing right either**, in the dialog and on its row: its Retry does the whole again.
 - **A press before the right is back** ends as the first stop did, once everything else is through: with the same
   reason, the row, and the button (`BothPlaces::may_not_go`, `first_refusal`). ❗ Only for an original that was
   compared, is the same as its copy, and that a missing right alone keeps. One that differs or is in doubt stays with no
   error, and so does one its side refuses for another reason.
-- Pinned by `manager/retry/rest_button_tests.rs`, `still_refused_tests.rs`, and `still_waiting_tests.rs`, between disks
-  and between servers.
+- Pinned by `manager/retry/rest_button_tests.rs`, `still_refused_tests.rs`, `still_waiting_tests.rs`, and
+  `still_checked_tests.rs`, between disks and between servers.
 
 ### Files in both places
 

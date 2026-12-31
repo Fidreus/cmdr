@@ -211,11 +211,20 @@ impl Drop for Reserved {
 }
 
 impl Operations {
-    /// The id an operation this handle starts takes: the one its start reserved, once, or a new one.
+    /// The id an operation this handle starts takes: the one its start reserved or claimed a rest for, once, or a
+    /// new one.
     pub(crate) fn starting_id(&self) -> OperationId {
         match &self.starting {
             Some(reserved) if self.manager().is_reserved(reserved) => reserved.clone(),
             _ => cmdr_operation_log::new_operation_id(),
+        }
+    }
+
+    /// This engine, for the one start whose operation is to have the id `starting`.
+    pub(crate) fn speaking_for(&self, starting: OperationId) -> Self {
+        Self {
+            inner: Arc::clone(&self.inner),
+            starting: Some(starting),
         }
     }
 
@@ -254,10 +263,7 @@ impl Operations {
         self.manager()
             .reserve(descriptor, Arc::clone(&events), source_volume_id.clone());
         Reserved {
-            engine: Self {
-                inner: Arc::clone(&self.inner),
-                starting: Some(operation_id.clone()),
-            },
+            engine: self.speaking_for(operation_id.clone()),
             operation_id,
             operation_type: shown.operation_type,
             source_volume_id: source_volume_id.clone(),
@@ -344,9 +350,11 @@ impl Operations {
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let volumes = self.host().volumes();
+        // A rest's was picked at the press.
+        let speaks = self.speaking_for(self.starting_id());
         // A volume that isn't there (yet) has no row to show; the route registers it, or refuses.
         let ends = volumes.get(&source_volume_id).zip(volumes.get(&dest_volume_id));
-        let mut reserved = ends.map(|(source, destination)| {
+        let mut reserved = ends.and_then(|(source, destination)| {
             let mut items = volume_items_at(&*source, &source_paths, config.source_kinds, None);
             items.extracts = config.is_extract;
             let shown = Shown {
@@ -356,10 +364,16 @@ impl Operations {
                 destination: &destination,
             };
             let ends = (&source_volume_id, &dest_volume_id);
-            let id = cmdr_operation_log::new_operation_id();
-            self.reserve(id, shown, (Arc::clone(&events), false), ends, config.preview_id.clone())
+            let preview_id = config.preview_id.clone();
+            Some(self.reserve(
+                speaks.starting.clone()?,
+                shown,
+                (Arc::clone(&events), false),
+                ends,
+                preview_id,
+            ))
         });
-        let engine = reserved.as_ref().map_or(self, |reserved| &reserved.engine);
+        let engine = reserved.as_ref().map_or(&speaks, |reserved| &reserved.engine);
         let started = engine
             .prepare(
                 kind,

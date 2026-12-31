@@ -13,7 +13,7 @@ use cmdr_operation_log::types::OperationId;
 
 use super::super::host::OperationEventSink;
 use super::super::types::{
-    CancelRollback, LifecycleStatus, WriteCancelledEvent, WriteOperationType, WriteSettledEvent,
+    CancelRollback, LifecycleStatus, OriginalsStillInPlace, WriteCancelledEvent, WriteOperationType, WriteSettledEvent,
 };
 use super::{OpRecord, OperationDescriptor, OperationManager};
 
@@ -71,11 +71,12 @@ impl OperationManager {
         self.emit_changed();
     }
 
-    /// Whether `operation_id` was reserved, and its checks haven't ended: the id the start under
-    /// way still has to use.
+    /// Whether `operation_id` was reserved, and its checks haven't ended, or a rest was claimed for it: the id
+    /// the start under way still has to use.
     pub(crate) fn is_reserved(&self, operation_id: &OperationId) -> bool {
         let inner = self.inner.lock_ignore_poison();
         inner.canceled_starts.contains(operation_id)
+            || inner.is_a_starting_rest(operation_id)
             || inner
                 .records
                 .get(operation_id)
@@ -112,9 +113,9 @@ impl OperationManager {
     /// being checked (any more).
     ///
     /// ❗ Nothing was touched and nothing journaled, so there's nothing to put back whichever Cancel
-    /// it was, and the history never hears of it.
+    /// it was, and the history never hears of it. The rest of a stopped job goes back to it, in the same moment.
     pub(crate) fn cancel_if_preparing(&self, operation_id: &OperationId) -> bool {
-        let (preparing, operation_type, preview_id) = {
+        let (preparing, operation_type, preview_id, picked, goes_on) = {
             let mut inner = self.inner.lock_ignore_poison();
             let Some(record) = inner.records.get_mut(operation_id) else {
                 return false;
@@ -124,8 +125,10 @@ impl OperationManager {
             };
             let operation_type = record.descriptor.operation_type;
             let preview_id = record.descriptor.preview_id.take();
+            let picked = record.descriptor.summary.items.as_ref().map_or(1, |items| items.count);
             inner.canceled_starts.insert(operation_id.clone());
-            (preparing, operation_type, preview_id)
+            let goes_on = inner.starting_rest_canceled(operation_id);
+            (preparing, operation_type, preview_id, picked, goes_on)
         };
         log::info!(target: "op_manager", "cancel op={operation_id} before it started");
         // A preview the start claimed meanwhile is let go by `spawn_managed`.
@@ -137,7 +140,17 @@ impl OperationManager {
             operation_type,
             not_transferred: None,
             files_processed: 0,
-            rollback: CancelRollback::none(),
+            rollback: CancelRollback {
+                goes_on,
+                // As a rest that ran says it (`ending_said.rs`), but nobody counted the files yet.
+                originals_still_in_place: (goes_on && operation_type == WriteOperationType::Move).then_some(
+                    OriginalsStillInPlace {
+                        count: picked,
+                        files: None,
+                    },
+                ),
+                ..CancelRollback::none()
+            },
         });
         self.free_reserved(operation_id);
         emit_settled(

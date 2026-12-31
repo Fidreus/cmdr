@@ -452,6 +452,11 @@ impl StartAgain for RetryRecipe {
         })
     }
 
+    fn brought_anything_before(&self) -> bool {
+        let brought = self.config.landed_before.all.as_ref();
+        !matches!(self.start, RetryStart::Extract(_)) && brought.is_some_and(|brought| !brought.is_empty())
+    }
+
     fn is_an_agents(&self) -> bool {
         self.retry_config().first_started_by_agent
     }

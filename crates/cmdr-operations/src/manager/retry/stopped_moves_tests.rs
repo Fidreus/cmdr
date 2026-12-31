@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -37,8 +37,8 @@ const BEFORE: u64 = 1_735_689_600;
 struct TellsOfStops {
     inner: Arc<CollectorEventSink>,
     engine: crate::Operations,
-    /// What to say stopped it, in place of a Cancel.
-    stopped_by: Option<WriteOperationError>,
+    /// What to say stopped it, in place of its first Cancel: a rest that's canceled later just was.
+    stopped_by: Mutex<Option<WriteOperationError>>,
     /// A write that nobody confirmed came before the Cancel, which hides it.
     in_doubt: bool,
 }
@@ -56,8 +56,9 @@ impl SinkDecorator for TellsOfStops {
             let state = self.engine.registry().get(&id).expect("it's still known");
             state.note_landing_in_doubt(&app_path_buf("/to/b.txt"));
         }
-        let error = self.stopped_by.as_ref();
-        self.engine.retain_unfinished(&id, event.operation_type, error, None);
+        let error = self.stopped_by.lock_ignore_poison().take();
+        self.engine
+            .retain_unfinished(&id, event.operation_type, error.as_ref(), None);
         self.inner.emit_cancelled(event);
     }
     fn emit_error(&self, event: WriteErrorEvent) {
@@ -274,10 +275,10 @@ impl Rig {
         let sink = Arc::new(TellsOfStops {
             inner: Arc::clone(&events),
             engine: self.journaled.engine.clone(),
-            stopped_by: match &on_ask {
+            stopped_by: Mutex::new(match &on_ask {
                 OnAsk::StopsBecauseOf(why) => Some(why.clone()),
                 OnAsk::Cancels | OnAsk::CancelsInDoubt | OnAsk::Skips | OnAsk::RollsBack => None,
-            },
+            }),
             in_doubt: matches!(on_ask, OnAsk::CancelsInDoubt),
         });
         let (from, to) = match self.between {
@@ -489,7 +490,11 @@ async fn the_record_is_for_a_job_between_the_very_same_places() {
     let is_known = |ends: Ends| {
         let mut config = VolumeCopyConfig::default();
         config.landed_before.go_on_from(first.clone());
-        let (config, _) = rig.journaled.engine.going_on(config, &ends);
+        let (config, _) = rig
+            .journaled
+            .engine
+            .speaking_for(cmdr_operation_log::new_operation_id())
+            .going_on(config, &ends);
         config.landed_before.all.is_some()
     };
 

@@ -6,7 +6,6 @@ use cmdr_operation_log::types::OperationId;
 
 use super::stopped_moves::Known;
 use super::{ManagerInner, RetainedFailure};
-use crate::types::LifecycleStatus;
 
 /// What a job was that a waiting rest goes on from, right before the rest took its place.
 pub(in super::super) struct BeforeTheRest {
@@ -22,10 +21,10 @@ pub(in super::super) struct BeforeTheRest {
 
 impl ManagerInner {
     /// The rest of `earlier` started as `rest`, so nothing offers it any more. `takes_the_row`: the new operation's
-    /// row replaces the kept one's. Whether the queue's rows changed.
-    pub(super) fn rest_started(&mut self, earlier: &OperationId, rest: &OperationId, takes_the_row: bool) -> bool {
+    /// row replaces the kept one's. ❗ Under the lock that puts
+    /// `rest` in the queue, so a Cancel there finds what to give back.
+    pub(super) fn rest_started(&mut self, earlier: &OperationId, rest: &OperationId, takes_the_row: bool) {
         let known = self.stopped_moves.went_on_as(earlier, rest);
-        let had_a_button = known.as_ref().is_some_and(Known::has_a_button);
         let is_it = |failure: &RetainedFailure| failure.snapshot.operation_id == earlier.as_str();
         let at = self.failures.iter().position(is_it);
         let row = at.and_then(|at| match takes_the_row {
@@ -37,11 +36,7 @@ impl ManagerInner {
                 before
             }),
         });
-        let changed = had_a_button || row.is_some();
-        // ❗ One that ran or is over by now says for itself what it did.
-        if let Some(record) = self.records.get_mut(rest)
-            && record.status == LifecycleStatus::Queued
-        {
+        if let Some(record) = self.records.get_mut(rest) {
             record.before_the_rest = Some(BeforeTheRest {
                 earlier: earlier.clone(),
                 known,
@@ -49,7 +44,6 @@ impl ManagerInner {
                 row_was_taken: takes_the_row,
             });
         }
-        changed
     }
 
     /// `rest` was canceled while it waited, so the job it was to go on from is as it was `before`. ❗ Under the lock

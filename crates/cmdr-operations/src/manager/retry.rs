@@ -17,6 +17,7 @@ use crate::host::EngineHost;
 use crate::stayed::WhatStayed;
 
 pub(super) mod never_began;
+pub(super) mod starting;
 pub(super) mod stopped_moves;
 use stopped_moves::StoppedMove;
 
@@ -52,6 +53,11 @@ pub(crate) trait StartAgain: Send + Sync {
     /// did anything: what was there before is there still. `None` for any other start.
     fn goes_on_from(&self) -> Option<StoppedMove> {
         None
+    }
+
+    /// Whether a job before this start brought something, which is at the destination.
+    fn brought_anything_before(&self) -> bool {
+        false
     }
 
     /// Whether an agent started the job this one goes back to, however often a person retried it.
@@ -207,98 +213,58 @@ impl OperationManager {
         }
     }
 
-    /// Takes the rest of the stopped `operation_id` for a start that isn't its button's. `false` when the button
-    /// has it, or it started since the caller looked: ❗ one job, started once.
-    pub(crate) fn claims_the_rest(&self, operation_id: &OperationId) -> bool {
-        let mut inner = self.inner.lock_ignore_poison();
-        let is_free = inner.kept_mut(operation_id).is_none_or(|kept| !kept.retrying);
-        if !is_free || inner.stopped_moves.claim(operation_id) != Some(true) {
-            return false;
-        }
-        if let Some(kept) = inner.kept_mut(operation_id) {
-            kept.retrying = true;
-        }
-        true
-    }
-
-    /// What was claimed started as `started`, so nothing offers it any more, or was refused, and is there again.
-    pub(crate) fn rest_was_claimed(&self, operation_id: &OperationId, started: Option<&OperationId>) {
-        let changed = {
-            let mut inner = self.inner.lock_ignore_poison();
-            match started {
-                Some(started) => inner.rest_started(operation_id, started, false),
-                None => {
-                    inner.stopped_moves.give_back(operation_id);
-                    if let Some(kept) = inner.kept_mut(operation_id) {
-                        kept.retrying = false;
-                    }
-                    false
-                }
-            }
-        };
-        if changed {
-            self.emit_changed();
-        }
-    }
-
     /// Starts a retained failure again, or the rest of a canceled operation. On a start, the failed row is gone (the
     /// new operation's row replaces it); on a refusal, it stays, with its Retry,
     /// and the refusal goes back to the caller.
     pub(super) async fn retry_failure(
-        &self,
+        self: &Arc<Self>,
         engine: &Operations,
         asked: &OperationId,
     ) -> Result<RetryOutcome, WriteOperationError> {
         // A rest that never began has its button from the job before it.
         let operation_id = &self.inner.lock_ignore_poison().stopped_moves.stands_for(asked);
-        let (retry, first, tied) = {
+        // ❗ Its id from the claim on, so whatever ends the start finds the rest by it (`starting.rs`).
+        let rest = cmdr_operation_log::new_operation_id();
+        let (retry, first, tied, claimed) = {
             let mut inner = self.inner.lock_ignore_poison();
             let Some(failure) = inner.kept_mut(operation_id) else {
                 return Ok(RetryOutcome::NothingToRetry);
             };
-            let taken = match (&failure.retry, failure.retrying) {
-                (Some(retry), false) => {
-                    let retry = Arc::clone(retry);
-                    failure.retrying = true;
-                    (retry, first_job_of(&failure.snapshot), failure.tied_to_its_drives)
-                }
+            let (retry, first, tied) = match (&failure.retry, failure.retrying) {
+                (Some(retry), false) => (
+                    Arc::clone(retry),
+                    first_job_of(&failure.snapshot),
+                    failure.tied_to_its_drives,
+                ),
                 _ => return Ok(RetryOutcome::NothingToRetry),
             };
             // The clipboard goes by this one. A copy's stop has none, and a move's may be forgotten.
             let _ = inner.stopped_moves.claim(operation_id);
-            taken
+            let claimed = self.claimed(&mut inner, operation_id, &rest, &*retry, true);
+            (retry, first, tied, claimed)
         };
         if tied && !retry.is_served_as_before(&self.host) {
             log::info!(target: "op_manager", "no retry of op={operation_id}: a volume it used went away since");
-            self.rest_was_claimed(operation_id, None);
-            // Its row says so now.
-            self.emit_changed();
+            // Its row says so with the broadcast this makes.
+            drop(claimed);
             return Ok(RetryOutcome::NothingToRetry);
         }
         log::info!(target: "op_manager", "retry failed op={operation_id}");
-        let started = retry.start_again(engine).await;
-        match started {
-            Ok(result) => {
-                if let Some(first) = first {
-                    self.note_retry_of(&OperationId::from_wire(result.operation_id.as_str()), first);
-                }
-                if let Some(writer) = engine.operation_log().writer() {
-                    writer.note_retried(operation_id, &OperationId::from_wire(result.operation_id.as_str()));
-                }
-                let rest = OperationId::from_wire(result.operation_id.as_str());
-                let changed = self.inner.lock_ignore_poison().rest_started(operation_id, &rest, true);
-                if changed {
-                    self.emit_changed();
-                }
-                Ok(RetryOutcome::Started {
-                    operation_id: result.operation_id,
-                })
+        let started = retry.start_again(&engine.speaking_for(rest.clone())).await;
+        drop(claimed);
+        let result = started?;
+        // One canceled before it began has no history, and nothing of its own to tell.
+        if !self.inner.lock_ignore_poison().stopped_moves.never_began(&rest) {
+            if let Some(first) = first {
+                self.note_retry_of(&rest, first);
             }
-            Err(error) => {
-                self.rest_was_claimed(operation_id, None);
-                Err(error)
+            if let Some(writer) = engine.operation_log().writer() {
+                writer.note_retried(operation_id, &rest);
             }
         }
+        Ok(RetryOutcome::Started {
+            operation_id: result.operation_id,
+        })
     }
 }
 

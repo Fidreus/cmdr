@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::brought_before::is_a_missing_right;
+use crate::manager::retry::starting::ClaimedRest;
 use crate::testing::TestOperations;
 use crate::types::{LifecycleStatus, OperationSnapshot, RetryOutcome, TransferTally};
 
@@ -95,7 +96,7 @@ impl Rig {
     }
 
     /// Whether a paste of the same cut would go on from `run`, as the clipboard asks.
-    fn a_paste_goes_on_from(&self, run: &Pasted) -> (bool, Option<OperationId>) {
+    fn a_paste_goes_on_from(&self, run: &Pasted) -> (bool, Option<ClaimedRest>) {
         let (from, to) = match self.between {
             Between::Disks => ("root", "root"),
             Between::Servers => ("src", "dst"),
@@ -107,7 +108,11 @@ impl Rig {
         };
         let mut config = VolumeCopyConfig::default();
         config.landed_before.go_on_from(Some(run.id.clone()));
-        let (config, claimed) = self.journaled.engine.going_on(config, &ends);
+        let start = self
+            .journaled
+            .engine
+            .speaking_for(cmdr_operation_log::new_operation_id());
+        let (config, claimed) = start.going_on(config, &ends);
         (config.landed_before.all.is_some(), claimed)
     }
 }
@@ -295,7 +300,7 @@ async fn the_clipboard_and_the_button_never_both_take_the_rest() {
             "❗ {between:?}"
         );
         // The paste was refused, so the button has it again.
-        rig.journaled.engine.went_on(claimed.as_ref(), None);
+        drop(claimed);
         assert!(rig.offers_the_rest(&run), "{between:?}");
         let pasted = rig.paste("to", Some(run.id.clone())).await;
         assert!(pasted.done.is_some() && pasted.asked.is_empty(), "{between:?}");
@@ -461,12 +466,14 @@ async fn a_paste_that_looked_before_the_press_claims_nothing_after_it() {
         let rig = Rig::as_the_app(between).await;
         let run = rig.canceled_run().await;
         let manager = rig.journaled.engine.manager();
-        let (looked_at, _) = manager.stopped_move(&run.id).expect("its record");
+        let (looked_at, stopped) = manager.stopped_move(&run.id).expect("its record");
 
         rig.takes_the_rest(&run).await;
 
         assert!(
-            !manager.claims_the_rest(&looked_at),
+            manager
+                .claim_the_rest(&looked_at, &OperationId::from_wire("late"), &*stopped.rest)
+                .is_none(),
             "❗ {between:?}: the button took it"
         );
     }
@@ -482,7 +489,7 @@ async fn a_rest_that_is_starting_stays_taken_once_its_row_is_dismissed() {
     rig.journaled.engine.dismiss_failed_operations(Some(&run.id));
 
     assert!(!rig.a_paste_goes_on_from(&run).0, "❗ one job, started once");
-    rig.journaled.engine.went_on(claimed.as_ref(), None);
+    drop(claimed);
     assert!(rig.a_paste_goes_on_from(&run).0, "it was refused, so it's there again");
 }
 

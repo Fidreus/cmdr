@@ -18,6 +18,7 @@ use std::sync::{Arc, Weak};
 use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::OperationId;
 
+use super::starting::ClaimedRest;
 use super::{RetainedFailure, StartAgain};
 use crate::Operations;
 use crate::host::EngineHost;
@@ -87,13 +88,6 @@ pub(super) enum Known {
     WentOnAs(OperationId),
     /// A rest that was canceled while it waited in the queue: all there is to know is this one's still.
     NeverBegan(OperationId),
-}
-
-impl Known {
-    /// Whether a canceled one's dialog offers its rest.
-    pub(super) fn has_a_button(&self) -> bool {
-        matches!(self, Self::Brought { canceled: Some(canceled), .. } if canceled.retry.is_some())
-    }
 }
 
 /// The last few, the newest last.
@@ -199,6 +193,17 @@ impl StoppedMoves {
         Some(std::mem::replace(known, Known::WentOnAs(rest.clone())))
     }
 
+    /// Whether `operation_id` is a rest that was canceled before it began.
+    pub(super) fn never_began(&self, operation_id: &OperationId) -> bool {
+        matches!(self.known(operation_id), Some(Known::NeverBegan(_)))
+    }
+
+    /// What's known of `operation_id`, for [`Self::stands_again`].
+    pub(super) fn take(&mut self, operation_id: &OperationId) -> Option<Known> {
+        let at = self.0.iter().rposition(|(id, _)| id == operation_id)?;
+        self.0.remove(at).map(|(_, known)| known)
+    }
+
     /// `rest` never began, so `earlier` is as it was `before`, and whoever goes by `rest` goes by that one.
     pub(super) fn stands_again(&mut self, earlier: &OperationId, rest: &OperationId, before: Option<Known>) {
         if let Some(mut before) = before {
@@ -218,30 +223,26 @@ impl StoppedMoves {
 
 impl Operations {
     /// `config` for a move between `ends`, with what the one it goes on from brought. ❗ With nothing when
-    /// that was another job, a volume went away since, or its button started the rest already. Also the one it
-    /// goes on from, for [`Self::went_on`] once the start said how it went.
+    /// that was another job, a volume went away since, or its button started the rest already. Also this start's hold
+    /// on that rest, to be kept until the start is over (`starting.rs`).
     pub(crate) fn going_on(
         &self,
         mut config: VolumeCopyConfig,
         ends: &Ends,
-    ) -> (VolumeCopyConfig, Option<OperationId>) {
-        let Some(earlier) = config.landed_before.by.take() else {
+    ) -> (VolumeCopyConfig, Option<ClaimedRest>) {
+        let (Some(earlier), Some(rest)) = (config.landed_before.by.take(), &self.starting) else {
             return (config, None);
         };
         let stopped = self.manager().stopped_move(&earlier);
         let same = stopped.filter(|(_, stopped)| stopped.ends == *ends && stopped.served.still(self.host(), ends));
-        let same = same.filter(|(last, _)| self.manager().claims_the_rest(last));
+        let same = same.and_then(|(last, stopped)| {
+            let claimed = self.manager().claim_the_rest(&last, rest, &*stopped.rest)?;
+            Some((claimed, stopped.landed))
+        });
         log::info!(target: "move", "goes on from op={earlier}: {}", same.is_some());
-        let (last, landed) = same.map(|(last, stopped)| (last, stopped.landed)).unzip();
+        let (claimed, landed) = same.unzip();
         config.landed_before = landed.unwrap_or_default();
-        (config, last)
-    }
-
-    /// The start that goes on from `earlier` said how it went: it runs as `started`, or was refused.
-    pub(crate) fn went_on(&self, earlier: Option<&OperationId>, started: Option<&OperationId>) {
-        if let Some(earlier) = earlier {
-            self.manager().rest_was_claimed(earlier, started);
-        }
+        (config, claimed)
     }
 }
 

@@ -392,17 +392,17 @@ async fn a_successful_operation_settles_clean_and_retains_nothing() {
     );
 }
 
-/// A `StartAgain` double: counts its starts and answers what the test chose.
+/// A `StartAgain` double: counts its starts, and hands the manager an operation that ends at once, or refuses.
 struct FakeStart {
     starts: std::sync::atomic::AtomicUsize,
-    answer: Result<String, WriteOperationError>,
+    answer: Result<(), WriteOperationError>,
 }
 
 impl FakeStart {
-    fn starting(new_id: &str) -> Arc<Self> {
+    fn starting() -> Arc<Self> {
         Arc::new(Self {
             starts: std::sync::atomic::AtomicUsize::new(0),
-            answer: Ok(new_id.to_string()),
+            answer: Ok(()),
         })
     }
 
@@ -429,12 +429,18 @@ impl StartAgain for FakeStart {
 
     fn start_again<'a>(
         &'a self,
-        _engine: &'a crate::Operations,
+        engine: &'a crate::Operations,
     ) -> Pin<Box<dyn Future<Output = Result<WriteOperationStartResult, WriteOperationError>> + Send + 'a>> {
         self.starts.fetch_add(1, Ordering::SeqCst);
         Box::pin(async move {
-            self.answer.clone().map(|operation_id| WriteOperationStartResult {
-                operation_id,
+            self.answer.clone()?;
+            let id = engine.starting_id();
+            let ((started, _), (_, release)) = (oneshot::channel(), oneshot::channel());
+            let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+            let start = gated_deferred(id.clone(), started, release);
+            engine.manager().spawn_managed(descriptor(&id, vec![]), state, start);
+            Ok(WriteOperationStartResult {
+                operation_id: id.to_string(),
                 operation_type: WriteOperationType::Copy,
             })
         })
@@ -452,7 +458,7 @@ fn only_a_failure_with_a_way_to_start_again_offers_retry() {
     mgr.retain_failure(&without, WriteOperationType::Copy, &io_error("/b"), None);
     // The routing attaches the recipe right after the start returns, which can
     // be after an op that failed at once already settled.
-    mgr.attach_retry(&with, FakeStart::starting("new"));
+    mgr.attach_retry(&with, FakeStart::starting());
 
     assert!(rows_for(mgr, with.as_str())[0].can_retry);
     assert!(!rows_for(mgr, without.as_str())[0].can_retry);
@@ -464,18 +470,13 @@ async fn a_retry_starts_again_and_drops_the_failed_row() {
     let engine = TestOperations::new();
     let mgr = engine.manager();
     let op = OperationId::from_wire("retry-start");
-    let start = FakeStart::starting("op-again");
+    let start = FakeStart::starting();
     mgr.retain_failure(&op, WriteOperationType::Copy, &io_error("/a"), None);
     mgr.attach_retry(&op, Arc::clone(&start) as Arc<dyn StartAgain>);
 
     let outcome = mgr.retry_failure(&engine, &op).await.expect("the start went through");
 
-    assert_eq!(
-        outcome,
-        RetryOutcome::Started {
-            operation_id: "op-again".to_string()
-        }
-    );
+    assert!(matches!(outcome, RetryOutcome::Started { .. }), "{outcome:?}");
     assert_eq!(start.starts(), 1);
     assert!(
         rows_for(mgr, op.as_str()).is_empty(),
@@ -536,7 +537,7 @@ async fn a_live_operations_recipe_carries_onto_its_failure() {
         gated_deferred(op.clone(), started_tx, rel_rx),
     );
     started_rx.await.expect("started");
-    mgr.attach_retry(&op, FakeStart::starting("again"));
+    mgr.attach_retry(&op, FakeStart::starting());
     mgr.retain_failure(&op, WriteOperationType::Copy, &io_error("/a"), None);
     rel_tx.send(()).expect("release");
     wait_until_async(WAIT, "the failed op to settle", || {
@@ -569,7 +570,7 @@ async fn a_partly_done_row_is_kept_like_a_failure_and_never_starts_the_whole_job
     let engine = TestOperations::new();
     let mgr = engine.manager();
     let op = OperationId::from_wire("partly");
-    let start = FakeStart::starting("op-again");
+    let start = FakeStart::starting();
     let emits = mgr.emit_count();
     mgr.retain_partly_done(&op, WriteOperationType::Copy, &one_left());
     assert!(mgr.emit_count() > emits, "no record is left to broadcast it");

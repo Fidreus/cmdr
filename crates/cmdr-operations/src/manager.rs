@@ -186,6 +186,8 @@ struct ManagerInner {
     /// The starts a Cancel ended while they were still being checked, until those checks end:
     /// `spawn_managed` starts none of them.
     canceled_starts: HashSet<OperationId>,
+    /// The rests of stopped jobs that are starting, by the id each will have (`retry/starting.rs`).
+    starting_rests: HashMap<OperationId, retry::starting::StartingRest>,
 }
 
 impl ManagerInner {
@@ -281,6 +283,7 @@ impl OperationManager {
                 stopped_moves: StoppedMoves::default(),
                 snapshots: 0,
                 canceled_starts: HashSet::new(),
+                starting_rests: HashMap::new(),
             }),
             host,
             registry,
@@ -393,6 +396,7 @@ impl OperationManager {
                     before_the_rest: None,
                 },
             );
+            inner.starting_rest_began(&operation_id);
         }
 
         self.run_admission_pass();

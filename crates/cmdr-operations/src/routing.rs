@@ -574,7 +574,8 @@ impl crate::Operations {
             destination: dest_volume_id.clone(),
             folder: dest_path.clone(),
         };
-        let (config, goes_on_from) = self.going_on(config, &ends);
+        // ❗ Kept until this start is over: refused, or dropped halfway, it gives back what it goes on from.
+        let (config, _claimed) = self.going_on(config, &ends);
         let recipe = RetryRecipe {
             start: RetryStart::Move,
             events: Arc::clone(&events),
@@ -602,12 +603,7 @@ impl crate::Operations {
                 #[cfg(not(target_family = "wasm"))]
                 clock,
             )
-            .await;
-        // One a Cancel ended meanwhile started nothing, so what it went on from is free again.
-        let id = started.as_ref().ok().filter(|_| !self.start_was_canceled());
-        let id = id.map(|started| OperationId::from_wire(started.operation_id.as_str()));
-        self.went_on(goes_on_from.as_ref(), id.as_ref());
-        let started = started?;
+            .await?;
         attach_retry(self, &OperationId::from_wire(started.operation_id.as_str()), recipe);
         Ok(started)
     }
