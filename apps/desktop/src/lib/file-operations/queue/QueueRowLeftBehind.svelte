@@ -4,7 +4,7 @@
      * are a press away, on Show: queue updates carry numbers only.
      */
     import type { OperationSnapshot } from '#lib/tauri-commands/index.js'
-    import { leftSentence, reasonsInShort, reasonHint } from '../partly-done/partly-done-wording'
+    import { leftSentence, reasonsInShort, reasonHint, tookOfRow } from '../partly-done/partly-done-wording'
     import { locationName } from './row-items'
 
     interface Props {
@@ -23,7 +23,7 @@
 
 {#if list && list.files > 0}
     <p class="line selectable type-small-note">
-        {leftSentence({ isMove: snapshot.operationType === 'move', left: list.files }, source)}
+        {leftSentence({ took: tookOfRow(snapshot), left: list.files }, source)}
         {#if why !== null}<span class="why">{why}.</span>{/if}
     </p>
     {#if reasons.length === 1}

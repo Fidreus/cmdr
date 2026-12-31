@@ -88,6 +88,7 @@ function opRow(overrides: Partial<OperationRow>): OperationRow {
     itemsDone: 3,
     itemsSkipped: null,
     itemsBroughtBefore: 0,
+    extracts: false,
     originalsKept: 0,
     bytesTotal: 0,
     searchCoverage: 'full',

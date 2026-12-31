@@ -380,6 +380,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {Розпаковано {countText} елемент} few {Розпаковано {countText} елементи} many {Розпаковано {countText} елементів} other {Розпаковано {countText} елемента}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {Переміщено {countText} елемент} few {Переміщено {countText} елементи} many {Переміщено {countText} елементів} other {Переміщено {countText} елемента}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -479,6 +483,10 @@
   "operationLog.summary.copiedPartly": "Скопійовано елементів: {doneText} із {totalText}",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "Розпаковано елементів: {doneText} із {totalText}",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "Переміщено елементів: {doneText} із {totalText}",
   "@operationLog.summary.movedPartly": {

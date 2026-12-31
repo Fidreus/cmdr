@@ -53,7 +53,7 @@ describe('files left behind', () => {
 
   it('the numbers of a stopped move', async () => {
     const numbers = tally({ total: 100, done: 30, inBothPlaces: 10, notTransferred: 4, notSure: 3, notReached: 53 })
-    const lines = tallyLines(numbers, true, { source: 'photos', destination: 'backup' }) ?? []
+    const lines = tallyLines(numbers, 'moved', { source: 'photos', destination: 'backup' }) ?? []
     instance = mount(StoppedTally, { target, props: { lines, operationId: 'op-1' } })
     await audit()
   })

@@ -46,7 +46,13 @@ const SUMMARY_KEYS: Record<Exclude<OpKind, 'archiveEdit'>, MessageKey> = {
   edit: 'operationLog.summary.edit',
 }
 
-function summaryKey(kind: OpKind, subkind: ArchiveSubkind | null): MessageKey {
+function summaryKey({
+  kind,
+  archiveSubkind: subkind,
+  extracts,
+}: Pick<SummaryFacts, 'kind' | 'archiveSubkind' | 'extracts'>): MessageKey {
+  // The journal's own word for it is a copy.
+  if (kind === 'copy' && extracts) return 'operationLog.summary.extract'
   if (kind !== 'archiveEdit') return SUMMARY_KEYS[kind]
   switch (subkind) {
     case 'compress':
@@ -68,8 +74,8 @@ export type SummaryFacts = Pick<
   /** The file an `edit` is about (`OperationRow.editedFile`). Every other kind can leave it out. */
   editedFile?: string | null
 } &
-  // Only the history has it: an activity row and a question count what was done.
-  Partial<Pick<OperationRow, 'originalsKept' | 'itemsBroughtBefore'>>
+  // Only the history has them: an activity row and a question count what was done.
+  Partial<Pick<OperationRow, 'originalsKept' | 'itemsBroughtBefore' | 'extracts'>>
 
 /**
  * The one-line summary of an operation ("Moved 214 items"), formatted from the
@@ -99,8 +105,7 @@ export function operationSummary(op: SummaryFacts): string {
   if (op.kind === 'edit' && op.editedFile != null) {
     return tString('operationLog.summary.editNamed', { fileName: op.editedFile })
   }
-  const counted = (count: number) =>
-    tString(summaryKey(op.kind, op.archiveSubkind), { count, countText: formatInteger(count) })
+  const counted = (count: number) => tString(summaryKey(op), { count, countText: formatInteger(count) })
   switch (op.executionStatus) {
     case 'queued':
     case 'running':
@@ -151,12 +156,17 @@ const VERB_TYPES: Record<Exclude<OpKind, 'archiveEdit'>, WriteOperationType> = {
  * own. `null` for every other operation, and for one from before the log kept it.
  * ❗ Holds a file's name: ❌ never a log line.
  */
-export function cutOffLine(op: Pick<OperationRow, 'kind' | 'archiveSubkind' | 'cutOff'>): string | null {
+export function cutOffLine(
+  op: Pick<OperationRow, 'kind' | 'archiveSubkind' | 'cutOff'> & Partial<Pick<OperationRow, 'extracts'>>,
+): string | null {
   const { cutOff } = op
   if (cutOff === null) return null
   const own =
     op.kind !== 'archiveEdit' ? VERB_TYPES[op.kind] : op.archiveSubkind === 'compress' ? 'compress' : 'archive_edit'
-  const action = operationVerb({ operationType: cutOff.inSync ? 'sync' : own, items: null })
+  const action =
+    op.extracts === true
+      ? tString('operationLog.interrupted.extracting')
+      : operationVerb({ operationType: cutOff.inSync ? 'sync' : own, items: null })
   let what = ''
   if (cutOff.name !== null) what = cutOff.inSync ? shownLocation(cutOff.name) : shortName(cutOff.name)
   else if (cutOff.items !== null) {
@@ -175,7 +185,7 @@ export function cutOffLine(op: Pick<OperationRow, 'kind' | 'archiveSubkind' | 'c
  */
 export function cutOffCount(op: SummaryFacts): string | null {
   if (op.itemsDone === 0) return null
-  return tString(summaryKey(op.kind, op.archiveSubkind), {
+  return tString(summaryKey(op), {
     count: op.itemsDone,
     countText: formatInteger(op.itemsDone),
   })
@@ -184,7 +194,8 @@ export function cutOffCount(op: SummaryFacts): string | null {
 /** "Copied 696 of 700 items". `null` for a kind that never ends like this. */
 function partlyDoneSummary(op: SummaryFacts): string | null {
   if (op.kind !== 'copy' && op.kind !== 'move') return null
-  return tString(op.kind === 'move' ? 'operationLog.summary.movedPartly' : 'operationLog.summary.copiedPartly', {
+  const copied = op.extracts ? 'operationLog.summary.extractedPartly' : 'operationLog.summary.copiedPartly'
+  return tString(op.kind === 'move' ? 'operationLog.summary.movedPartly' : copied, {
     doneText: formatInteger(op.itemsDone),
     totalText: formatInteger(op.itemCount),
   })
@@ -206,7 +217,7 @@ function finishedSummary(op: SummaryFacts, counted: (count: number) => string): 
   const copied = op.kind === 'move' ? Math.min(op.originalsKept ?? 0, op.itemsDone) : 0
   if (copied === 0) return counted(op.itemsDone)
   const copiedText = formatInteger(copied)
-  if (copied === op.itemsDone) return tString(summaryKey('copy', null), { count: copied, countText: copiedText })
+  if (copied === op.itemsDone) return tString(SUMMARY_KEYS.copy, { count: copied, countText: copiedText })
   return tString('operationLog.summary.withCopied', { summary: counted(op.itemsDone - copied), copiedText })
 }
 

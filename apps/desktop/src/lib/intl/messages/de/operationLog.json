@@ -383,6 +383,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {{countText} Objekt entpackt} other {{countText} Objekte entpackt}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {{countText} Objekt bewegt} other {{countText} Objekte bewegt}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -483,6 +487,10 @@
   "operationLog.summary.copiedPartly": "{doneText} von {totalText} Objekten kopiert",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "{doneText} von {totalText} Objekten entpackt",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "{doneText} von {totalText} Objekten bewegt",
   "@operationLog.summary.movedPartly": {

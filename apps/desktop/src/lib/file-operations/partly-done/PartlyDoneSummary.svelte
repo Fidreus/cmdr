@@ -17,6 +17,8 @@
         event: WriteCompleteEvent
         elapsedMs: number | null
         retryOf: RetryOf | null
+        /** A copy that extracts an archive. */
+        extracts?: boolean
         sourceName: string
         destinationName: string
         /** Opens the operation log on this job; absent where it isn't recorded. */
@@ -25,10 +27,10 @@
         refusal?: string | null
     }
 
-    const { event, elapsedMs, retryOf, sourceName, destinationName, onShowInLog, refusal = null }: Props = $props()
+    const { event, elapsedMs, retryOf, extracts = false, sourceName, destinationName, onShowInLog, refusal = null }: Props = $props()
 
     const sentences = $derived(
-        partlyDoneSentences(factsOfEvent(event, retryOf), { source: sourceName, destination: destinationName }),
+        partlyDoneSentences(factsOfEvent(event, retryOf, extracts), { source: sourceName, destination: destinationName }),
     )
     const list = $derived(event.notTransferred ?? null)
 </script>

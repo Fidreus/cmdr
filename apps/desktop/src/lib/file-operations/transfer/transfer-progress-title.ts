@@ -63,7 +63,7 @@ export function progressTitle(state: ProgressTitleState): string {
   const { operationType, phase, filesTotal, finished, selection, extracts, reversal } = state
   // What it DID, past tense: the done state outranks every phase.
   if (finished !== null && (finished.notTransferred || state.retryOf !== null)) {
-    return partlyDoneTitle(factsOfEvent(finished, state.retryOf))
+    return partlyDoneTitle(factsOfEvent(finished, state.retryOf, extracts))
   }
   if (finished !== null) return doneTitle(operationType, finished, { ...selection, extracted: extracts })
   // Named by what the reversal DOES, with the scope the journal

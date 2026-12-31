@@ -2464,6 +2464,10 @@
   "@fileOperations.partlyDone.titleCopied": {
     "sourceHash": "1551b8c"
   },
+  "fileOperations.partlyDone.titleExtracted": "{doneText} de {totalText} arquivos extraídos",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "sourceHash": "4aae970"
+  },
   "fileOperations.partlyDone.titleMoved": "{doneText} de {totalText} arquivos movidos",
   "@fileOperations.partlyDone.titleMoved": {
     "sourceHash": "f75857a"
@@ -2475,6 +2479,10 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, one {Não foi possível copiar o arquivo} many {Não foi possível copiar nenhum dos {totalText} arquivos} other {Não foi possível copiar nenhum dos {totalText} arquivos}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "sourceHash": "b26fe90"
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, one {Não foi possível extrair o arquivo} many {Não foi possível extrair nenhum dos {totalText} arquivos} other {Não foi possível extrair nenhum dos {totalText} arquivos}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "sourceHash": "aa8227a"
   },
   "fileOperations.partlyDone.titleNoneMoved": "{total, plural, one {Não foi possível mover o arquivo} many {Não foi possível mover nenhum dos {totalText} arquivos} other {Não foi possível mover nenhum dos {totalText} arquivos}}",
   "@fileOperations.partlyDone.titleNoneMoved": {
@@ -2503,6 +2511,10 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, one {Não foi possível copiar {countText} arquivo.} many {Não foi possível copiar {countText} arquivos.} other {Não foi possível copiar {countText} arquivos.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "sourceHash": "28d058a"
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, one {Não foi possível extrair {countText} arquivo.} many {Não foi possível extrair {countText} arquivos.} other {Não foi possível extrair {countText} arquivos.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "sourceHash": "d6abb5e"
   },
   "fileOperations.partlyDone.leftMoved": "{count, plural, one {Não foi possível mover {countText} arquivo, que continua em “{folder}”.} many {Não foi possível mover {countText} arquivos, que continuam em “{folder}”.} other {Não foi possível mover {countText} arquivos, que continuam em “{folder}”.}}",
   "@fileOperations.partlyDone.leftMoved": {
@@ -2552,6 +2564,10 @@
   "@fileOperations.partlyDone.runningCopied": {
     "sourceHash": "ba78734"
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, one {Não foi possível extrair {countText} arquivo. O Cmdr continua e mostra qual no final.} many {Não foi possível extrair {countText} arquivos. O Cmdr continua e mostra quais no final.} other {Não foi possível extrair {countText} arquivos. O Cmdr continua e mostra quais no final.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "sourceHash": "58c246a"
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, one {Não foi possível mover {countText} arquivo, que fica onde está. O Cmdr continua e mostra qual no final.} many {Não foi possível mover {countText} arquivos, que ficam onde estão. O Cmdr continua e mostra quais no final.} other {Não foi possível mover {countText} arquivos, que ficam onde estão. O Cmdr continua e mostra quais no final.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "sourceHash": "14bdd58"
@@ -2588,6 +2604,10 @@
   "@fileOperations.partlyDone.tallyCopied": {
     "sourceHash": "32fc645"
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>extraídos.</strong> Agora em “{folder}”.",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "sourceHash": "163d3e4"
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>movidos.</strong> Agora só em “{folder}”.",
   "@fileOperations.partlyDone.tallyMoved": {
     "sourceHash": "230f41f"
@@ -2604,6 +2624,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "sourceHash": "12baa3b"
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>não puderam ser extraídos,</strong> cada um por um motivo próprio.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "sourceHash": "3bcd5af"
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>não puderam ser movidos,</strong> cada um por um motivo próprio. Continuam em “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "70c4d4e"
@@ -2611,6 +2635,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>não puderam ser copiados.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "sourceHash": "2af93e3"
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>não puderam ser extraídos.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "sourceHash": "6c5abc9"
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>não puderam ser movidos.</strong> Continuam em “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -2643,6 +2671,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>não copiados.</strong> O Cmdr não chegou até aí.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>não extraídos.</strong> O Cmdr não chegou até aí.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "sourceHash": "242ea5b"
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>não movidos.</strong> O Cmdr não chegou até aí. Continuam em “{folder}”.",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

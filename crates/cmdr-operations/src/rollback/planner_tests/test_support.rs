@@ -440,6 +440,7 @@ pub(super) fn blank_op_row() -> OperationRow {
         edited_file: None,
         edited_in: None,
         cut_off: None,
+        extracts: false,
         source_volume_id: Some(test_volume_id("v")),
         dest_volume_id: Some(test_volume_id("v")),
         started_at: 0,

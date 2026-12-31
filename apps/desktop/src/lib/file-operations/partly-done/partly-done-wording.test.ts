@@ -12,13 +12,14 @@ import {
   tallyLines,
   type TallyDetails,
   type PartlyDoneFacts,
+  type Took,
 } from './partly-done-wording'
 import messages from '#lib/intl/messages/en/fileOperations.json'
 import { completed, FOUR, keptRow, tally } from './test-left-behind'
 
 const names = { source: 'photos', destination: 'backup' }
 const facts = (over: Partial<PartlyDoneFacts> = {}): PartlyDoneFacts => ({
-  isMove: false,
+  took: 'copied',
   total: 700,
   done: 696,
   left: 4,
@@ -30,7 +31,9 @@ const facts = (over: Partial<PartlyDoneFacts> = {}): PartlyDoneFacts => ({
 describe('the title is the count', () => {
   it.each([
     [facts(), 'Copied 696 of 700 files'],
-    [facts({ isMove: true, total: 215, done: 212, left: 3 }), 'Moved 212 of 215 files'],
+    [facts({ took: 'moved', total: 215, done: 212, left: 3 }), 'Moved 212 of 215 files'],
+    [facts({ took: 'extracted', total: 3_000, done: 310, left: 2_690 }), 'Extracted 310 of 3,000 files'],
+    [facts({ took: 'extracted', total: 3, done: 0, left: 3 }), 'None of the 3 files could be extracted'],
     [facts({ total: 3, done: 0, left: 3 }), 'None of the 3 files could be copied'],
     [facts({ total: 1, done: 0, left: 1 }), 'The file couldn’t be copied'],
     [facts({ total: 4, done: 3, left: 1, retryOf: { total: 700, done: 696 } }), '1 file still couldn’t be copied'],
@@ -55,6 +58,12 @@ describe('the title is the count', () => {
     expect(partlyDoneTitle(factsOfEvent(event, null))).toBe('Moved 10 of 12 files')
   })
 
+  it('says an extract extracted, though the backend ran it as a copy', () => {
+    const items = { ...(keptRow().items ?? { count: 1, names: [], from: null, to: null }), extracts: true }
+    expect(factsOfRow(keptRow({ items }))?.took).toBe('extracted')
+    expect(partlyDoneTitle(factsOfEvent(completed(), null, true))).toBe('Extracted 696 of 700 files')
+  })
+
   it('has none for a row whose numbers nobody knows', () => {
     expect(factsOfRow(keptRow({ notTransferred: null }))).toBeNull()
   })
@@ -65,7 +74,7 @@ describe('the sentences under it', () => {
     [facts(), ['4 files couldn’t be copied.', 'Everything else is in “backup”.']],
     [facts({ total: 3, done: 0, left: 3 }), ['3 files couldn’t be copied.', 'Nothing was added to “backup”.']],
     [
-      facts({ isMove: true, total: 215, done: 212, left: 3 }),
+      facts({ took: 'moved', total: 215, done: 212, left: 3 }),
       ['3 files couldn’t be moved, so they’re still in “photos”.', 'The other 212 are now only in “backup”.'],
     ],
     [
@@ -103,8 +112,9 @@ function enPartlyDone(): Record<string, string> {
 }
 
 it('says nothing while a running job has all its files', () => {
-  expect(leftBehindSoFar(false, 0)).toBeNull()
-  expect(leftBehindSoFar(false, 1)).toContain('1 file couldn’t be copied')
+  expect(leftBehindSoFar('copied', 0)).toBeNull()
+  expect(leftBehindSoFar('copied', 1)).toContain('1 file couldn’t be copied')
+  expect(leftBehindSoFar('extracted', 1)).toContain('1 file couldn’t be extracted')
 })
 
 describe('the numbers of a stopped job', () => {
@@ -118,7 +128,7 @@ describe('the numbers of a stopped job', () => {
       skipped: 5,
       notReached: 2_190,
     })
-    const lines = tallyLines(stopped, true, names) ?? []
+    const lines = tallyLines(stopped, 'moved', names) ?? []
     expect(lines.map(({ id }) => id)).toEqual([
       'done',
       'inBothPlaces',
@@ -131,7 +141,7 @@ describe('the numbers of a stopped job', () => {
   })
 
   it('tells what the job before it had brought from what was skipped', () => {
-    const lines = tallyLines(tally({ total: 700, done: 100, broughtBefore: 590, skipped: 6 }), false, names) ?? []
+    const lines = tallyLines(tally({ total: 700, done: 100, broughtBefore: 590, skipped: 6 }), 'copied', names) ?? []
     const counted = lines.map(({ id, count }) => [id, count])
     expect(counted).toContainEqual(['broughtBefore', 590])
     expect(counted).toContainEqual(['skipped', 6])
@@ -139,16 +149,16 @@ describe('the numbers of a stopped job', () => {
 
   it('counts what an earlier move brought among the files in both places, since their originals stand', () => {
     const stopped = tally({ total: 61, done: 0, notTransferred: 0, inBothPlaces: 31, broughtBefore: 29, notReached: 1 })
-    const lines = tallyLines(stopped, true, names, { finishesBoth: true }) ?? []
+    const lines = tallyLines(stopped, 'moved', names, { finishesBoth: true }) ?? []
     expect(lines.map(({ id, count }) => [id, count])).toEqual([
       ['inBothPlaces', 60],
       ['notReached', 1],
     ])
   })
 
-  const keysOf = (list: TallyDetails['list'], isMove = false) => {
+  const keysOf = (list: TallyDetails['list'], took: Took = 'copied') => {
     const numbers = tally({ total: 9, done: 5, notTransferred: 2, notSure: 1, notReached: 1 })
-    return (tallyLines(numbers, isMove, names, { list }) ?? []).map(({ key }) => key.split('.').at(-1))
+    return (tallyLines(numbers, took, names, { list }) ?? []).map(({ key }) => key.split('.').at(-1))
   }
   const reasons = (...kinds: NotTransferredReason[]) => kinds.map((reason) => ({ reason, files: 1 }))
   const inDoubt = (...folders: boolean[]) =>
@@ -159,28 +169,34 @@ describe('the numbers of a stopped job', () => {
   it('says “each for a reason of its own” only when the reasons differ', () => {
     expect(keysOf({ reasons: reasons('permissionDenied'), notSure: [] })).toContain('tallyLeftCopiedOneReason')
     expect(keysOf({ reasons: reasons('permissionDenied', 'inUse'), notSure: [] })).toContain('tallyLeftCopied')
-    expect(keysOf({ reasons: reasons('inUse'), notSure: [] }, true)).toContain('tallyLeftMovedOneReason')
-    expect(keysOf({ reasons: reasons('inUse', 'locked'), notSure: [] }, true)).toContain('tallyLeftMoved')
+    expect(keysOf({ reasons: reasons('inUse'), notSure: [] }, 'moved')).toContain('tallyLeftMovedOneReason')
+    expect(keysOf({ reasons: reasons('inUse', 'locked'), notSure: [] }, 'moved')).toContain('tallyLeftMoved')
     // Until the queue has the job's row, nobody knows the reasons.
     expect(keysOf(null)).toContain('tallyLeftCopiedOneReason')
   })
 
+  it('has an extract’s own words on every line that names what was done', () => {
+    const keys = keysOf({ reasons: reasons('inUse', 'locked'), notSure: [] }, 'extracted')
+    expect(keys).toEqual(expect.arrayContaining(['tallyExtracted', 'tallyLeftExtracted', 'tallyNotReachedExtracted']))
+    expect(keys.filter((key) => key?.endsWith('Copied'))).toEqual([])
+  })
+
   it('says nothing was on its way when only a folder’s rename is in doubt', () => {
-    expect(keysOf({ reasons: [], notSure: inDoubt(true) }, true)).toContain('tallyNotSureFolder')
-    expect(keysOf({ reasons: [], notSure: inDoubt(true, false) }, true)).toContain('tallyNotSure')
+    expect(keysOf({ reasons: [], notSure: inDoubt(true) }, 'moved')).toContain('tallyNotSureFolder')
+    expect(keysOf({ reasons: [], notSure: inDoubt(true, false) }, 'moved')).toContain('tallyNotSure')
     expect(keysOf({ reasons: [], notSure: inDoubt(false) })).toContain('tallyNotSure')
   })
 
   it('blames no connection where a disk of this computer is in doubt', () => {
     const here = (isFolder: boolean) => inDoubt(isFolder).map((item) => ({ ...item, onThisComputer: true }))
     expect(keysOf({ reasons: [], notSure: here(false) })).toContain('tallyNotSureHere')
-    expect(keysOf({ reasons: [], notSure: here(true) }, true)).toContain('tallyNotSureFolderHere')
+    expect(keysOf({ reasons: [], notSure: here(true) }, 'moved')).toContain('tallyNotSureFolderHere')
     // Before the queue has the row, nobody knows which: a server is the usual one.
     expect(keysOf(null)).toContain('tallyNotSure')
   })
 
   it('has none for a job that stopped before it did anything', () => {
-    expect(tallyLines(tally({ total: 9, done: 0, notTransferred: 0, notReached: 9 }), false, names)).toBeNull()
-    expect(tallyLines(null, false, names)).toBeNull()
+    expect(tallyLines(tally({ total: 9, done: 0, notTransferred: 0, notReached: 9 }), 'copied', names)).toBeNull()
+    expect(tallyLines(null, 'copied', names)).toBeNull()
   })
 })

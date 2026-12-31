@@ -2460,6 +2460,10 @@
   "@fileOperations.partlyDone.titleCopied": {
     "sourceHash": "1551b8c"
   },
+  "fileOperations.partlyDone.titleExtracted": "Đã giải nén {doneText} trong số {totalText} tệp",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "sourceHash": "4aae970"
+  },
   "fileOperations.partlyDone.titleMoved": "Đã di chuyển {doneText} trong số {totalText} tệp",
   "@fileOperations.partlyDone.titleMoved": {
     "sourceHash": "f75857a"
@@ -2471,6 +2475,10 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, other {Không sao chép được tệp nào trong số {totalText} tệp}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "sourceHash": "b26fe90"
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, other {Không giải nén được tệp nào trong số {totalText} tệp}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "sourceHash": "aa8227a"
   },
   "fileOperations.partlyDone.titleNoneMoved": "{total, plural, other {Không di chuyển được tệp nào trong số {totalText} tệp}}",
   "@fileOperations.partlyDone.titleNoneMoved": {
@@ -2499,6 +2507,10 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, other {Không sao chép được {countText} tệp.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "sourceHash": "28d058a"
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, other {Không giải nén được {countText} tệp.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "sourceHash": "d6abb5e"
   },
   "fileOperations.partlyDone.leftMoved": "{count, plural, other {Không di chuyển được {countText} tệp nên chúng vẫn ở trong “{folder}”.}}",
   "@fileOperations.partlyDone.leftMoved": {
@@ -2548,6 +2560,10 @@
   "@fileOperations.partlyDone.runningCopied": {
     "sourceHash": "ba78734"
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, other {Không giải nén được {countText} tệp. Cmdr vẫn tiếp tục và sẽ liệt kê ở cuối.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "sourceHash": "58c246a"
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, other {Không di chuyển được {countText} tệp nên chúng ở nguyên chỗ cũ. Cmdr vẫn tiếp tục và sẽ liệt kê ở cuối.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "sourceHash": "14bdd58"
@@ -2584,6 +2600,10 @@
   "@fileOperations.partlyDone.tallyCopied": {
     "sourceHash": "32fc645"
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>đã giải nén.</strong> Giờ ở trong “{folder}”.",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "sourceHash": "163d3e4"
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>đã di chuyển.</strong> Giờ chỉ ở trong “{folder}”.",
   "@fileOperations.partlyDone.tallyMoved": {
     "sourceHash": "230f41f"
@@ -2600,6 +2620,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "sourceHash": "12baa3b"
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>không giải nén được,</strong> mỗi tệp có lý do riêng.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "sourceHash": "3bcd5af"
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>không di chuyển được,</strong> mỗi tệp có lý do riêng. Vẫn ở trong “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "70c4d4e"
@@ -2607,6 +2631,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>không sao chép được.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "sourceHash": "2af93e3"
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>không giải nén được.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "sourceHash": "6c5abc9"
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>không di chuyển được.</strong> Vẫn ở trong “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -2639,6 +2667,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>chưa sao chép.</strong> Cmdr chưa đến được chỗ này.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>chưa giải nén.</strong> Cmdr chưa đến được chỗ này.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "sourceHash": "242ea5b"
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>chưa di chuyển.</strong> Cmdr chưa đến được chỗ này. Vẫn ở trong “{folder}”.",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

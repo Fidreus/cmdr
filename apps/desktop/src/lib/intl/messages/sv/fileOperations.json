@@ -2464,6 +2464,10 @@
   "@fileOperations.partlyDone.titleCopied": {
     "sourceHash": "1551b8c"
   },
+  "fileOperations.partlyDone.titleExtracted": "Extraherade {doneText} av {totalText} filer",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "sourceHash": "4aae970"
+  },
   "fileOperations.partlyDone.titleMoved": "Flyttade {doneText} av {totalText} filer",
   "@fileOperations.partlyDone.titleMoved": {
     "sourceHash": "f75857a"
@@ -2475,6 +2479,10 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, one {Filen gick inte att kopiera} other {Ingen av de {totalText} filerna gick att kopiera}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "sourceHash": "b26fe90"
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, one {Filen gick inte att extrahera} other {Ingen av de {totalText} filerna gick att extrahera}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "sourceHash": "aa8227a"
   },
   "fileOperations.partlyDone.titleNoneMoved": "{total, plural, one {Filen gick inte att flytta} other {Ingen av de {totalText} filerna gick att flytta}}",
   "@fileOperations.partlyDone.titleNoneMoved": {
@@ -2503,6 +2511,10 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, one {{countText} fil gick inte att kopiera.} other {{countText} filer gick inte att kopiera.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "sourceHash": "28d058a"
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, one {{countText} fil gick inte att extrahera.} other {{countText} filer gick inte att extrahera.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "sourceHash": "d6abb5e"
   },
   "fileOperations.partlyDone.leftMoved": "{count, plural, one {{countText} fil gick inte att flytta, så den ligger kvar i ”{folder}”.} other {{countText} filer gick inte att flytta, så de ligger kvar i ”{folder}”.}}",
   "@fileOperations.partlyDone.leftMoved": {
@@ -2552,6 +2564,10 @@
   "@fileOperations.partlyDone.runningCopied": {
     "sourceHash": "ba78734"
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, one {{countText} fil gick inte att extrahera. Cmdr fortsätter och visar den på slutet.} other {{countText} filer gick inte att extrahera. Cmdr fortsätter och visar dem på slutet.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "sourceHash": "58c246a"
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, one {{countText} fil gick inte att flytta, så den ligger kvar. Cmdr fortsätter och visar den på slutet.} other {{countText} filer gick inte att flytta, så de ligger kvar. Cmdr fortsätter och visar dem på slutet.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "sourceHash": "14bdd58"
@@ -2588,6 +2604,10 @@
   "@fileOperations.partlyDone.tallyCopied": {
     "sourceHash": "32fc645"
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>extraherade.</strong> Nu i ”{folder}”.",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "sourceHash": "163d3e4"
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>flyttade.</strong> Nu bara i ”{folder}”.",
   "@fileOperations.partlyDone.tallyMoved": {
     "sourceHash": "230f41f"
@@ -2604,6 +2624,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "sourceHash": "12baa3b"
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>gick inte att extrahera,</strong> var och en av sin egen anledning.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "sourceHash": "3bcd5af"
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>gick inte att flytta,</strong> var och en av sin egen anledning. Ligger kvar i ”{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "70c4d4e"
@@ -2611,6 +2635,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>gick inte att kopiera.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "sourceHash": "2af93e3"
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>gick inte att extrahera.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "sourceHash": "6c5abc9"
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>gick inte att flytta.</strong> Ligger kvar i ”{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -2643,6 +2671,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>inte kopierade.</strong> Cmdr hann inte så långt.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>inte extraherade.</strong> Cmdr hann inte så långt.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "sourceHash": "242ea5b"
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>inte flyttade.</strong> Cmdr hann inte så långt. Ligger kvar i ”{folder}”.",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

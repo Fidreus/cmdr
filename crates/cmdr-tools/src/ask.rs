@@ -176,6 +176,8 @@ pub enum AskFacts {
         items_skipped: Option<u64>,
         /// How many of those an earlier run of the job had brought (`OperationRow::items_brought_before`).
         items_brought_before: u64,
+        /// A copy that took files out of an archive (`OperationRow::extracts`).
+        extracts: bool,
         execution_status: ExecutionStatus,
         /// Part of it came back before, so this run picks up the rest.
         rest: bool,

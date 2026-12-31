@@ -155,6 +155,7 @@ fn logged_row() -> OperationRow {
         edited_file: None,
         edited_in: None,
         cut_off: None,
+        extracts: false,
         source_volume_id: None,
         dest_volume_id: None,
         started_at: 0,

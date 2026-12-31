@@ -534,6 +534,7 @@ function operation(row: Partial<OperationRow> & Pick<OperationRow, 'opId' | 'kin
     itemsDone: row.itemCount,
     itemsSkipped: 0,
     itemsBroughtBefore: 0,
+    extracts: false,
     originalsKept: 0,
     bytesTotal: 1_048_576,
     searchCoverage: 'full',

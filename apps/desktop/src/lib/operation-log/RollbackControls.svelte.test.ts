@@ -102,6 +102,7 @@ function journalRow(over: Partial<JournalRow> = {}): JournalRow {
     itemsDone: 3,
     itemsSkipped: null,
     itemsBroughtBefore: 0,
+    extracts: false,
     originalsKept: 0,
     bytesTotal: 0,
     searchCoverage: 'full',

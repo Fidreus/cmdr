@@ -382,6 +382,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {{countText} onderdeel uitgepakt} other {{countText} onderdelen uitgepakt}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {{countText} onderdeel verplaatst} other {{countText} onderdelen verplaatst}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -482,6 +486,10 @@
   "operationLog.summary.copiedPartly": "{doneText} van {totalText} onderdelen gekopieerd",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "{doneText} van {totalText} onderdelen uitgepakt",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "{doneText} van {totalText} onderdelen verplaatst",
   "@operationLog.summary.movedPartly": {

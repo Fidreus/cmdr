@@ -381,6 +381,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {Extraherade {countText} objekt} other {Extraherade {countText} objekt}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {Flyttade {countText} objekt} other {Flyttade {countText} objekt}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -481,6 +485,10 @@
   "operationLog.summary.copiedPartly": "Kopierade {doneText} av {totalText} objekt",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "Extraherade {doneText} av {totalText} objekt",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "Flyttade {doneText} av {totalText} objekt",
   "@operationLog.summary.movedPartly": {

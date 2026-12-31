@@ -78,6 +78,7 @@ export const FILE_CHANGE: ActivityDetail = {
   itemsDone: 1200,
   itemsSkipped: 0,
   itemsBroughtBefore: 0,
+  extracts: false,
 }
 
 export const CONSENT: ActivityDetail = { kind: 'security', event: { event: 'cloudAiConsentGiven' } }

@@ -35,6 +35,10 @@
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "118533b"
   },
+  "operationLog.summary.extractedPartly": "Se extrajeron {doneText} de {totalText} elementos",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "39f9e99"
+  },
   "operationLog.summary.movedPartly": "Se movieron {doneText} de {totalText} elementos",
   "@operationLog.summary.movedPartly": {
     "sourceHash": "0899974"

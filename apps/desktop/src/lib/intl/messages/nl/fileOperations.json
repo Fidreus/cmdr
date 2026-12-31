@@ -2463,6 +2463,10 @@
   "@fileOperations.partlyDone.titleCopied": {
     "sourceHash": "1551b8c"
   },
+  "fileOperations.partlyDone.titleExtracted": "{doneText} van {totalText} bestanden uitgepakt",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "sourceHash": "4aae970"
+  },
   "fileOperations.partlyDone.titleMoved": "{doneText} van {totalText} bestanden verplaatst",
   "@fileOperations.partlyDone.titleMoved": {
     "sourceHash": "f75857a"
@@ -2474,6 +2478,10 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, one {Het bestand kon niet worden gekopieerd} other {Geen van de {totalText} bestanden kon worden gekopieerd}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "sourceHash": "b26fe90"
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, one {Het bestand kon niet worden uitgepakt} other {Geen van de {totalText} bestanden kon worden uitgepakt}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "sourceHash": "aa8227a"
   },
   "fileOperations.partlyDone.titleNoneMoved": "{total, plural, one {Het bestand kon niet worden verplaatst} other {Geen van de {totalText} bestanden kon worden verplaatst}}",
   "@fileOperations.partlyDone.titleNoneMoved": {
@@ -2502,6 +2510,10 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, one {{countText} bestand kon niet worden gekopieerd.} other {{countText} bestanden konden niet worden gekopieerd.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "sourceHash": "28d058a"
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, one {{countText} bestand kon niet worden uitgepakt.} other {{countText} bestanden konden niet worden uitgepakt.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "sourceHash": "d6abb5e"
   },
   "fileOperations.partlyDone.leftMoved": "{count, plural, one {{countText} bestand kon niet worden verplaatst en staat nog in ‘{folder}’.} other {{countText} bestanden konden niet worden verplaatst en staan nog in ‘{folder}’.}}",
   "@fileOperations.partlyDone.leftMoved": {
@@ -2551,6 +2563,10 @@
   "@fileOperations.partlyDone.runningCopied": {
     "sourceHash": "ba78734"
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, one {{countText} bestand kon niet worden uitgepakt. Cmdr gaat door en noemt het aan het eind.} other {{countText} bestanden konden niet worden uitgepakt. Cmdr gaat door en noemt ze aan het eind.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "sourceHash": "58c246a"
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, one {{countText} bestand kon niet worden verplaatst en blijft waar het is. Cmdr gaat door en noemt het aan het eind.} other {{countText} bestanden konden niet worden verplaatst en blijven waar ze zijn. Cmdr gaat door en noemt ze aan het eind.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "sourceHash": "14bdd58"
@@ -2587,6 +2603,10 @@
   "@fileOperations.partlyDone.tallyCopied": {
     "sourceHash": "32fc645"
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>uitgepakt.</strong> Nu in ‘{folder}’.",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "sourceHash": "163d3e4"
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>verplaatst.</strong> Nu alleen in ‘{folder}’.",
   "@fileOperations.partlyDone.tallyMoved": {
     "sourceHash": "230f41f"
@@ -2603,6 +2623,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "sourceHash": "12baa3b"
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>niet uit te pakken,</strong> elk om een eigen reden.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "sourceHash": "3bcd5af"
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>niet te verplaatsen,</strong> elk om een eigen reden. Nog in ‘{folder}’.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "70c4d4e"
@@ -2610,6 +2634,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>niet te kopiëren.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "sourceHash": "2af93e3"
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>niet uit te pakken.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "sourceHash": "6c5abc9"
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>niet te verplaatsen.</strong> Nog in ‘{folder}’.",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -2642,6 +2670,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>niet gekopieerd.</strong> Zo ver kwam Cmdr niet.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>niet uitgepakt.</strong> Zo ver kwam Cmdr niet.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "sourceHash": "242ea5b"
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>niet verplaatst.</strong> Zo ver kwam Cmdr niet. Nog in ‘{folder}’.",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

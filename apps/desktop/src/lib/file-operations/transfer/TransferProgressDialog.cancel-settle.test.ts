@@ -161,6 +161,7 @@ function journalDetail(executionStatus: ExecutionStatus): Awaited<ReturnType<typ
       itemsDone: 3,
       itemsSkipped: null,
       itemsBroughtBefore: 0,
+      extracts: false,
       originalsKept: 0,
       bytesTotal: 300,
       searchCoverage: 'full',

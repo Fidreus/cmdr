@@ -57,6 +57,16 @@ struct SaidItems {
     extracts: bool,
 }
 
+/// Whether the copy `op_id` took files out of an archive, as its note says.
+pub(super) fn extracts(conn: &Connection, op_id: &OperationId) -> Result<bool, OperationLogStoreError> {
+    let said = read(conn, op_id)?
+        .job
+        .and_then(|job| serde_json::from_str::<Said>(&job.text).ok());
+    Ok(said
+        .and_then(|said| said.summary.items)
+        .is_some_and(|items| items.extracts))
+}
+
 /// What a person picked for a copy, move, delete, or trash, as the engine's note says it. The operation's rows are
 /// the files inside, so they alone can't tell the picked folder from one below it.
 #[derive(Debug, Clone, PartialEq, Eq)]

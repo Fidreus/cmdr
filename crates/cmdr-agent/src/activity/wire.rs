@@ -181,6 +181,8 @@ pub enum ActivityDetail {
         items_done: u64,
         items_skipped: Option<u64>,
         items_brought_before: u64,
+        /// `OperationRow::extracts`.
+        extracts: bool,
     },
     Security {
         event: SecurityActivity,

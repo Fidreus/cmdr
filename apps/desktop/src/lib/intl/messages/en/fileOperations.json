@@ -3872,6 +3872,14 @@
       "totalText": "how many files the job had, always two or more, already formatted for display"
     }
   },
+  "fileOperations.partlyDone.titleExtracted": "Extracted {doneText} of {totalText} files",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "description": "Like fileOperations.partlyDone.titleCopied, for an extract: taking the files out of an archive (zip, 7z, and so on). It went on past files it couldn’t take, or stopped partway. Same verb as fileOperations.extract.titleDone. No word for “error” or “failed”.",
+    "placeholders": {
+      "doneText": "how many made it, already formatted for display",
+      "totalText": "how many files the job had, always two or more, already formatted for display"
+    }
+  },
   "fileOperations.partlyDone.titleMoved": "Moved {doneText} of {totalText} files",
   "@fileOperations.partlyDone.titleMoved": {
     "description": "Title of the summary after a move left files behind; also on its queue row and its notice. It’s about a copy or move that went on past files it couldn’t take. No word for “error” or “failed”.",
@@ -3892,6 +3900,14 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, one {The file couldn’t be copied} other {None of the {totalText} files could be copied}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "description": "Title of the summary when no file of a copy made it. It’s about a copy or move that went on past files it couldn’t take. No word for “error” or “failed”.",
+    "placeholders": {
+      "total": "the same number, used only to pick singular or plural",
+      "totalText": "how many files the job had, already formatted for display"
+    }
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, one {The file couldn’t be extracted} other {None of the {totalText} files could be extracted}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "description": "Like fileOperations.partlyDone.titleNoneCopied, for an extract: no file came out of the archive. No word for “error” or “failed”.",
     "placeholders": {
       "total": "the same number, used only to pick singular or plural",
       "totalText": "how many files the job had, already formatted for display"
@@ -3948,6 +3964,14 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, one {{countText} file couldn’t be copied.} other {{countText} files couldn’t be copied.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "description": "Sentence in the summary, the queue, the operation log, and the notice. It’s about a copy or move that went on past files it couldn’t take. No word for “error” or “failed”.",
+    "placeholders": {
+      "count": "the same number, used only to pick singular or plural",
+      "countText": "how many, already formatted for display (for example 1,234)"
+    }
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, one {{countText} file couldn’t be extracted.} other {{countText} files couldn’t be extracted.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "description": "Like fileOperations.partlyDone.leftCopied, for an extract: files that didn’t come out of the archive. No word for “error” or “failed”.",
     "placeholders": {
       "count": "the same number, used only to pick singular or plural",
       "countText": "how many, already formatted for display (for example 1,234)"
@@ -4043,6 +4067,14 @@
       "countText": "how many, already formatted for display (for example 1,234)"
     }
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, one {{countText} file couldn’t be extracted. Cmdr is carrying on, and lists it at the end.} other {{countText} files couldn’t be extracted. Cmdr is carrying on, and lists them at the end.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "description": "Line under the progress bars while an extract runs on past files it couldn’t take out of the archive.",
+    "placeholders": {
+      "count": "the same number, used only to pick singular or plural",
+      "countText": "how many, already formatted for display (for example 1,234)"
+    }
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, one {{countText} file couldn’t be moved, so it stays where it is. Cmdr is carrying on, and lists it at the end.} other {{countText} files couldn’t be moved, so they stay where they are. Cmdr is carrying on, and lists them at the end.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "description": "Line under the progress bars while a move runs on past files it couldn’t take.",
@@ -4089,6 +4121,13 @@
       "folder": "the name of the destination folder, a drive, or a server"
     }
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>extracted.</strong> Now in “{folder}”.",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "description": "Like tallyCopied, after an extract stopped: files that came out of the archive.",
+    "placeholders": {
+      "folder": "the name of the destination folder, a drive, or a server"
+    }
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>moved.</strong> Now only in “{folder}”.",
   "@fileOperations.partlyDone.tallyMoved": {
     "description": "Like tallyCopied, for files a stopped move took: the originals are gone from the old place.",
@@ -4114,6 +4153,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "description": "Like tallyCopied: files that couldn’t be copied before the job stopped for another reason."
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>couldn’t be extracted,</strong> each for a reason of its own.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "description": "Like tallyLeftCopied, for an extract."
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>couldn’t be moved,</strong> each for a reason of its own. Still in “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "description": "Like tallyCopied: files that couldn’t be moved before the job stopped for another reason.",
@@ -4124,6 +4167,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>couldn’t be copied.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "description": "Like tallyLeftCopied, for files that all stayed for the same reason, or for a single file. The number in front can be 1, so write it to fit one file or many."
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>couldn’t be extracted.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "description": "Like tallyLeftCopiedOneReason, for an extract. The number in front can be 1, so write it to fit one file or many."
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>couldn’t be moved.</strong> Still in “{folder}”.",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -4165,6 +4212,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>not copied.</strong> Cmdr didn’t get that far.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "description": "Like tallyCopied: files the copy never got to."
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>not extracted.</strong> Cmdr didn’t get that far.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "description": "Like tallyNotReachedCopied: files the extract never got to."
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>not moved.</strong> Cmdr didn’t get that far. Still in “{folder}”.",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

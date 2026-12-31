@@ -61,6 +61,7 @@ describe('cutOffLine', () => {
 
   it('words what a crash cut off as the message after it does', () => {
     expect(cutOffLine({ ...copy, cutOff })).toBe('Copying: 3 items')
+    expect(cutOffLine({ ...copy, extracts: true, cutOff })).toBe('Extracting: 3 items')
     expect(cutOffLine({ kind: 'archiveEdit', archiveSubkind: 'compress', cutOff })).toBe('Compressing: 3 items')
     const sides = { inSync: true, name: '~/Photos', items: null, to: 'Backup/Photos' }
     expect(cutOffLine({ ...copy, cutOff: sides })).toBe('Synchronizing: ~/Photos, to Backup/Photos')
@@ -86,6 +87,21 @@ describe('operationSummary', () => {
       operationSummary({ ...copy, itemsSkipped, itemsBroughtBefore })
     expect(said(1_234, 1_234)).toBe('Copied 2 items (1,234 already there)')
     expect(said(7, 3)).toBe('Copied 2 items (3 already there, 4 skipped)')
+  })
+
+  it('calls a copy out of an archive an extract, however it ended', () => {
+    const extract = {
+      kind: 'copy',
+      archiveSubkind: null,
+      extracts: true,
+      itemCount: 3_000,
+      itemsDone: 310,
+      itemsSkipped: 0,
+    } as const
+    expect(operationSummary({ ...extract, executionStatus: 'partlyDone' })).toBe('Extracted 310 of 3,000 items')
+    expect(operationSummary({ ...extract, executionStatus: 'done' })).toBe('Extracted 310 items')
+    expect(operationSummary({ ...extract, executionStatus: 'canceled' })).toContain('Extracted 310 items')
+    expect(operationSummary({ ...extract, extracts: false, executionStatus: 'done' })).toBe('Copied 310 items')
   })
 
   it('counts what an undo brought back, whose planned count has the ones it left alone too', () => {

@@ -16,9 +16,22 @@ import { formatInteger } from '#lib/intl/number-format.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { itemsDone } from '../transfer/transfer-complete-toast'
 
+/** What a job does with its files, as its texts say it. ❗ The backend runs an extract as a copy, and only the
+ *  operation's items (or the dialog that started it) know better. */
+export type Took = 'copied' | 'moved' | 'extracted'
+
+export function tookOf(operationType: string, extracts = false): Took {
+  if (operationType === 'move') return 'moved'
+  return extracts ? 'extracted' : 'copied'
+}
+
+export function tookOfRow({ operationType, items }: Pick<OperationSnapshot, 'operationType' | 'items'>): Took {
+  return tookOf(operationType, items?.extracts === true)
+}
+
 /** The numbers and names a job is worded from. */
 export interface PartlyDoneFacts {
-  isMove: boolean
+  took: Took
   total: number
   done: number
   /** How many couldn't go. */
@@ -29,9 +42,9 @@ export interface PartlyDoneFacts {
   retryOf: RetryOf | null
 }
 
-export function factsOfEvent(event: WriteCompleteEvent, retryOf: RetryOf | null): PartlyDoneFacts {
+export function factsOfEvent(event: WriteCompleteEvent, retryOf: RetryOf | null, extracts = false): PartlyDoneFacts {
   return {
-    isMove: event.operationType === 'move',
+    took: tookOf(event.operationType, extracts),
     total: event.filesProcessed,
     // ❗ The backend's own numbers, as the row has them: a file whose original stayed too isn't "now only" there.
     done: event.notTransferred?.tally?.done ?? itemsDone(event),
@@ -53,7 +66,7 @@ export function factsOfRow(snapshot: OperationSnapshot): PartlyDoneFacts | null 
   const tally = list?.tally
   if (!list || !tally) return null
   return {
-    isMove: snapshot.operationType === 'move',
+    took: tookOfRow(snapshot),
     total: tally.total,
     done: tally.done,
     left: list.files,
@@ -170,8 +183,21 @@ const outOf = (done: number, total: number) => ({
   totalText: formatInteger(total),
 })
 
+const TITLE: Record<Took, MessageKey> = {
+  copied: 'fileOperations.partlyDone.titleCopied',
+  moved: 'fileOperations.partlyDone.titleMoved',
+  extracted: 'fileOperations.partlyDone.titleExtracted',
+}
+
+const TITLE_NONE: Record<Took, MessageKey> = {
+  copied: 'fileOperations.partlyDone.titleNoneCopied',
+  moved: 'fileOperations.partlyDone.titleNoneMoved',
+  extracted: 'fileOperations.partlyDone.titleNoneExtracted',
+}
+
 /** "Copied 696 of 700 files": the count IS the title. A Retry's title is about what it was to take. */
-export function partlyDoneTitle({ isMove, total, done, left, retryOf }: PartlyDoneFacts): string {
+export function partlyDoneTitle({ took, total, done, left, retryOf }: PartlyDoneFacts): string {
+  const isMove = took === 'moved'
   if (retryOf !== null) {
     if (left > 0) {
       const key = isMove ? 'fileOperations.partlyDone.titleStillMoved' : 'fileOperations.partlyDone.titleStillCopied'
@@ -182,13 +208,9 @@ export function partlyDoneTitle({ isMove, total, done, left, retryOf }: PartlyDo
     if (done === total) return tString(key, counted(done))
   }
   if (done === 0) {
-    const key = isMove ? 'fileOperations.partlyDone.titleNoneMoved' : 'fileOperations.partlyDone.titleNoneCopied'
-    return tString(key, { total, totalText: formatInteger(total) })
+    return tString(TITLE_NONE[took], { total, totalText: formatInteger(total) })
   }
-  return tString(
-    isMove ? 'fileOperations.partlyDone.titleMoved' : 'fileOperations.partlyDone.titleCopied',
-    outOf(done, total),
-  )
+  return tString(TITLE[took], outOf(done, total))
 }
 
 /** "Moved 333 of 1,000 files, 334 in both places": a stopped move's row, whose rest would take those too. */
@@ -201,15 +223,21 @@ export function stoppedTitle(facts: PartlyDoneFacts): string {
 }
 
 /** "4 files couldn't be copied." A move says where they are. */
-export function leftSentence(facts: Pick<PartlyDoneFacts, 'isMove' | 'left'>, sourceName: string): string {
-  return facts.isMove
-    ? tString('fileOperations.partlyDone.leftMoved', { ...counted(facts.left), folder: sourceName })
-    : tString('fileOperations.partlyDone.leftCopied', counted(facts.left))
+export function leftSentence(facts: Pick<PartlyDoneFacts, 'took' | 'left'>, sourceName: string): string {
+  switch (facts.took) {
+    case 'moved':
+      return tString('fileOperations.partlyDone.leftMoved', { ...counted(facts.left), folder: sourceName })
+    case 'extracted':
+      return tString('fileOperations.partlyDone.leftExtracted', counted(facts.left))
+    case 'copied':
+      return tString('fileOperations.partlyDone.leftCopied', counted(facts.left))
+  }
 }
 
 /** The sentences under the title: what stayed, and where the rest is. */
 export function partlyDoneSentences(facts: PartlyDoneFacts, names: { source: string; destination: string }): string[] {
-  const { isMove, total, done, left, retryOf } = facts
+  const { took, total, done, left, retryOf } = facts
+  const isMove = took === 'moved'
   const folder = names.destination
   if (retryOf !== null) {
     const now = retryOf.done + done
@@ -238,12 +266,15 @@ export function partlyDoneSentences(facts: PartlyDoneFacts, names: { source: str
 }
 
 /** The line under the bars while a job goes on without some files, or `null` while it has them all. */
-export function leftBehindSoFar(isMove: boolean, files: number): string | null {
+export function leftBehindSoFar(took: Took, files: number): string | null {
   if (files <= 0) return null
-  return tString(
-    isMove ? 'fileOperations.partlyDone.runningMoved' : 'fileOperations.partlyDone.runningCopied',
-    counted(files),
-  )
+  return tString(RUNNING[took], counted(files))
+}
+
+const RUNNING: Record<Took, MessageKey> = {
+  copied: 'fileOperations.partlyDone.runningCopied',
+  moved: 'fileOperations.partlyDone.runningMoved',
+  extracted: 'fileOperations.partlyDone.runningExtracted',
 }
 
 /** One line of a stopped job's numbers. `key` has a `<strong>` tag around its first words. */
@@ -267,17 +298,30 @@ export interface TallyDetails {
   list?: TalliedList | null
 }
 
+const TALLY_DONE: Record<Took, MessageKey> = {
+  copied: 'fileOperations.partlyDone.tallyCopied',
+  moved: 'fileOperations.partlyDone.tallyMoved',
+  extracted: 'fileOperations.partlyDone.tallyExtracted',
+}
+
+const TALLY_LEFT: Record<Took, { differ: MessageKey; oneReason: MessageKey }> = {
+  copied: {
+    differ: 'fileOperations.partlyDone.tallyLeftCopied',
+    oneReason: 'fileOperations.partlyDone.tallyLeftCopiedOneReason',
+  },
+  moved: {
+    differ: 'fileOperations.partlyDone.tallyLeftMoved',
+    oneReason: 'fileOperations.partlyDone.tallyLeftMovedOneReason',
+  },
+  extracted: {
+    differ: 'fileOperations.partlyDone.tallyLeftExtracted',
+    oneReason: 'fileOperations.partlyDone.tallyLeftExtractedOneReason',
+  },
+}
+
 /** ❗ "Each for a reason of its own" only where the reasons differ. */
-function failedKey(isMove: boolean, reasons: TalliedList['reasons'] | undefined): MessageKey {
-  const reasonsDiffer = (reasons?.length ?? 0) > 1
-  if (isMove) {
-    return reasonsDiffer
-      ? 'fileOperations.partlyDone.tallyLeftMoved'
-      : 'fileOperations.partlyDone.tallyLeftMovedOneReason'
-  }
-  return reasonsDiffer
-    ? 'fileOperations.partlyDone.tallyLeftCopied'
-    : 'fileOperations.partlyDone.tallyLeftCopiedOneReason'
+function failedKey(took: Took, reasons: TalliedList['reasons'] | undefined): MessageKey {
+  return TALLY_LEFT[took][(reasons?.length ?? 0) > 1 ? 'differ' : 'oneReason']
 }
 
 /** A folder is only ever in doubt over its rename, so nothing of it was on its way. A disk of this computer has no
@@ -292,8 +336,10 @@ function notSureKey(notSure: NonNullable<TalliedList['notSure']>): MessageKey {
   return onlyFolders ? 'fileOperations.partlyDone.tallyNotSureFolder' : 'fileOperations.partlyDone.tallyNotSure'
 }
 
-function notReachedKey(isMove: boolean): MessageKey {
-  return isMove ? 'fileOperations.partlyDone.tallyNotReachedMoved' : 'fileOperations.partlyDone.tallyNotReachedCopied'
+const TALLY_NOT_REACHED: Record<Took, MessageKey> = {
+  copied: 'fileOperations.partlyDone.tallyNotReachedCopied',
+  moved: 'fileOperations.partlyDone.tallyNotReachedMoved',
+  extracted: 'fileOperations.partlyDone.tallyNotReachedExtracted',
 }
 
 /** Whether a stopped job had got anywhere: "Copy the rest" would otherwise be the whole. ❗ The rest of a stopped one
@@ -319,12 +365,13 @@ export function hasRest(tally: TransferTally | null | undefined, isMove: boolean
  */
 export function tallyLines(
   tally: TransferTally | null | undefined,
-  isMove: boolean,
+  took: Took,
   names: { source: string; destination: string },
   { finishesBoth = false, list = null }: TallyDetails = {},
 ): TallyLine[] | null {
   if (!gotAnywhere(tally)) return null
   const { source, destination } = names
+  const isMove = took === 'moved'
   // For a move, "already there" is only half of it, and both lines say one thing.
   const broughtBefore = isMove ? 0 : tally.broughtBefore
   const inBothPlaces = isMove ? filesInBothPlaces(tally, isMove) : tally.inBothPlaces
@@ -332,7 +379,7 @@ export function tallyLines(
     {
       id: 'done',
       count: tally.done,
-      key: isMove ? 'fileOperations.partlyDone.tallyMoved' : 'fileOperations.partlyDone.tallyCopied',
+      key: TALLY_DONE[took],
       folder: destination,
     },
     {
@@ -351,7 +398,7 @@ export function tallyLines(
     {
       id: 'notTransferred',
       count: tally.notTransferred,
-      key: failedKey(isMove, list?.reasons),
+      key: failedKey(took, list?.reasons),
       folder: source,
     },
     {
@@ -364,7 +411,7 @@ export function tallyLines(
     {
       id: 'notReached',
       count: tally.notReached,
-      key: notReachedKey(isMove),
+      key: TALLY_NOT_REACHED[took],
       folder: source,
     },
   ]

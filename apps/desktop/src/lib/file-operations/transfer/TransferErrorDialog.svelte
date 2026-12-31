@@ -5,7 +5,7 @@
     import { getUserFriendlyMessage, getTechnicalDetails } from './transfer-error-messages'
     import { titleForReport } from './report-title'
     import StoppedTally from '../partly-done/StoppedTally.svelte'
-    import { hasRest, tallyLines } from '../partly-done/partly-done-wording'
+    import { hasRest, tallyLines, tookOf } from '../partly-done/partly-done-wording'
     import { createStayedRetry } from '../partly-done/stayed-retry.svelte'
     import { showStartedRetry } from '../partly-done/started-retries'
     import { canStartAgain, keptList, keptTally, keptWithoutRetry, type StoppedOperation } from '../partly-done/stopped-operation'
@@ -70,8 +70,10 @@
     const category = $derived<FriendlyError['category']>(displayMeta.category)
 
     const numbers = $derived(progressAtStop?.tally ?? keptTally(stopped?.operationId ?? null))
+    const extracts = $derived(stopped?.extracts === true)
+    const took = $derived(tookOf(operationType, extracts))
     const names = $derived({ source: stopped?.sourceName ?? '', destination: stopped?.destinationName ?? '' })
-    const gotAnywhere = $derived(stopped !== null && tallyLines(numbers, operationType === 'move', names) !== null)
+    const gotAnywhere = $derived(stopped !== null && tallyLines(numbers, took, names) !== null)
     /** The kept row's own Retry: ❗ unlike a start from here, it never replaces what the stopped job moved. */
     const rest = createStayedRetry({
         operationId: () => stopped?.operationId ?? null,
@@ -90,8 +92,6 @@
     /** "Copy the rest" covers the files it never got to, which "Retry" wouldn't suggest. Not where the
      *  queue's row says it can't start again, or is starting it for the queue window right now. */
     const takesTheRest = $derived(rest.starting || !keptWithoutRetry(stopped?.operationId ?? null))
-
-    const extracts = $derived(stopped?.extracts === true)
 
     /** After a missing right, once the queue's row is here: ❗ its word on an agent's job, or a drive that came back
      *  as another, is the backend's. */
@@ -114,7 +114,7 @@
     /** What became of each file, once the job had got anywhere (`partly-done-wording.ts`). */
     const tally = $derived(
         gotAnywhere
-            ? tallyLines(numbers, operationType === 'move', names, {
+            ? tallyLines(numbers, took, names, {
                   finishesBoth: showRetry && finishesBothPlaces(error),
                   list: keptList(stopped?.operationId ?? null),
               })

@@ -380,6 +380,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, other {Đã giải nén {countText} mục}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, other {Đã di chuyển {countText} mục}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -479,6 +483,10 @@
   "operationLog.summary.copiedPartly": "Đã sao chép {doneText} trong số {totalText} mục",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "Đã giải nén {doneText} trong số {totalText} mục",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "Đã di chuyển {doneText} trong số {totalText} mục",
   "@operationLog.summary.movedPartly": {

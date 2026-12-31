@@ -381,6 +381,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {Extraiu {countText} item} many {Extraiu {countText} itens} other {Extraiu {countText} itens}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {Moveu {countText} item} many {Moveu {countText} itens} other {Moveu {countText} itens}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -480,6 +484,10 @@
   "operationLog.summary.copiedPartly": "{doneText} de {totalText} itens copiados",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "{doneText} de {totalText} itens extraídos",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "{doneText} de {totalText} itens movidos",
   "@operationLog.summary.movedPartly": {

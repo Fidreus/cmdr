@@ -184,6 +184,9 @@ pub struct OperationRow {
     /// What it was doing, for one a crash cut off: its rows may name nothing. `None` for an undo, whose
     /// original says it. Resolved like [`Self::inverse_op_id`].
     pub cut_off: Option<job_notes::CutOffJob>,
+    /// An [`OpKind::Copy`] that took files out of an archive. Resolved like [`Self::inverse_op_id`]; `false` too for
+    /// one from before the journal kept what a job was.
+    pub extracts: bool,
 }
 
 /// An op id binds as the text its column holds: the store's one way out of the type (a
@@ -392,6 +395,7 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
         edited_file: None,
         edited_in: None,
         cut_off: None,
+        extracts: false,
         source_volume_id: row.get::<_, Option<String>>(8)?.map(filed_source_drive),
         dest_volume_id: row.get::<_, Option<String>>(9)?.map(VolumeId::from_wire),
         started_at: row.get(10)?,
@@ -438,6 +442,9 @@ pub(super) fn fill_beside_the_row(conn: &Connection, rows: &mut [OperationRow]) 
             && !brought_back::anything(conn, &row.operation_id())?;
         if row.kind == OpKind::Edit {
             (row.edited_file, row.edited_in) = edited_file::of(conn, &row.operation_id())?.unzip();
+        }
+        if row.kind == OpKind::Copy {
+            row.extracts = job_notes::extracts(conn, &row.operation_id())?;
         }
         if row.search_coverage_reason == Some(SearchCoverageReason::Interrupted) && row.rolls_back_op_id.is_none() {
             row.cut_off = job_notes::cut_off(conn, &row.operation_id())?;

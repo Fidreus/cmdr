@@ -379,6 +379,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, other {已解壓縮出 {countText} 個項目}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, other {已移動 {countText} 個項目}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -478,6 +482,10 @@
   "operationLog.summary.copiedPartly": "已複製 {doneText} 個項目，共 {totalText} 個",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "已解壓縮出 {doneText} 個項目，共 {totalText} 個",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "已移動 {doneText} 個項目，共 {totalText} 個",
   "@operationLog.summary.movedPartly": {

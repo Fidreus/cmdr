@@ -644,6 +644,14 @@
     },
     "screenshot": "operation-log-more-pages.png"
   },
+  "operationLog.summary.extract": "{count, plural, one {Extracted {countText} item} other {Extracted {countText} items}}",
+  "@operationLog.summary.extract": {
+    "description": "One-line summary, in the operation log, of an extract: files taken out of an archive (zip, 7z, and so on). Like operationLog.summary.copy, with the verb of fileOperations.extract.titleDone.",
+    "placeholders": {
+      "count": "the same number, used only to pick singular or plural",
+      "countText": "how many, already formatted for display (for example 1,234)"
+    }
+  },
   "operationLog.summary.move": "{count, plural, one {Moved {countText} item} other {Moved {countText} items}}",
   "@operationLog.summary.move": {
     "description": "One-line summary of a move operation. count is the number of items moved; countText is that number formatted with the locale's thousands separator. Keep the {countText} placeholder in every plural branch.",
@@ -818,6 +826,14 @@
   "operationLog.summary.copiedPartly": "Copied {doneText} of {totalText} items",
   "@operationLog.summary.copiedPartly": {
     "description": "One line for a copy that left some items behind, in the operation log’s list.",
+    "placeholders": {
+      "doneText": "how many made it, already formatted for display",
+      "totalText": "how many items it had, already formatted for display"
+    }
+  },
+  "operationLog.summary.extractedPartly": "Extracted {doneText} of {totalText} items",
+  "@operationLog.summary.extractedPartly": {
+    "description": "One line for an extract that left some items behind, in the operation log’s list.",
     "placeholders": {
       "doneText": "how many made it, already formatted for display",
       "totalText": "how many items it had, already formatted for display"

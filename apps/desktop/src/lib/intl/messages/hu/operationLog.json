@@ -380,6 +380,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {{countText} elem kicsomagolva} other {{countText} elem kicsomagolva}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {{countText} elem áthelyezése} other {{countText} elem áthelyezése}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -479,6 +483,10 @@
   "operationLog.summary.copiedPartly": "Átmásolva: {doneText} / {totalText} elem",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "Kicsomagolva: {doneText} / {totalText} elem",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "Áthelyezve: {doneText} / {totalText} elem",
   "@operationLog.summary.movedPartly": {

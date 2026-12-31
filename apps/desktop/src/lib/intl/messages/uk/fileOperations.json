@@ -2461,6 +2461,10 @@
   "@fileOperations.partlyDone.titleCopied": {
     "sourceHash": "1551b8c"
   },
+  "fileOperations.partlyDone.titleExtracted": "Розпаковано файлів: {doneText} із {totalText}",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "sourceHash": "4aae970"
+  },
   "fileOperations.partlyDone.titleMoved": "Переміщено файлів: {doneText} із {totalText}",
   "@fileOperations.partlyDone.titleMoved": {
     "sourceHash": "f75857a"
@@ -2472,6 +2476,10 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, one {Не вдалося скопіювати файл} few {Не вдалося скопіювати жоден із файлів ({totalText})} many {Не вдалося скопіювати жоден із файлів ({totalText})} other {Не вдалося скопіювати жоден із файлів ({totalText})}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "sourceHash": "b26fe90"
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, one {Не вдалося розпакувати файл} few {Не вдалося розпакувати жоден із файлів ({totalText})} many {Не вдалося розпакувати жоден із файлів ({totalText})} other {Не вдалося розпакувати жоден із файлів ({totalText})}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "sourceHash": "aa8227a"
   },
   "fileOperations.partlyDone.titleNoneMoved": "{total, plural, one {Не вдалося перемістити файл} few {Не вдалося перемістити жоден із файлів ({totalText})} many {Не вдалося перемістити жоден із файлів ({totalText})} other {Не вдалося перемістити жоден із файлів ({totalText})}}",
   "@fileOperations.partlyDone.titleNoneMoved": {
@@ -2500,6 +2508,10 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, one {Не вдалося скопіювати {countText} файл.} few {Не вдалося скопіювати {countText} файли.} many {Не вдалося скопіювати {countText} файлів.} other {Не вдалося скопіювати {countText} файлу.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "sourceHash": "28d058a"
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, one {Не вдалося розпакувати {countText} файл.} few {Не вдалося розпакувати {countText} файли.} many {Не вдалося розпакувати {countText} файлів.} other {Не вдалося розпакувати {countText} файлу.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "sourceHash": "d6abb5e"
   },
   "fileOperations.partlyDone.leftMoved": "{count, plural, one {Не вдалося перемістити {countText} файл, він лишився в «{folder}».} few {Не вдалося перемістити {countText} файли, вони лишилися в «{folder}».} many {Не вдалося перемістити {countText} файлів, вони лишилися в «{folder}».} other {Не вдалося перемістити {countText} файлу, вони лишилися в «{folder}».}}",
   "@fileOperations.partlyDone.leftMoved": {
@@ -2549,6 +2561,10 @@
   "@fileOperations.partlyDone.runningCopied": {
     "sourceHash": "ba78734"
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, one {Не вдалося розпакувати {countText} файл. Cmdr продовжує й покаже його в кінці.} few {Не вдалося розпакувати {countText} файли. Cmdr продовжує й покаже їх у кінці.} many {Не вдалося розпакувати {countText} файлів. Cmdr продовжує й покаже їх у кінці.} other {Не вдалося розпакувати {countText} файлу. Cmdr продовжує й покаже їх у кінці.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "sourceHash": "58c246a"
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, one {Не вдалося перемістити {countText} файл, він лишається на місці. Cmdr продовжує й покаже його в кінці.} few {Не вдалося перемістити {countText} файли, вони лишаються на місці. Cmdr продовжує й покаже їх у кінці.} many {Не вдалося перемістити {countText} файлів, вони лишаються на місці. Cmdr продовжує й покаже їх у кінці.} other {Не вдалося перемістити {countText} файлу, вони лишаються на місці. Cmdr продовжує й покаже їх у кінці.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "sourceHash": "14bdd58"
@@ -2585,6 +2601,10 @@
   "@fileOperations.partlyDone.tallyCopied": {
     "sourceHash": "32fc645"
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>розпаковано.</strong> Тепер у «{folder}».",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "sourceHash": "163d3e4"
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>переміщено.</strong> Тепер лише в «{folder}».",
   "@fileOperations.partlyDone.tallyMoved": {
     "sourceHash": "230f41f"
@@ -2601,6 +2621,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "sourceHash": "12baa3b"
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>не вдалося розпакувати,</strong> кожен із власної причини.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "sourceHash": "3bcd5af"
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>не вдалося перемістити,</strong> кожен із власної причини. Досі в «{folder}».",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "70c4d4e"
@@ -2608,6 +2632,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>не вдалося скопіювати.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "sourceHash": "2af93e3"
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>не вдалося розпакувати.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "sourceHash": "6c5abc9"
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>не вдалося перемістити.</strong> Досі в «{folder}».",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -2640,6 +2668,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>не скопійовано.</strong> До них Cmdr не дійшов.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>не розпаковано.</strong> До них Cmdr не дійшов.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "sourceHash": "242ea5b"
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>не переміщено.</strong> До них Cmdr не дійшов. Досі в «{folder}».",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

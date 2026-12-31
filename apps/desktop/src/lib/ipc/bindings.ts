@@ -10334,6 +10334,8 @@ export type ActivityDetail =
       itemsDone: number
       itemsSkipped: number | null
       itemsBroughtBefore: number
+      // `OperationRow::extracts`.
+      extracts: boolean
     }
   | { kind: 'security'; event: SecurityActivity }
 
@@ -11679,6 +11681,8 @@ export type AskFacts =
       itemsSkipped: number | null
       // How many of those an earlier run of the job had brought (`OperationRow::items_brought_before`).
       itemsBroughtBefore: number
+      // A copy that took files out of an archive (`OperationRow::extracts`).
+      extracts: boolean
       executionStatus: ExecutionStatus
       // Part of it came back before, so this run picks up the rest.
       rest: boolean
@@ -23475,6 +23479,11 @@ export type OperationRow = {
    *  original says it. Resolved like [`Self::inverse_op_id`].
    */
   cutOff: CutOffJob | null
+  /**
+   *  An [`OpKind::Copy`] that took files out of an archive. Resolved like [`Self::inverse_op_id`]; `false` too for
+   *  one from before the journal kept what a job was.
+   */
+  extracts: boolean
 }
 
 /**

@@ -2469,6 +2469,10 @@
   "@fileOperations.partlyDone.titleCopied": {
     "sourceHash": "1551b8c"
   },
+  "fileOperations.partlyDone.titleExtracted": "{doneText} von {totalText} Dateien entpackt",
+  "@fileOperations.partlyDone.titleExtracted": {
+    "sourceHash": "4aae970"
+  },
   "fileOperations.partlyDone.titleMoved": "{doneText} von {totalText} Dateien bewegt",
   "@fileOperations.partlyDone.titleMoved": {
     "sourceHash": "f75857a"
@@ -2480,6 +2484,10 @@
   "fileOperations.partlyDone.titleNoneCopied": "{total, plural, one {Die Datei konnte nicht kopiert werden} other {Keine der {totalText} Dateien konnte kopiert werden}}",
   "@fileOperations.partlyDone.titleNoneCopied": {
     "sourceHash": "b26fe90"
+  },
+  "fileOperations.partlyDone.titleNoneExtracted": "{total, plural, one {Die Datei konnte nicht entpackt werden} other {Keine der {totalText} Dateien konnte entpackt werden}}",
+  "@fileOperations.partlyDone.titleNoneExtracted": {
+    "sourceHash": "aa8227a"
   },
   "fileOperations.partlyDone.titleNoneMoved": "{total, plural, one {Die Datei konnte nicht bewegt werden} other {Keine der {totalText} Dateien konnte bewegt werden}}",
   "@fileOperations.partlyDone.titleNoneMoved": {
@@ -2508,6 +2516,10 @@
   "fileOperations.partlyDone.leftCopied": "{count, plural, one {{countText} Datei konnte nicht kopiert werden.} other {{countText} Dateien konnten nicht kopiert werden.}}",
   "@fileOperations.partlyDone.leftCopied": {
     "sourceHash": "28d058a"
+  },
+  "fileOperations.partlyDone.leftExtracted": "{count, plural, one {{countText} Datei konnte nicht entpackt werden.} other {{countText} Dateien konnten nicht entpackt werden.}}",
+  "@fileOperations.partlyDone.leftExtracted": {
+    "sourceHash": "d6abb5e"
   },
   "fileOperations.partlyDone.leftMoved": "{count, plural, one {{countText} Datei konnte nicht bewegt werden und ist noch in „{folder}“.} other {{countText} Dateien konnten nicht bewegt werden und sind noch in „{folder}“.}}",
   "@fileOperations.partlyDone.leftMoved": {
@@ -2557,6 +2569,10 @@
   "@fileOperations.partlyDone.runningCopied": {
     "sourceHash": "ba78734"
   },
+  "fileOperations.partlyDone.runningExtracted": "{count, plural, one {{countText} Datei konnte nicht entpackt werden. Cmdr macht weiter und nennt sie am Ende.} other {{countText} Dateien konnten nicht entpackt werden. Cmdr macht weiter und nennt sie am Ende.}}",
+  "@fileOperations.partlyDone.runningExtracted": {
+    "sourceHash": "58c246a"
+  },
   "fileOperations.partlyDone.runningMoved": "{count, plural, one {{countText} Datei konnte nicht bewegt werden und bleibt, wo sie ist. Cmdr macht weiter und nennt sie am Ende.} other {{countText} Dateien konnten nicht bewegt werden und bleiben, wo sie sind. Cmdr macht weiter und nennt sie am Ende.}}",
   "@fileOperations.partlyDone.runningMoved": {
     "sourceHash": "14bdd58"
@@ -2593,6 +2609,10 @@
   "@fileOperations.partlyDone.tallyCopied": {
     "sourceHash": "32fc645"
   },
+  "fileOperations.partlyDone.tallyExtracted": "<strong>entpackt.</strong> Jetzt in „{folder}“.",
+  "@fileOperations.partlyDone.tallyExtracted": {
+    "sourceHash": "163d3e4"
+  },
   "fileOperations.partlyDone.tallyMoved": "<strong>bewegt.</strong> Jetzt nur noch in „{folder}“.",
   "@fileOperations.partlyDone.tallyMoved": {
     "sourceHash": "230f41f"
@@ -2609,6 +2629,10 @@
   "@fileOperations.partlyDone.tallyLeftCopied": {
     "sourceHash": "12baa3b"
   },
+  "fileOperations.partlyDone.tallyLeftExtracted": "<strong>nicht entpackbar,</strong> jeweils aus einem eigenen Grund.",
+  "@fileOperations.partlyDone.tallyLeftExtracted": {
+    "sourceHash": "3bcd5af"
+  },
   "fileOperations.partlyDone.tallyLeftMoved": "<strong>nicht bewegbar,</strong> jeweils aus einem eigenen Grund. Noch in „{folder}“.",
   "@fileOperations.partlyDone.tallyLeftMoved": {
     "sourceHash": "70c4d4e"
@@ -2616,6 +2640,10 @@
   "fileOperations.partlyDone.tallyLeftCopiedOneReason": "<strong>nicht kopierbar.</strong>",
   "@fileOperations.partlyDone.tallyLeftCopiedOneReason": {
     "sourceHash": "2af93e3"
+  },
+  "fileOperations.partlyDone.tallyLeftExtractedOneReason": "<strong>nicht entpackbar.</strong>",
+  "@fileOperations.partlyDone.tallyLeftExtractedOneReason": {
+    "sourceHash": "6c5abc9"
   },
   "fileOperations.partlyDone.tallyLeftMovedOneReason": "<strong>nicht bewegbar.</strong> Noch in „{folder}“.",
   "@fileOperations.partlyDone.tallyLeftMovedOneReason": {
@@ -2648,6 +2676,10 @@
   "fileOperations.partlyDone.tallyNotReachedCopied": "<strong>nicht kopiert.</strong> So weit kam Cmdr nicht.",
   "@fileOperations.partlyDone.tallyNotReachedCopied": {
     "sourceHash": "8fbe073"
+  },
+  "fileOperations.partlyDone.tallyNotReachedExtracted": "<strong>nicht entpackt.</strong> So weit kam Cmdr nicht.",
+  "@fileOperations.partlyDone.tallyNotReachedExtracted": {
+    "sourceHash": "242ea5b"
   },
   "fileOperations.partlyDone.tallyNotReachedMoved": "<strong>nicht bewegt.</strong> So weit kam Cmdr nicht. Noch in „{folder}“.",
   "@fileOperations.partlyDone.tallyNotReachedMoved": {

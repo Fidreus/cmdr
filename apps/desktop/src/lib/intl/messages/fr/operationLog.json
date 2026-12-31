@@ -380,6 +380,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {{countText} élément extrait} many {{countText} éléments extraits} other {{countText} éléments extraits}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {{countText} élément déplacé} many {{countText} éléments déplacés} other {{countText} éléments déplacés}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -480,6 +484,10 @@
   "operationLog.summary.copiedPartly": "{doneText} éléments copiés sur {totalText}",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "{doneText} éléments extraits sur {totalText}",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "{doneText} éléments déplacés sur {totalText}",
   "@operationLog.summary.movedPartly": {

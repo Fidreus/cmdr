@@ -380,6 +380,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {Распакован {countText} объект} few {Распакованы {countText} объекта} many {Распаковано {countText} объектов} other {Распаковано {countText} объекта}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {Перемещен {countText} объект} few {Перемещены {countText} объекта} many {Перемещено {countText} объектов} other {Перемещено {countText} объекта}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -479,6 +483,10 @@
   "operationLog.summary.copiedPartly": "Скопировано объектов: {doneText} из {totalText}",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "Распаковано объектов: {doneText} из {totalText}",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "Перемещено объектов: {doneText} из {totalText}",
   "@operationLog.summary.movedPartly": {

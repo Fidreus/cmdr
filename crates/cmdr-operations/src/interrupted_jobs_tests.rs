@@ -204,10 +204,13 @@ fn the_history_names_what_was_cut_off_by_the_engines_note() {
         destination: Some("Backup/Photos".to_string()),
         items: None,
     };
+    let mut out_of_an_archive = items(3, &[]);
+    out_of_an_archive.items.as_mut().expect("items").extracts = true;
     for (op_id, operation_type, summary) in [
         ("lone", WriteOperationType::Copy, items(1, &["trip.mov"])),
         ("several", WriteOperationType::Copy, items(3, &[])),
         ("part", WriteOperationType::Sync, sides),
+        ("extract", WriteOperationType::Copy, out_of_an_archive),
     ] {
         let run = OperationId::from_wire(op_id);
         log.writer()
@@ -231,12 +234,17 @@ fn the_history_names_what_was_cut_off_by_the_engines_note() {
     };
     let lone = (vec!["trip.mov".to_string()], Some("~/Movies".to_string()));
     assert_eq!((picked("lone"), picked("part")), (Some(lone), None));
-    let read = |conn: &_, op_id: &str| {
+    let row_of = |conn: &_, op_id: &str| {
         cmdr_operation_log::store::read_operation(conn, &OperationId::from_wire(op_id))
             .expect("read")
             .expect("its row")
-            .cut_off
     };
+    assert!(
+        row_of(&conn, "extract").extracts,
+        "the journal's own word for it is a copy"
+    );
+    assert!(!row_of(&conn, "several").extracts);
+    let read = |conn: &_, op_id: &str| row_of(conn, op_id).cut_off;
     assert_eq!(read(&conn, "lone"), None, "it still runs");
 
     let (next, _engine) = next_start(&log);

@@ -41,6 +41,7 @@ function row(over: Partial<OperationRow> = {}): OperationRow {
     itemsDone: 1,
     itemsSkipped: null,
     itemsBroughtBefore: 0,
+    extracts: false,
     originalsKept: 0,
     bytesTotal: 10,
     searchCoverage: 'complete',

@@ -380,6 +380,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, one {Extrahována {countText} položka} few {Extrahovány {countText} položky} many {Extrahováno {countText} položky} other {Extrahováno {countText} položek}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, one {Přesunuta {countText} položka} few {Přesunuty {countText} položky} many {Přesunuto {countText} položky} other {Přesunuto {countText} položek}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -480,6 +484,10 @@
   "operationLog.summary.copiedPartly": "Zkopírováno {doneText} z {totalText} položek",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "Extrahováno {doneText} z {totalText} položek",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "Přesunuto {doneText} z {totalText} položek",
   "@operationLog.summary.movedPartly": {

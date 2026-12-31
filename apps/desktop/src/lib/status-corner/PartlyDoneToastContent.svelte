@@ -9,7 +9,7 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { requestForegroundOperation, type OperationSnapshot } from '#lib/tauri-commands/index.js'
-    import { factsOfRow, leftSentence, partlyDoneTitle, reasonsInShort } from '#lib/file-operations/partly-done/partly-done-wording.js'
+    import { factsOfRow, leftSentence, partlyDoneTitle, reasonsInShort, tookOfRow } from '#lib/file-operations/partly-done/partly-done-wording.js'
     import { broughtBeforeSentences } from '#lib/file-operations/transfer/brought-before.js'
     import { joinSentences } from '#lib/intl/sentence-join.js'
     import { locationName, operationVerb } from '#lib/file-operations/queue/row-items.js'
@@ -28,7 +28,7 @@
     const list = $derived(snapshot.notTransferred)
     const stayed = $derived(
         leftSentence(
-            { isMove: snapshot.operationType === 'move', left: list?.files ?? 0 },
+            { took: tookOfRow(snapshot), left: list?.files ?? 0 },
             locationName(snapshot.items?.from ?? snapshot.source ?? ''),
         ),
     )

@@ -379,6 +379,10 @@
   "@operationLog.summary.copy": {
     "sourceHash": "c296979"
   },
+  "operationLog.summary.extract": "{count, plural, other {已解压出 {countText} 个项目}}",
+  "@operationLog.summary.extract": {
+    "sourceHash": "82a4a84"
+  },
   "operationLog.summary.move": "{count, plural, other {已移动 {countText} 个项目}}",
   "@operationLog.summary.move": {
     "sourceHash": "a6a88d9"
@@ -478,6 +482,10 @@
   "operationLog.summary.copiedPartly": "已拷贝 {doneText} 个项目，共 {totalText} 个",
   "@operationLog.summary.copiedPartly": {
     "sourceHash": "0330a43"
+  },
+  "operationLog.summary.extractedPartly": "已解压出 {doneText} 个项目，共 {totalText} 个",
+  "@operationLog.summary.extractedPartly": {
+    "sourceHash": "afb511a"
   },
   "operationLog.summary.movedPartly": "已移动 {doneText} 个项目，共 {totalText} 个",
   "@operationLog.summary.movedPartly": {

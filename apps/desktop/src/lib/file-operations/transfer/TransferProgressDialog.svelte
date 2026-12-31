@@ -53,7 +53,7 @@
     import PartlyDoneActions from '../partly-done/PartlyDoneActions.svelte'
     import PartlyDoneSummary from '../partly-done/PartlyDoneSummary.svelte'
     import { createPartlyDoneView } from '../partly-done/partly-done-view.svelte'
-    import { leftBehindSoFar } from '../partly-done/partly-done-wording'
+    import { leftBehindSoFar, tookOf } from '../partly-done/partly-done-wording'
     import TransferProgressMilestones from './TransferProgressMilestones.svelte'
     import TransferRunningActions from './TransferRunningActions.svelte'
     import TransferDoneActions from './TransferDoneActions.svelte'
@@ -712,6 +712,7 @@
                 event={done.event}
                 elapsedMs={done.elapsedMs}
                 {retryOf}
+                extracts={isExtract}
                 sourceName={sourceLabel}
                 destinationName={destinationLabel}
                 onShowInLog={isOperationLogRecording() ? summary.showInLog : undefined}
@@ -816,10 +817,10 @@
                 />
             </div>
 
-            {#if (isCopy || isMove) && leftBehindSoFar(isMove, progress.filesLeftBehind) !== null}
+            {#if (isCopy || isMove) && leftBehindSoFar(tookOf(operationType, isExtract), progress.filesLeftBehind) !== null}
                 <p class="left-behind type-small" role="status">
                     <Icon name="triangle-alert" size={13} />
-                    {leftBehindSoFar(isMove, progress.filesLeftBehind)}
+                    {leftBehindSoFar(tookOf(operationType, isExtract), progress.filesLeftBehind)}
                 </p>
             {/if}
 
