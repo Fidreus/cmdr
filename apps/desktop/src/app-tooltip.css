@@ -77,6 +77,10 @@
 }
 
 /* Keyboard shortcut badge inside tooltip */
+.cmdr-tooltip code {
+  font-family: var(--font-mono);
+}
+
 .cmdr-tooltip-kbd {
   font-size: var(--font-size-xs);
   font-family: var(--font-mono);

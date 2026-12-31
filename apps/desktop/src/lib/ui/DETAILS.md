@@ -890,9 +890,9 @@ trigger is pressed".
 ### InfoTip
 
 `InfoTip.svelte` packages the commonest `contentEl` shape: an info glyph whose whole job is to hold the long version of
-a nearby label. `text` gives it a plain string, a `children` snippet gives it real paragraphs and lists (rendered into
-the hidden host described above, so the caller keeps owning the markup and its rhythm). `label` is required, since the
-glyph carries no visible text.
+a nearby label. `text` gives it a plain string (its `backticked` parts drawn as code, `code-text.ts`), a `children`
+snippet gives it real paragraphs and lists (rendered into the hidden host described above, so the caller keeps owning
+the markup and its rhythm). `label` is required, since the glyph carries no visible text.
 
 Reach for it wherever a surface would otherwise lead with a paragraph nobody asked for: onboarding's step 4 puts one on
 each of its four `SettingRow`s (through `labelTrailing`) and leads with a half-line instead. `cmdr/prefer-ui-primitive`

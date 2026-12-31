@@ -14,11 +14,12 @@
     import type { Snippet } from 'svelte'
     import Icon from './Icon.svelte'
     import { tooltip, type TooltipParam } from '#lib/tooltip/tooltip.js'
+    import { codeTextHtml } from './code-text'
 
     interface Props {
         /** Accessible name for the glyph. It carries no visible text, so this is required. */
         label: string
-        /** Plain-text body. Ignored when `children` is given. */
+        /** Plain-text body, its `backticked` parts drawn as code. Ignored when `children` is given. */
         text?: string
         /** Rich body: real `<p>` / `<ol>` markup, styled by the caller. */
         children?: Snippet
@@ -56,7 +57,7 @@
      */
     let contentEl = $state<HTMLDivElement>()
 
-    const param = $derived<TooltipParam>(children ? { contentEl } : (text ?? ''))
+    const param = $derived<TooltipParam>(children ? { contentEl } : text ? { html: codeTextHtml(text) } : '')
 </script>
 
 <button

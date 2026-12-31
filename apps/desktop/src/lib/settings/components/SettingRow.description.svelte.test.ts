@@ -137,4 +137,18 @@ describe('SettingRow description placement', () => {
     )
     expect(linesOf(target)).toEqual(['Agents connect with the <code>cmdr mcp</code> command.'])
   })
+
+  it('draws it as code behind the ⓘ too, and escapes the rest', async () => {
+    const target = await render(
+      { descriptionPlacement: 'tip' },
+      { description: 'Agents connect with the `cmdr mcp` command, <b>not</b> another.' },
+    )
+    tipButton(target)?.dispatchEvent(new FocusEvent('focus'))
+    await vi.waitFor(() => {
+      const tip = document.querySelector('.cmdr-tooltip')
+      expect(tip?.textContent).toBe('Agents connect with the cmdr mcp command, <b>not</b> another.')
+      expect(tip?.querySelector('code')?.textContent).toBe('cmdr mcp')
+      expect(tip?.querySelector('b')).toBeNull()
+    })
+  })
 })
