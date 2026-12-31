@@ -76,11 +76,11 @@
   color: var(--color-warning-text);
 }
 
-/* Keyboard shortcut badge inside tooltip */
 .cmdr-tooltip code {
   font-family: var(--font-mono);
 }
 
+/* Keyboard shortcut badge inside tooltip */
 .cmdr-tooltip-kbd {
   font-size: var(--font-size-xs);
   font-family: var(--font-mono);
