@@ -405,20 +405,22 @@ fn head_then_maybe_replace(world: &Mutex<World>, key: &str) -> Option<Stored> {
     let mut world = world.lock_ignore_poison();
     let seen = world.objects.get(key).cloned()?;
     let due = match &mut world.replace_after_head {
-        Some((of, left)) if of == key => {
-            *left -= 1;
-            *left == 0
+        Some(replacement) if replacement.looked_at == key => {
+            replacement.heads_left -= 1;
+            replacement.heads_left == 0
         }
         _ => false,
     };
-    if due {
-        world.replace_after_head = None;
+    if due
+        && let Some(replacement) = world.replace_after_head.take()
+        && let Some(before) = world.objects.get(&replacement.replaced).cloned()
+    {
         world.writes += 1;
         let etag = format!("\"r{}\"", world.writes);
         world.objects.insert(
-            key.to_string(),
+            replacement.replaced,
             Stored {
-                len: seen.len,
+                len: before.len,
                 etag,
                 meta: Vec::new(),
                 said: Said::default(),

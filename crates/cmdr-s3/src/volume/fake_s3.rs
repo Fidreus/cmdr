@@ -73,6 +73,13 @@ pub(super) struct Stored {
     pub said: Said,
 }
 
+/// Another writer replacing `replaced` once `heads_left` more HEADs of `looked_at` were answered.
+struct Replacement {
+    looked_at: String,
+    heads_left: usize,
+    replaced: String,
+}
+
 /// A multipart upload in progress: its key, the metadata its creation named,
 /// and each part's length.
 struct Upload {
@@ -101,8 +108,8 @@ struct World {
     throttle_batch_deletes: usize,
     /// Every `DeleteObjects` request that reached the store.
     batch_deletes: usize,
-    /// This many more HEADs of this key are answered, then the object replaced.
-    replace_after_head: Option<(String, usize)>,
+    /// Another writer's save, waiting for its moment.
+    replace_after_head: Option<Replacement>,
     /// Bytes per second each connection's body is read at; `None` is as fast
     /// as they come.
     read_rate: Option<usize>,
@@ -297,7 +304,21 @@ impl FakeS3 {
 
     /// [`Self::replace_after_head`] once `count` HEADs of `key` were answered.
     pub(super) fn replace_after_heads(&self, key: &str, count: usize) {
-        self.world.lock_ignore_poison().replace_after_head = Some((key.to_string(), count));
+        self.world.lock_ignore_poison().replace_after_head = Some(Replacement {
+            looked_at: key.to_string(),
+            heads_left: count,
+            replaced: key.to_string(),
+        });
+    }
+
+    /// The next HEAD that finds an object at `looked_at` answers as usual, and then another writer
+    /// replaces the one at `replaced`.
+    pub(super) fn replace_after_head_of(&self, looked_at: &str, replaced: &str) {
+        self.world.lock_ignore_poison().replace_after_head = Some(Replacement {
+            looked_at: looked_at.to_string(),
+            heads_left: 1,
+            replaced: replaced.to_string(),
+        });
     }
 
     /// From now on, every request body is read at `bytes_per_second` per

@@ -100,6 +100,7 @@ pub(crate) async fn carry(
 ) -> Result<Carried, VolumeError> {
     match volume.rename(from, to, false).await {
         Ok(()) => return Ok(Carried::Whole),
+        Err(VolumeError::SourceChanged(_)) => return Ok(Carried::Stayed),
         Err(VolumeError::NotSupported) if volume.renames_can_copy() => {}
         Err(error) => return Err(error),
     }
@@ -226,6 +227,8 @@ async fn listed_again(volume: &dyn Volume, file: &AppPath) -> Result<Option<File
 async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<Carried, VolumeError> {
     match volume.rename(from, to, false).await {
         Ok(()) => return Ok(Carried::Whole),
+        // Saved here while a store without a rename copied it.
+        Err(VolumeError::SourceChanged(_)) => return Ok(Carried::Stayed),
         Err(VolumeError::NotSupported) => {}
         Err(error) => return Err(error),
     }

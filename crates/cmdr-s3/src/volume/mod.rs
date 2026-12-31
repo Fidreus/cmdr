@@ -423,6 +423,8 @@ mod refused_name_test;
 #[cfg(test)]
 mod relist_test;
 #[cfg(test)]
+mod rename_saved_test;
+#[cfg(test)]
 mod share_link_test;
 #[cfg(test)]
 mod test_support;

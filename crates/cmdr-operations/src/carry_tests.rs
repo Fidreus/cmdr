@@ -375,3 +375,19 @@ async fn a_file_saved_after_its_folder_was_listed_stays() {
     assert!(!there(&volume, "/kept/a.txt").await);
     assert!(there(&volume, "/kept/deep/b.txt").await, "what nobody touched goes");
 }
+
+/// A store that tells of a save during its own rename leaves that file where it was.
+#[tokio::test]
+async fn a_file_its_store_saw_saved_during_the_rename_stays() {
+    for whole in ["/d", "/d/a.txt"] {
+        let inner = holding_a_folder(object_store()).await;
+        let nth = if whole == "/d" { 2 } else { 1 };
+        let volume =
+            FaultyVolume::wrapping(inner).failing_call(FaultyOp::Rename, nth, VolumeError::SourceChanged("a".into()));
+
+        let carried = carry(&volume, &app_path_buf(whole), app_path!("/kept"), &ToTheEnd).await;
+
+        assert_eq!(carried.expect("nothing failed"), Carried::InPart, "{whole}");
+        assert!(there(&volume, "/d/a.txt").await, "{whole}");
+    }
+}
