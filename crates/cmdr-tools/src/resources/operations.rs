@@ -292,6 +292,10 @@ fn pending_conflict_yaml(conflict: &WriteConflictEvent) -> String {
         "      destinationIsLookAlike: {}\n",
         conflict.destination_is_look_alike
     ));
+    // Asked before, and something else has the name now: the first answer replaced nothing.
+    if conflict.destination_changed {
+        yaml.push_str("      destinationChanged: true\n");
+    }
     // Not a clash: the destination refused to store the name, so a skip is the
     // only answer that helps (`cmdr_operations` `refused_name.rs`).
     // Rendered as its wire name, the one the frontend reads too.

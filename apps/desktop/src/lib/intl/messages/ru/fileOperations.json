@@ -1052,6 +1052,10 @@
   "@fileOperations.transferProgress.lookAlikeHint": {
     "sourceHash": "01ed9ad"
   },
+  "fileOperations.transferProgress.destinationChanged": "Существующий объект изменился, пока вы принимали решение, поэтому вопрос появился снова.",
+  "@fileOperations.transferProgress.destinationChanged": {
+    "sourceHash": "d9be623"
+  },
   "fileOperations.transferProgress.existingFolderLabel": "Существующая папка:",
   "@fileOperations.transferProgress.existingFolderLabel": {
     "sourceHash": "4d8ade6"

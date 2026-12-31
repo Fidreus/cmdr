@@ -1053,6 +1053,10 @@
   "@fileOperations.transferProgress.lookAlikeHint": {
     "sourceHash": "01ed9ad"
   },
+  "fileOperations.transferProgress.destinationChanged": "Het bestaande onderdeel is gewijzigd terwijl je een keuze maakte, dus hier is de vraag opnieuw.",
+  "@fileOperations.transferProgress.destinationChanged": {
+    "sourceHash": "d9be623"
+  },
   "fileOperations.transferProgress.existingFolderLabel": "Bestaande map:",
   "@fileOperations.transferProgress.existingFolderLabel": {
     "sourceHash": "4d8ade6"

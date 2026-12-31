@@ -596,6 +596,7 @@ async fn prompt_duplicate_source(
         source_is_directory: incoming_meta.as_ref().is_some_and(|meta| meta.is_directory),
         destination_is_directory: existing_meta.as_ref().is_some_and(|meta| meta.is_directory),
         destination_is_look_alike: false,
+        destination_changed: false,
         refused_name: None,
         compare_volumes: None,
         comparing: false,

@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use super::brought_before::is_there_already;
 use super::conflict_compare::{self, ClashCompare};
+use super::conflict_look::{AskedAbout, needs_another_look};
 use super::endings::LeftOut;
 use super::error_classification::classify_io_error;
 use super::event_sinks::OperationEventSink;
@@ -468,17 +469,31 @@ pub(super) fn resolve_conflict(
     apply_to_all_resolution: &mut ApplyToAll,
 ) -> Result<ClashOutcome, WriteOperationError> {
     let mut why = LeftOut::AlreadyThere;
-    let resolved = decide_conflict(
-        source,
-        dest_path,
-        incoming,
-        config,
-        events,
-        operation_id,
-        state,
-        apply_to_all_resolution,
-        &mut why,
-    )?;
+    let mut changed_while_asked = false;
+    let resolved = loop {
+        let decided = decide_conflict(
+            source,
+            dest_path,
+            incoming,
+            config,
+            events,
+            operation_id,
+            state,
+            apply_to_all_resolution,
+            changed_while_asked,
+            &mut why,
+        )?;
+        match decided {
+            Decided::Settled(resolved) => break resolved,
+            // A folder took the name from the file an incoming folder met. Folders merge, which only the
+            // caller's walk can do and it's past that point, so the incoming one stays where it is.
+            // ❌ Never another round: an Overwrite of a folder by a folder would replace it whole.
+            Decided::Again { .. } if incoming == IncomingItem::Directory && is_real_directory(dest_path) => {
+                break None;
+            }
+            Decided::Again { was_asked } => changed_while_asked |= was_asked,
+        }
+    };
     let kept = match resolved {
         // An answer that lands on the taken name replaces what stands there.
         Some(landing) if landing.path == dest_path && incoming == IncomingItem::Leaf => {
@@ -519,6 +534,16 @@ fn overwrite_keeps_both(source: &Path, dest_path: &Path, state: &WriteOperationS
     Some((cause, LeftOut::Because(reason)))
 }
 
+/// What one round of [`decide_conflict`] comes to.
+enum Decided {
+    /// Where the item lands, or `None` when it stays.
+    Settled(Option<ResolvedDestination>),
+    /// The destination changed under this round, so its facts and any answer to them are about another
+    /// item: decide the clash from what's there now. `was_asked`: a person had been asked. An "all"
+    /// answer is latched by then and settles the next round; one for this item alone asks again.
+    Again { was_asked: bool },
+}
+
 /// [`resolve_conflict`]'s decision, before the skip list hears of it. `why` is what a `None` is for,
 /// changed only where it isn't the clash itself.
 #[allow(
@@ -534,15 +559,16 @@ fn decide_conflict(
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     apply_to_all_resolution: &mut ApplyToAll,
+    // Whether a person was asked about this clash already, and the destination changed meanwhile.
+    changed_while_asked: bool,
     why: &mut LeftOut,
-) -> Result<Option<ResolvedDestination>, WriteOperationError> {
+) -> Result<Decided, WriteOperationError> {
     // Pre-fetch metadata once; reused for the conflict event and the
     // conditional-variant reduction. Kept as the stat's answer: the event shows
     // what it got, and a conditional ❌ never reads a failure as "unknown"
     // ([`reduce_with_stats`], #1694).
     let source_stat = fs::metadata(source);
     let dest_stat = fs::metadata(dest_path);
-    let (source_meta, dest_meta) = (source_stat.as_ref().ok(), dest_stat.as_ref().ok());
     // Whether the destination is a folder is asked of the ENTRY, not of what it
     // points at: a symlink is a leaf whatever its target is, so a link facing a
     // real directory is a cross-type clash. `dest_meta` follows links and would
@@ -553,7 +579,7 @@ fn decide_conflict(
     let brought = state.placed.before.get();
     if incoming == IncomingItem::Leaf && brought.is_some_and(|before| is_there_already(before, source, dest_path)) {
         *why = LeftOut::BroughtBefore;
-        return Ok(None);
+        return Ok(Decided::Settled(None));
     }
 
     // Determine effective conflict resolution. A policy nobody looked at per
@@ -579,8 +605,20 @@ fn decide_conflict(
     );
     let resolution = without_a_person(state, resolution);
 
-    match resolution {
+    let settled = match resolution {
         ConflictResolution::Stop => {
+            let looked = || {
+                AskedAbout::on_disk(dest_path)
+                    .map_err(|error| classify_io_error(&error, crate::wire_paths::engine_text(dest_path)))
+            };
+            let asked_about = looked()?;
+            // The question shows what was read after that look, about the shape `kind` was read as.
+            let source_stat = fs::metadata(source);
+            let dest_stat = fs::metadata(dest_path);
+            let (source_meta, dest_meta) = (source_stat.as_ref().ok(), dest_stat.as_ref().ok());
+            if destination_is_real_dir.is_some_and(|was_dir| was_dir != is_real_directory(dest_path)) {
+                return Ok(Decided::Again { was_asked: false });
+            }
             // Emit conflict event for frontend to handle. The kinds it names
             // are the kinds `kind` was classified from, so the prompt asks
             // about the act an Overwrite would really do: a link is a leaf on
@@ -630,6 +668,7 @@ fn decide_conflict(
                 .conflict_slot
                 .arm_comparing(tx, compare.files, |conflict_id| WriteConflictEvent {
                     compare_volumes: compare.volumes,
+                    destination_changed: changed_while_asked,
                     ..build_conflict_event(operation_id, conflict_id, &source_side, &destination_side)
                 });
             let event_conflict_id = event.conflict_id;
@@ -682,6 +721,9 @@ fn decide_conflict(
                         response.resolution,
                         response.apply_to_all,
                     );
+                    if needs_another_look(response.resolution) && !asked_about.covers(&looked()?) {
+                        return Ok(Decided::Again { was_asked: true });
+                    }
                     // Hold the answer to what it can consent to at this shape,
                     // then reduce conditional variants to Overwrite / Skip
                     // against this file's already-fetched metadata, and apply.
@@ -696,14 +738,15 @@ fn decide_conflict(
                 }
             }
         }
-        ConflictResolution::Skip => Ok(None),
+        ConflictResolution::Skip => return Ok(Decided::Settled(None)),
         ConflictResolution::Overwrite => apply_resolution(ConflictResolution::Overwrite, dest_path, state),
         ConflictResolution::Rename => apply_resolution(ConflictResolution::Rename, dest_path, state),
         ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => {
             let effective = reduce_with_stats(resolution, (source, &source_stat), (dest_path, &dest_stat))?;
             apply_resolution(effective, dest_path, state)
         }
-    }
+    };
+    settled.map(Decided::Settled)
 }
 
 /// [`reduce_conditional_resolution`] over both sides' stats, for a resolution
@@ -939,6 +982,7 @@ fn build_conflict_event(
         source_is_directory: source.is_directory,
         destination_is_directory: destination.is_directory,
         destination_is_look_alike: is_look_alike_clash(source.path, destination.path),
+        destination_changed: false,
         refused_name: None,
         compare_volumes: None,
         comparing: false,

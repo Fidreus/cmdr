@@ -1256,7 +1256,7 @@ copy scan answers "does this stream as a folder", which a link to one does, so a
 there's no hint, and wherever a PATH (not a listed entry) needs typing, the question is `Volume::entry_kind` (`File` /
 `Directory` / `Symlink`, a link reported as the link), ❌ never `Volume::is_directory`: whether that follows a link is
 the backend's business, and an ADB phone's or an SFTP server's does. So `move_same.rs`'s source and destination probes,
-`conflict.rs::resolve_dest_is_directory`, `rename_merge.rs`'s post-resolution `write_path` check, and
+`conflict_prompt.rs::resolve_dest_is_directory`, `rename_merge.rs`'s post-resolution `write_path` check, and
 `cleanup.rs::remove_tree` all ask `entry_kind`. `remove_tree` is the one that loses data when it gets this wrong: every
 cross-volume move's source sweep runs through it, and recursing through a link deletes the target's files.
 
@@ -3109,9 +3109,10 @@ again:
   instead, and with no source to compare against, a cleared-way landing whose temp is gone ❌ never counts as landed.
 - `through_outages` around each merge level's prepare (a create whose second run answers `AlreadyExists` and reads as
   "there", plus two listings), around every driver's top-level destination probe (a read), and around the conflict
-  resolver's destination type probe (`volume/conflict.rs::resolve_dest_is_directory`, the stat an Overwrite clash asks
-  before the swap; pinned by `volume/conflict_tests.rs::a_share_that_drops_as_the_destination_is_probed_is_waited_for`
-  and the live Overwrite cell in `smb_outage_test.rs`). ❗ Only a call that's safe to run twice goes through it.
+  resolver's destination type probe (`volume/conflict_prompt.rs::resolve_dest_is_directory`, the stat an Overwrite clash
+  asks before the swap; pinned by
+  `volume/conflict_tests.rs::a_share_that_drops_as_the_destination_is_probed_is_waited_for` and the live Overwrite cell
+  in `smb_outage_test.rs`). ❗ Only a call that's safe to run twice goes through it.
 - The start gate, `volume/preflight.rs::wait_for_gone_volumes`, at the top of all three volume drivers: a transfer that
   begins with a volume already gone (a Retry while the NAS is still down) waits before its first step rather than
   failing on it. It announces the wait itself (no probe is registered yet). Only a cancel stops the transfer there;

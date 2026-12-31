@@ -281,18 +281,19 @@ The full top-level inventory is here:
   `brought_before.rs` (what the stopped job this one repeats had brought over, § "The rest of a stopped job"),
   `picked_items.rs` (what the person picked for the run, which no other item of it replaces: same section),
   `same_places.rs` (which folders a move runs between turned out to be one: `src/transfer/volume/DETAILS.md`),
-  `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`), `conflict_compare.rs` (comparing a
-  clash's two files while its question is up, § "Comparing a clash's files"), `conflict_policy_cell.rs` (the policy a
-  running copy or move reports, § "The live policy and the start time a row reports"), `overwrite.rs` (tests in
-  `overwrite_tests.rs`; when one rename replaces a file, `overwrite_one_step.rs`), `unanswered_rename.rs` (a local
-  rename whose answer never came: `src/transfer/DETAILS.md`), `look_alike.rs` (a name a byte-exact volume holds in
-  another Unicode spelling, and where a new folder, file, or rename target goes; § "Look-alike names"). An agent's write
-  (§ "An agent's write: answers at start"): `src/types/start_answers.rs` (`StartAnswers` and the skip list's types),
-  `src/state/answers.rs`, `skip_list.rs` (the per-operation collector), `protected_check.rs` (judging one entry, and a
-  check nobody could make), and `reversibility.rs` (`plan_reversibility`). `removal.rs` (questions asked right before a
-  person's own entry goes; `removal/replace.rs`: whether an Overwrite would destroy what the incoming link leads to;
-  rule in `src/transfer/DETAILS.md` § "A link never replaces what it leads to"; `removal/placeholder.rs`: whether the
-  file holding a name for "Keep both" is still Cmdr's own empty one, and clearing it; same doc, "One rule clears a held
+  `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`), `conflict_look.rs` (whether an answer
+  still holds), `conflict_compare.rs` (comparing a clash's two files while its question is up, § "Comparing a clash's
+  files"), `conflict_policy_cell.rs` (the policy a running copy or move reports, § "The live policy and the start time a
+  row reports"), `overwrite.rs` (tests in `overwrite_tests.rs`; when one rename replaces a file,
+  `overwrite_one_step.rs`), `unanswered_rename.rs` (a local rename whose answer never came: `src/transfer/DETAILS.md`),
+  `look_alike.rs` (a name a byte-exact volume holds in another Unicode spelling, and where a new folder, file, or rename
+  target goes; § "Look-alike names"). An agent's write (§ "An agent's write: answers at start"):
+  `src/types/start_answers.rs` (`StartAnswers` and the skip list's types), `src/state/answers.rs`, `skip_list.rs` (the
+  per-operation collector), `protected_check.rs` (judging one entry, and a check nobody could make), and
+  `reversibility.rs` (`plan_reversibility`). `removal.rs` (questions asked right before a person's own entry goes;
+  `removal/replace.rs`: whether an Overwrite would destroy what the incoming link leads to; rule in
+  `src/transfer/DETAILS.md` § "A link never replaces what it leads to"; `removal/placeholder.rs`: whether the file
+  holding a name for "Keep both" is still Cmdr's own empty one, and clearing it; same doc, "One rule clears a held
   name"; `removal/stamp.rs`: whether a file is still the one somebody looked at before, § "One answer to 'is this still
   the same file?'"; `removal/same_connection.rs`: whether the numbers a phone gave its files still count, same section;
   `removal/side_by_side.rs`: how many files go together on a server, and what their turns add up to,
@@ -1502,6 +1503,41 @@ A local disk: a sub-second date and the file id. NFS: its file id. WebDAV and S3
 A phone over USB: the object number, which is new on every connection, so a replug asks again. SFTP, SMB, Android over
 ADB, and WebDAV without ETags give the size and a whole-second date alone, so a same-size save within the same second as
 the old one looks like the old one there.
+
+## The item a clash was asked about
+
+A transfer's clash question can stay open for hours, and an answer given to the file on screen is no yes to one saved
+since. So both resolvers look once more when the answer is in (`conflict_look.rs::AskedAbout`, on the same `SeenItem` a
+rename's question uses), and where another item has the name by then they decide the clash afresh from what's there now:
+`decide_conflict` and `decide_volume_conflict` answer `Decided::Again`, and their callers loop.
+
+- **An answer for one item** (Overwrite, or a comparing one from an agent) holds for the item it was about. Another one
+  asks again, with the new facts and `WriteConflictEvent::destination_changed`, as often as it takes. ❌ Never a
+  failure: the rest of the transfer goes on. An item that's gone needs no second question.
+- **An "all" answer** was never about one item. It's latched before the look, so the next round finds it and applies it
+  to what's there now: "Overwrite all" replaces it, "all older" and "all smaller" compare it, and a folder that took a
+  file's name is asked about, since no "all" crosses types (`resolution_for_clash`).
+- **A folder that took the name while an incoming FOLDER was asked about** is never replaced: between volumes the two
+  merge, as any two folders do, and on the local disk, whose resolver can't merge, the incoming one stays and is
+  reported as skipped.
+- **Skip and Rename** replace nothing, so they take no second look.
+- **The look comes BEFORE the facts the question shows** (the entry's type, asked again after it, included), so a change
+  between the two asks once too often, ❌ never once too seldom. Between volumes the question shows a fresh stat, ❌
+  never the caller's size hint, which can be a listing from the start of the operation. "Smaller" and "older" stat the
+  destination too, for the same reason.
+- **A task that queued behind another's question** (`conflict_dispatch_lock`) and finds an "all" answer there decides
+  afresh as well: what it read before that wait is as old as the person took.
+- **Cost**: a clash that asks nobody takes no look, and a name that's free none either.
+
+What the look can tell apart: § "The item a replace was asked about".
+
+**What it doesn't cover**: the time between the answer and the landing. A big file is staged first and then replaces
+what has the name, whoever saved it meanwhile. ❗ Questions that aren't about an item at the destination take no look:
+two sources that want one name in a new archive (`archive_edit/fresh_plan.rs`), and an entry of an open zip, where a zip
+saved over ends the edit instead (`archive_edit/DETAILS.md` § "Another app saves the zip during an edit"). A compress
+over an existing archive never asks mid-operation: the dialog's confirm is the answer, and nothing looks again.
+
+Pinned by `src/transfer/conflict_look_tests.rs`, on both engines, copying and moving.
 
 ## Renames that run as moves
 

@@ -1052,6 +1052,10 @@
   "@fileOperations.transferProgress.lookAlikeHint": {
     "sourceHash": "01ed9ad"
   },
+  "fileOperations.transferProgress.destinationChanged": "El elemento existente ha cambiado mientras decidías, así que aquí tienes la pregunta de nuevo.",
+  "@fileOperations.transferProgress.destinationChanged": {
+    "sourceHash": "d9be623"
+  },
   "fileOperations.transferProgress.existingFolderLabel": "Carpeta existente:",
   "@fileOperations.transferProgress.existingFolderLabel": {
     "sourceHash": "4d8ade6"

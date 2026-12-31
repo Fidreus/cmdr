@@ -121,6 +121,20 @@ describe('a clash with a name the destination spells differently', () => {
   })
 })
 
+describe('a clash asked about again', () => {
+  it('says why the question is back', async () => {
+    const target = await mountDialog({ ...conflict('/Volumes/Backup/f001'), destinationChanged: true })
+    expect(target.querySelector('.conflict-changed')?.textContent.trim()).toBe(
+      'The existing item changed while you were deciding, so here’s the question again.',
+    )
+  })
+
+  it('says nothing the first time', async () => {
+    const target = await mountDialog(conflict('/Volumes/Backup/f001'))
+    expect(target.querySelector('.conflict-changed')).toBeNull()
+  })
+})
+
 describe('a name the destination refused', () => {
   const path = '/Volumes/testshare/music/a very long title.flac'
 

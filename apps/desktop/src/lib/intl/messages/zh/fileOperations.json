@@ -1051,6 +1051,10 @@
   "@fileOperations.transferProgress.lookAlikeHint": {
     "sourceHash": "01ed9ad"
   },
+  "fileOperations.transferProgress.destinationChanged": "现有的项目在你做决定时发生了变化，所以再问你一次。",
+  "@fileOperations.transferProgress.destinationChanged": {
+    "sourceHash": "d9be623"
+  },
   "fileOperations.transferProgress.existingFolderLabel": "现有文件夹：",
   "@fileOperations.transferProgress.existingFolderLabel": {
     "sourceHash": "4d8ade6"

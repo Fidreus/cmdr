@@ -203,6 +203,10 @@
   "@fileOperations.transferProgress.stageComparingBoth": {
     "sourceHash": "5f3dc71"
   },
+  "fileOperations.transferProgress.destinationChanged": "El elemento existente cambió mientras decidías, así que aquí tienes la pregunta de nuevo.",
+  "@fileOperations.transferProgress.destinationChanged": {
+    "sourceHash": "5ce97ed"
+  },
   "fileOperations.transferProgress.compareUnreadable": "{side, select, source {No se pudo leer el archivo entrante.} other {No se pudo leer el archivo existente.}}",
   "@fileOperations.transferProgress.compareUnreadable": {
     "sourceHash": "d235a04"

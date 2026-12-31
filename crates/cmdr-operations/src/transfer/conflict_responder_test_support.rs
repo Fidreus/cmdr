@@ -59,6 +59,13 @@ enum Answer {
         resolution: ConflictResolution,
         apply_to_all: bool,
     },
+    /// One answer per prompt, in order: what a person says when a question comes back.
+    /// A prompt past the last one cancels the operation.
+    Script {
+        answers: std::sync::Mutex<std::collections::VecDeque<(ConflictResolution, bool)>>,
+        engine: Operations,
+        operation_id: OperationId,
+    },
     /// Refuses the prompt: the dialog's Cancel, which stops the whole operation
     /// (keeping what landed) rather than answering the clash.
     CancelOperation {
@@ -76,6 +83,26 @@ impl ConflictResponderSink {
             answer: Answer::Resolve {
                 resolution,
                 apply_to_all,
+            },
+            on_prompt: None,
+        }
+    }
+
+    /// Answers prompt after prompt with `answers` (`resolution`, `apply_to_all`), then cancels
+    /// `operation_id` on `engine` at the next one.
+    pub(crate) fn scripted(
+        engine: &Operations,
+        operation_id: &str,
+        state: &Arc<WriteOperationState>,
+        answers: impl IntoIterator<Item = (ConflictResolution, bool)>,
+    ) -> Self {
+        Self {
+            inner: CollectorEventSink::new(),
+            state: Arc::clone(state),
+            answer: Answer::Script {
+                answers: std::sync::Mutex::new(answers.into_iter().collect()),
+                engine: engine.clone(),
+                operation_id: OperationId::from_wire(operation_id),
             },
             on_prompt: None,
         }
@@ -140,6 +167,23 @@ impl OperationEventSink for ConflictResponderSink {
                         apply_to_all: *apply_to_all,
                     },
                 );
+            }
+            Answer::Script {
+                answers,
+                engine,
+                operation_id,
+            } => {
+                let next = answers.lock_ignore_poison().pop_front();
+                match next {
+                    Some((resolution, apply_to_all)) => {
+                        let response = ConflictResolutionResponse {
+                            resolution,
+                            apply_to_all,
+                        };
+                        let _ = self.state.conflict_slot.answer(clash, response);
+                    }
+                    None => engine.cancel_write_operation(operation_id, false),
+                }
             }
             Answer::CancelOperation { engine, operation_id } => {
                 engine.cancel_write_operation(operation_id, false);

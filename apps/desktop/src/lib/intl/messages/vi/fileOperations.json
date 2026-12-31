@@ -1052,6 +1052,10 @@
   "@fileOperations.transferProgress.lookAlikeHint": {
     "sourceHash": "01ed9ad"
   },
+  "fileOperations.transferProgress.destinationChanged": "Mục hiện có đã thay đổi trong lúc bạn đang quyết định, nên câu hỏi này xuất hiện lại.",
+  "@fileOperations.transferProgress.destinationChanged": {
+    "sourceHash": "d9be623"
+  },
   "fileOperations.transferProgress.existingFolderLabel": "Thư mục hiện có:",
   "@fileOperations.transferProgress.existingFolderLabel": {
     "sourceHash": "4d8ade6"

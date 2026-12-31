@@ -36,11 +36,10 @@ use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{ConflictResolution, DestinationEntry, KnownSize, SkipCause, VolumeCopyConfig};
 use super::super::staged_write::Replaces;
-use super::super::volume_outage::through_outages;
 use crate::share_links::refuse_picked_links;
 
 use super::conflict_conditional::{reduce_volume_conditional_resolution, was_brought_before};
-use super::conflict_prompt::{PromptedClash, ask_a_person};
+use super::conflict_prompt::{Asked, PromptedClash, ask_a_person, resolve_dest_is_directory};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::{is_the_same_item, is_this_runs_own};
 use super::naming::find_unique_volume_name;
@@ -49,7 +48,7 @@ use super::same_place::is_one_place;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::{LogKind, LogPrivate};
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError, root_volume_id_ref};
+use cmdr_fs::volume::{Volume, VolumeError, root_volume_id_ref};
 
 /// Outcome of resolving a volume conflict.
 ///
@@ -147,23 +146,36 @@ pub(super) async fn resolve_volume_conflict(
     lands_with_target: Option<&Path>,
 ) -> Result<ClashOutcome, PathedVolumeError> {
     let mut destination_seen = None;
-    let resolved = decide_volume_conflict(
-        source_volume,
-        source_app,
-        dest_volume,
-        dest_app,
-        config,
-        events,
-        operation_id,
-        state,
-        apply_to_all,
-        source_size_hint,
-        dest_size_hint,
-        source_is_directory_hint,
-        lands_with_target,
-        &mut destination_seen,
-    )
-    .await;
+    let (mut changed_while_asked, mut dest_size_hint) = (false, dest_size_hint);
+    let resolved = loop {
+        let decided = decide_volume_conflict(
+            source_volume,
+            source_app,
+            dest_volume,
+            dest_app,
+            config,
+            events,
+            operation_id,
+            state,
+            apply_to_all,
+            source_size_hint,
+            dest_size_hint,
+            source_is_directory_hint,
+            lands_with_target,
+            changed_while_asked,
+            &mut destination_seen,
+        )
+        .await;
+        match decided {
+            Ok(Decided::Settled(outcome)) => break Ok(outcome),
+            Ok(Decided::Again { was_asked }) => {
+                changed_while_asked |= was_asked;
+                // The size of an item that may be gone by now.
+                dest_size_hint = None;
+            }
+            Err(error) => break Err(error),
+        }
+    };
     if matches!(resolved, Ok(ClashOutcome::Leave(_))) {
         state.skips.record(
             failed_path_text(source_app),
@@ -174,6 +186,19 @@ pub(super) async fn resolve_volume_conflict(
         );
     }
     resolved
+}
+
+/// What one round of [`decide_volume_conflict`] comes to.
+#[allow(
+    clippy::large_enum_variant,
+    reason = "one short-lived value per clash, taken apart where it's returned: a box would buy nothing"
+)]
+enum Decided {
+    Settled(ClashOutcome),
+    /// The clash has to be decided from what's there now ([`Asked::Again`]).
+    Again {
+        was_asked: bool,
+    },
 }
 
 /// [`resolve_volume_conflict`]'s decision, before the skip list hears of it.
@@ -198,8 +223,10 @@ async fn decide_volume_conflict(
     dest_size_hint: Option<u64>,
     source_is_directory_hint: Option<bool>,
     lands_with_target: Option<&Path>,
+    // Whether a person was asked about this clash already, and the destination changed meanwhile.
+    changed_while_asked: bool,
     destination_seen: &mut Option<SkipCause>,
-) -> Result<ClashOutcome, PathedVolumeError> {
+) -> Result<Decided, PathedVolumeError> {
     let incoming = (source_volume, source_app, lands_with_target);
     // Classify the clash up front so the per-shape latch lookup and store stay
     // consistent. ❌ Neither probe may fall back to `false`: `ClashKind::of`
@@ -237,12 +264,12 @@ async fn decide_volume_conflict(
             LogPrivate::new(kind, source_app),
             LogPrivate::new(kind, &*unique.path.wire())
         );
-        return Ok(ClashOutcome::Land(ResolvedConflict {
+        return Ok(Decided::Settled(ClashOutcome::Land(ResolvedConflict {
             write_path: unique.path,
             reserved_placeholder: unique.reserved_on_disk,
             replaces: Replaces::Nothing,
             displaced: None,
-        }));
+        })));
     }
 
     let destination_is_directory = resolve_dest_is_directory(state, dest_volume, dest_app).await?;
@@ -261,7 +288,7 @@ async fn decide_volume_conflict(
     // A move onto itself by another route has nothing to move, whatever a policy or a person
     // would say, and a merge would go on to empty the one folder there is (`same_place.rs`).
     if is_one_place(state, (source_volume, source_app), (dest_volume, dest_app)).await? {
-        return Ok(ClashOutcome::Leave(LeftOut::AlreadyThere));
+        return Ok(Decided::Settled(ClashOutcome::Leave(LeftOut::AlreadyThere)));
     }
 
     // Dir-vs-dir is NOT a conflict — it's an unconditional merge. No policy
@@ -274,12 +301,12 @@ async fn decide_volume_conflict(
     // produces for a same-type-dir Overwrite — but reached without consulting
     // `conflict_resolution`, so even Stop / Skip / Rename merge the folder.
     if source_is_directory && destination_is_directory {
-        return Ok(ClashOutcome::Land(ResolvedConflict {
+        return Ok(Decided::Settled(ClashOutcome::Land(ResolvedConflict {
             write_path: dest_app.to_owned(),
             reserved_placeholder: false,
             replaces: Replaces::Nothing,
             displaced: None,
-        }));
+        })));
     }
 
     let (from, to) = ((source_volume, source_app), (dest_volume, dest_app));
@@ -287,7 +314,7 @@ async fn decide_volume_conflict(
         && !destination_is_directory
         && was_brought_before(state, from, to, lands_with_target).await?
     {
-        return Ok(ClashOutcome::Leave(LeftOut::BroughtBefore));
+        return Ok(Decided::Settled(ClashOutcome::Leave(LeftOut::BroughtBefore)));
     }
 
     // Dir-vs-dir left above and self-collision left before it, so the two sides
@@ -330,7 +357,7 @@ async fn decide_volume_conflict(
     };
     let resolution = without_a_person(state, resolution);
 
-    match resolution {
+    let settled = match resolution {
         ConflictResolution::Stop => {
             // Serialize the whole Stop-mode dispatch. There is exactly one human
             // and one `conflict_slot`, so two tasks both hitting a
@@ -350,9 +377,12 @@ async fn decide_volume_conflict(
                 source_is_directory,
                 destination_is_directory,
                 source_size_hint,
-                dest_size_hint,
+                changed_while_asked,
             };
-            let effective = ask_a_person(clash, events, operation_id, state, apply_to_all).await?;
+            let effective = match ask_a_person(clash, events, operation_id, state, apply_to_all).await? {
+                Asked::Answered(effective) => effective,
+                Asked::Again { was_asked } => return Ok(Decided::Again { was_asked }),
+            };
             enact(
                 effective,
                 incoming,
@@ -403,7 +433,6 @@ async fn decide_volume_conflict(
                 dest_volume,
                 dest_app,
                 source_size_hint,
-                dest_size_hint,
             )
             .await?;
             enact(
@@ -419,42 +448,8 @@ async fn decide_volume_conflict(
             )
             .await
         }
-    }
-}
-
-/// Whether `path` on `dest_volume` is a directory, for the branches that decide
-/// what to clear out of the way.
-///
-/// "It isn't there" is an answer, and the honest one: a destination that raced
-/// away between conflict detection and resolution has nothing to protect, and
-/// failing the item there would break a write that would simply have succeeded.
-/// Every other error is a refusal to answer, and ❌ must not become `false`:
-/// both callers route a `false` into an arm that clears the name.
-///
-/// A LINK is not a directory here, whatever it points at: a merge into one
-/// would land the source's files in the link's target, outside the folder the
-/// user picked. It meets a folder as the type clash it is.
-///
-/// A stat is safe to ask twice, so a destination that drops as it's asked is
-/// waited for (`through_outages`) and asked again, ❌ never answered by guess.
-///
-/// Pathed inside the wait, so a share that stays gone keeps what the wait
-/// learned (`ServerConnectionLost`), ❌ never a bare `VolumeError`, which has
-/// nowhere to keep it.
-async fn resolve_dest_is_directory(
-    state: &Arc<WriteOperationState>,
-    dest_volume: &Arc<dyn Volume>,
-    path: &AppPath,
-) -> Result<bool, PathedVolumeError> {
-    let asked = through_outages(state, &[dest_volume], || async move {
-        dest_volume.entry_kind(path).await.at_destination(path)
-    })
-    .await;
-    match asked {
-        Ok(kind) => Ok(kind == EntryKind::Directory),
-        Err(e) if matches!(e.error, VolumeError::NotFound(_)) => Ok(false),
-        Err(e) => Err(e),
-    }
+    };
+    settled.map(Decided::Settled)
 }
 
 /// What the resolver knows of the destination's type as it applies an answer.

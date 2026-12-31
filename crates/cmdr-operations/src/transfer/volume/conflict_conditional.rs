@@ -18,8 +18,8 @@ use super::transfer_error::{PathRole, PathedVolumeError};
 
 /// Volume-side counterpart of `reduce_conditional_resolution`. Maps the
 /// conditional variants to `Overwrite` / `Skip` by comparing source vs dest
-/// sizes (cheap: hints from the caller or one `get_metadata` round-trip each)
-/// or `modified_at` timestamps (`get_metadata` on both sides).
+/// sizes (the source's from the caller's hint when it has one) or `modified_at`
+/// timestamps. The destination is asked now, right before it would be replaced.
 ///
 /// Strict comparison: equal sizes / equal mtimes / unknown values all reduce
 /// to `Skip`. Volume backends may not always populate `modified_at` (SMB
@@ -33,7 +33,7 @@ use super::transfer_error::{PathRole, PathedVolumeError};
 /// compare, so it skips).
 #[allow(
     clippy::too_many_arguments,
-    reason = "both sides' volume, path, and size hint, plus the operation for the outage wait"
+    reason = "both sides' volume and path, the source's size hint, plus the operation for the outage wait"
 )]
 pub(super) async fn reduce_volume_conditional_resolution(
     state: &Arc<WriteOperationState>,
@@ -43,7 +43,6 @@ pub(super) async fn reduce_volume_conditional_resolution(
     dest_volume: &Arc<dyn Volume>,
     dest_app: &AppPath,
     source_size_hint: Option<u64>,
-    dest_size_hint: Option<u64>,
 ) -> Result<ConflictResolution, PathedVolumeError> {
     let source = Side {
         volume: source_volume,
@@ -61,10 +60,9 @@ pub(super) async fn reduce_volume_conditional_resolution(
                 Some(s) => Some(s),
                 None => source.stat(state).await?.and_then(|m| m.size),
             };
-            let dst_size = match dest_size_hint {
-                Some(s) => Some(s),
-                None => dest.stat(state).await?.and_then(|m| m.size),
-            };
+            // ❌ Never off a hint: that can be a listing from the start of the operation, and a
+            // file saved since may be the bigger one by now.
+            let dst_size = dest.stat(state).await?.and_then(|m| m.size);
             match (src_size, dst_size) {
                 (Some(src), Some(dst)) if dst < src => ConflictResolution::Overwrite,
                 (Some(src), Some(dst)) => {
@@ -187,15 +185,17 @@ struct Side<'a> {
 }
 
 impl Side<'_> {
+    /// The destination's `fresh_metadata`, since it may be replaced on this answer, and the source's
     /// `get_metadata`, riding out a dropped share (a stat is safe to run
     /// twice). A side that isn't there is an answer, with no facts to compare
     /// (`None`, which skips); what the wait can't cure fails the item on this side.
     async fn stat(&self, state: &Arc<WriteOperationState>) -> Result<Option<FileEntry>, PathedVolumeError> {
         let asked = through_outages(state, &[self.volume], || async {
-            self.volume
-                .get_metadata(self.path)
-                .await
-                .map_err(|e| PathedVolumeError::new(self.role, self.path, e))
+            let asked = match self.role {
+                PathRole::Destination => self.volume.fresh_metadata(self.path).await,
+                PathRole::Source => self.volume.get_metadata(self.path).await,
+            };
+            asked.map_err(|e| PathedVolumeError::new(self.role, self.path, e))
         })
         .await;
         match asked {

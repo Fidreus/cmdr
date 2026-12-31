@@ -934,6 +934,11 @@ pub struct WriteConflictEvent {
     /// screen can show the difference. `look_alike.rs::is_look_alike_clash`.
     #[serde(default)]
     pub destination_is_look_alike: bool,
+    /// `true` when this clash was asked about before and the destination changed
+    /// while that question was open, so the answer to it replaced nothing. The
+    /// facts here are what's there now.
+    #[serde(default)]
+    pub destination_changed: bool,
     /// `Some` ⇒ this is NOT a clash: the destination refused to store the
     /// item under its name, and nothing exists at `destination_path`. The only
     /// answers are Skip (this item, or every refused name from here on with
@@ -1165,6 +1170,7 @@ mod write_conflict_event_serde_tests {
             source_is_directory: true,
             destination_is_directory: true,
             destination_is_look_alike: false,
+            destination_changed: false,
             refused_name: None,
             compare_volumes: None,
             comparing: false,

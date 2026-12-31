@@ -125,6 +125,7 @@ mod compress_estimate;
 mod conflict;
 mod conflict_checks;
 mod conflict_compare;
+mod conflict_look;
 mod conflict_policy_cell;
 mod conflict_preflight;
 mod conflict_slot;

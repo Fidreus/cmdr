@@ -287,6 +287,13 @@
                 use:useShortenMiddle={{ text: destinationFolder, preferBreakAt: '/', startRatio: 0.3 }}
             ></p>
         {/if}
+        {#if conflictEvent.destinationChanged}
+            <!-- Answered once already: without a word, the same question again
+                 reads as a click that didn't take. -->
+            <p class="conflict-changed type-caption" role="status">
+                {tString('fileOperations.transferProgress.destinationChanged')}
+            </p>
+        {/if}
         {#if conflictEvent.destinationIsLookAlike}
             <!-- The name above is the destination entry's own spelling, the
                  one Overwrite replaces and keeps. The incoming name prints
@@ -558,6 +565,7 @@
     /* Explains a look-alike clash. Secondary, not a warning: nothing extra is
        at stake, the prompt only needs to say why a matching name is asked
        about. Narrowed so two short sentences wrap into a readable block. */
+    .conflict-changed,
     .conflict-look-alike {
         margin: var(--spacing-sm) auto 0;
         max-width: 36em;

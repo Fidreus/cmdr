@@ -12,10 +12,10 @@ Every file change, as a managed op behind `Operations`. Tauri-free; hosted in
 
 Full: `DETAILS.md` § "Must-knows, in full".
 
-- **The host is a value**: seams and the `VolumeHost` come through `Operations::builder`, an op reaches its engine
-  through its `OpScope`, and nothing here names the app. ❌ No `static` engine state; a test owns its engine
-  (`testing::TestOperations`). Seams, their call rule, the runtime: `src/host/CLAUDE.md`.
-- **Test scaffolding reached from outside the crate is `any(test, feature = "testing")`**, ❌ never `cfg(test)` alone.
+- **The host is a value**: seams and `VolumeHost` come through `Operations::builder`, ops reach their engine through
+  `OpScope`, nothing here names the app. ❌ No `static` engine state; a test owns its engine
+  (`testing::TestOperations`). Seams, runtime: `src/host/CLAUDE.md`.
+- **Test scaffolding used outside the crate is `any(test, feature = "testing")`**, ❌ never `cfg(test)` alone.
 - **Only the installed engine's `claim_ledger` touches a ledger file**, once; ❌ never from `build()`.
 - **`spawn_managed` for copy/move/delete/trash, `run_instant` for rename/mkdir/mkfile.** An instant op emits no
   `WriteCompleteEvent` and refuses with a typed `MutationError`.
@@ -32,6 +32,7 @@ Full: `DETAILS.md` § "Must-knows, in full".
   read.
 - **Crossing types takes a person's consent, per SHAPE** (`conflict::resolution_for_clash`); ❌ never reduce a
   conditional before it.
+- **An answer covers the item shown** (`conflict_look.rs`).
 - **An entry THIS op placed or was asked to carry is never replaced** (`placed_entries.rs`, `picked_items.rs`). Every
   landing route notes `state.placed` once it lands, ❌ or an Overwrite there loses a moved item (#1691).
 - **A public mutating start takes `AppPathBuf`s; a local one crosses them once, through `wire_paths::start_native`**

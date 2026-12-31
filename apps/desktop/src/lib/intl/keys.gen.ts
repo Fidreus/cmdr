@@ -4130,6 +4130,7 @@ export type MessageKey =
   | 'fileOperations.transferProgress.conflictRollback'
   | 'fileOperations.transferProgress.conflictSkip'
   | 'fileOperations.transferProgress.conflictSkipAll'
+  | 'fileOperations.transferProgress.destinationChanged'
   | 'fileOperations.transferProgress.doneBroughtBefore'
   | 'fileOperations.transferProgress.doneBroughtBeforeMove'
   | 'fileOperations.transferProgress.doneSkipped'

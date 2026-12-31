@@ -1357,6 +1357,10 @@ identically.
 - **`null` rather than a guess** for a path that can't yield a parent (relative, `~`-rooted). Backend paths are absolute
   or virtual-volume URLs, so that is a bug elsewhere, and the prompt shows the name alone rather than inventing a
   folder.
+- **A question that comes back says why** (`destinationChanged`: an Overwrite was answered, and by then something else
+  had the name, so nothing was replaced). A quiet line under the folder, since the same question without a word reads as
+  a click that didn't take. The rows show the new item, and it's a new `conflictId`, so the keys arm afresh. Backend
+  side: `crates/cmdr-operations/DETAILS.md` § "The item a clash was asked about".
 - **A look-alike clash says so** (`destinationIsLookAlike`: the destination holds the name in another Unicode spelling,
   `café` composed vs decomposed). A quiet line under the folder (`lookAlikeHint`) explains that the names look the same
   but the server spells them differently and that Overwrite replaces the one that's there. The headline is already the

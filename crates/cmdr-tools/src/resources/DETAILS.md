@@ -138,15 +138,16 @@ where the work is, and these are relative names of the user's own selection, whi
 A row parked on a Stop-mode name clash also carries a `pendingConflict:` block — `conflictId`, source, destination, both
 sizes (`unknown` when the backend couldn't read one, ❌ never a `0` an agent would compare against; `≥` for a folder the
 drive index has counted only part of), `destinationIsNewer`, `destinationIsLookAlike` (the destination holds the name in
-another Unicode spelling, so the two paths can print identically; an overwrite replaces that entry), and a pointer at
-`resolve_conflict`. It comes from `Operations::pending_write_conflict`, i.e. the conflict slot's own armed question,
-because `write-conflict` is a broadcast and only reaches whoever was listening. Without it a parked operation reads as
-`running` with counters that never move and no way to learn why. Its two paths are rendered VERBATIM, like the rest of
-the row: `redact_line` would leave `<file>.txt`, and a clash an agent can't name is one it can't answer — while the same
-read already lists that directory by name in `panes:`. A row whose queued operation found some of its sources gone when
-admitted carries a `pendingSourcesGone:` block instead (`goneCount`, `totalCount`, the first few gone paths verbatim for
-the same reason, and a pointer at the `queue` tool's `continue_without_gone` or `cancel`); it comes from
-`Operations::pending_sources_gone` (`crates/cmdr-operations/DETAILS.md` § "Sources that left while an operation
+another Unicode spelling, so the two paths can print identically; an overwrite replaces that entry),
+`destinationChanged: true` when it was answered before but something else had the name by then (nothing was replaced),
+and a pointer at `resolve_conflict`. It comes from `Operations::pending_write_conflict`, i.e. the conflict slot's own
+armed question, because `write-conflict` is a broadcast and only reaches whoever was listening. Without it a parked
+operation reads as `running` with counters that never move and no way to learn why. Its two paths are rendered VERBATIM,
+like the rest of the row: `redact_line` would leave `<file>.txt`, and a clash an agent can't name is one it can't answer
+— while the same read already lists that directory by name in `panes:`. A row whose queued operation found some of its
+sources gone when admitted carries a `pendingSourcesGone:` block instead (`goneCount`, `totalCount`, the first few gone
+paths verbatim for the same reason, and a pointer at the `queue` tool's `continue_without_gone` or `cancel`); it comes
+from `Operations::pending_sources_gone` (`crates/cmdr-operations/DETAILS.md` § "Sources that left while an operation
 queued"). A move parked before any byte moves on its Locked items carries a `pendingLockedSources:` block
 (`lockedCount`, the first few Locked paths verbatim, and a pointer at `queue_move_locked`, or the `queue` tool's
 `skip_locked` or `cancel`), from `Operations::pending_locked_sources` (`crates/cmdr-operations/DETAILS.md` § "Moving

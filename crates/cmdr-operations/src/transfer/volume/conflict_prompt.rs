@@ -8,16 +8,18 @@ use super::super::super::conflict::{
     ApplyToAll, ClashKind, answered_resolution_for_clash, apply_to_all_effective, record_answer,
 };
 use super::super::super::conflict_compare::{self, ClashCompare};
+use super::super::super::conflict_look::{AskedAbout, needs_another_look};
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::look_alike::is_look_alike_clash_at;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{ConflictResolution, KnownSize, WriteConflictEvent, WriteConflictResolvedEvent};
+use super::super::volume_outage::through_outages;
 use super::conflict_conditional::reduce_volume_conditional_resolution;
-use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
+use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 use cmdr_operation_log::types::OperationId;
 
 /// The clash a prompt is about, as `conflict.rs::decide_volume_conflict` read it.
@@ -28,11 +30,70 @@ pub(super) struct PromptedClash<'a> {
     pub(super) source_is_directory: bool,
     pub(super) destination_is_directory: bool,
     pub(super) source_size_hint: Option<u64>,
-    pub(super) dest_size_hint: Option<u64>,
+    /// Whether a person was asked about this clash already, and the destination changed meanwhile.
+    pub(super) changed_while_asked: bool,
 }
 
-/// Asks what to do with `clash` and answers the resolution to carry out, conditionals already
-/// reduced; an "...all" answer that came while this task queued settles it with no prompt.
+/// What asking came to.
+pub(super) enum Asked {
+    /// Carry this out: the answer, conditionals already reduced.
+    Answered(ConflictResolution),
+    /// The destination changed, or an "...all" answer came while this task queued: decide the clash
+    /// from what's there now. `was_asked`: a person had been asked about this very clash. An "all"
+    /// answer is latched by then and settles the next round; one for this item alone asks again.
+    Again { was_asked: bool },
+}
+
+/// Whether `path` on `dest_volume` is a directory, for the branches that decide
+/// what to clear out of the way.
+///
+/// "It isn't there" is an answer, and the honest one: a destination that raced
+/// away between conflict detection and resolution has nothing to protect, and
+/// failing the item there would break a write that would simply have succeeded.
+/// Every other error is a refusal to answer, and ❌ must not become `false`:
+/// both callers route a `false` into an arm that clears the name.
+///
+/// A LINK is not a directory here, whatever it points at: a merge into one
+/// would land the source's files in the link's target, outside the folder the
+/// user picked. It meets a folder as the type clash it is.
+///
+/// A stat is safe to ask twice, so a destination that drops as it's asked is
+/// waited for (`through_outages`) and asked again, ❌ never answered by guess.
+///
+/// Pathed inside the wait, so a share that stays gone keeps what the wait
+/// learned (`ServerConnectionLost`), ❌ never a bare `VolumeError`, which has
+/// nowhere to keep it.
+pub(super) async fn resolve_dest_is_directory(
+    state: &Arc<WriteOperationState>,
+    dest_volume: &Arc<dyn Volume>,
+    path: &AppPath,
+) -> Result<bool, PathedVolumeError> {
+    let asked = through_outages(state, &[dest_volume], || async move {
+        dest_volume.entry_kind(path).await.at_destination(path)
+    })
+    .await;
+    match asked {
+        Ok(kind) => Ok(kind == EntryKind::Directory),
+        Err(e) if matches!(e.error, VolumeError::NotFound(_)) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// What stands at `path` now, riding out a dropped share.
+async fn look_at(
+    state: &Arc<WriteOperationState>,
+    volume: &Arc<dyn Volume>,
+    path: &AppPath,
+) -> Result<AskedAbout, PathedVolumeError> {
+    through_outages(state, &[volume], || async move {
+        let looked = AskedAbout::on_volume(state.scope().host(), &**volume, path).await;
+        looked.at_destination(path)
+    })
+    .await
+}
+
+/// Asks what to do with `clash`, and looks once more when the answer is in: one that may replace
+/// something holds only for the item it was about.
 ///
 /// ❗ The caller holds `state.conflict_dispatch_lock` across this call AND across carrying the
 /// answer out.
@@ -42,7 +103,7 @@ pub(super) async fn ask_a_person(
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     apply_to_all: &std::sync::Mutex<ApplyToAll>,
-) -> Result<ConflictResolution, PathedVolumeError> {
+) -> Result<Asked, PathedVolumeError> {
     let PromptedClash {
         source: (source_volume, source_app),
         dest: (dest_volume, dest_app),
@@ -50,7 +111,7 @@ pub(super) async fn ask_a_person(
         source_is_directory,
         destination_is_directory,
         source_size_hint,
-        dest_size_hint,
+        changed_while_asked,
     } = clash;
 
     // Cancel check, load-bearing: on cancel, dropping the oneshot sender
@@ -64,28 +125,23 @@ pub(super) async fn ask_a_person(
 
     // Re-check the latch under the lock. While this task waited on the
     // mutex, the task ahead of it may have answered with an "…all" choice
-    // that resolves this clash too. If so, apply that resolution without
-    // prompting — the queued prompt silently collapses.
+    // that resolves this clash too. That wait was as long as a person takes, so what
+    // was read before it is no ground to replace anything: the next round reads the
+    // destination again and finds the latch, with no prompt.
     let latched_meanwhile = apply_to_all_effective(&apply_to_all.lock_ignore_poison(), kind);
     if let Some(saved) = latched_meanwhile {
-        // A carry stops exactly where it would have on the up-front
-        // lookup: honoured across types when it was answered for this
-        // shape, refused when it is a same-kind policy reaching over.
-        // `Skip` needs no reduction, but running it through keeps the
-        // one path.
         let saved = saved.at(kind, LogPrivate::path(dest_app));
-        let effective = reduce_volume_conditional_resolution(
-            state,
-            saved,
-            source_volume,
-            source_app,
-            dest_volume,
-            dest_app,
-            source_size_hint,
-            dest_size_hint,
-        )
-        .await?;
-        return Ok(effective);
+        // ❗ A latched Stop would come straight back here: the resolver refuses it.
+        return Ok(match saved {
+            ConflictResolution::Stop => Asked::Answered(saved),
+            _ => Asked::Again { was_asked: false },
+        });
+    }
+
+    // Before the facts below, which describe the shape `kind` was read as.
+    let asked_about = look_at(state, dest_volume, dest_app).await?;
+    if resolve_dest_is_directory(state, dest_volume, dest_app).await? != destination_is_directory {
+        return Ok(Asked::Again { was_asked: false });
     }
 
     // Need to prompt user - gather metadata for the conflict event.
@@ -112,25 +168,20 @@ pub(super) async fn ask_a_person(
         .ok()
         .and_then(|m| m.modified_at)
         .map(|s| s as i64);
-    let destination_meta = dest_volume.get_metadata(dest_app).await.ok();
+    let destination_meta = dest_volume.fresh_metadata(dest_app).await.ok();
     let destination_modified: Option<i64> = destination_meta.as_ref().and_then(|m| m.modified_at).map(|s| s as i64);
 
-    // Destination size: the caller's hint when it has one, else the
-    // stat just above (free — it's the same round-trip the mtime needs).
+    // Destination size: the stat just above, ❌ never the caller's hint, which can come
+    // from a listing older than the look the answer is held to.
     // A folder destination has no meaningful size, so it stays `None`
     // and the FE renders "(unknown)", mirroring the source side.
     //
-    // ❗ NEVER fabricate a `0` for a missing hint. A deep-merge child
-    // carries no dest hint, so a fabricated `0` told the user "Existing:
-    // 0 bytes" about a file with content — and, because the answer below
-    // feeds `reduce_volume_conditional_resolution`, made every
-    // destination look smaller than the incoming file, silently turning
-    // "Overwrite all smaller" into an unconditional overwrite. `None` is
-    // the honest unknown, and it reduces to Skip.
+    // ❗ NEVER fabricate a `0` for a missing size: it tells the user "Existing:
+    // 0 bytes" about a file with content. `None` is the honest unknown.
     let dest_size: Option<u64> = if destination_is_directory {
         None
     } else {
-        dest_size_hint.or_else(|| destination_meta.as_ref().and_then(|m| m.size))
+        destination_meta.as_ref().and_then(|m| m.size)
     };
     let destination_is_newer = matches!((source_modified, destination_modified), (Some(s), Some(d)) if d > s);
     // Collapse to `None` when either side is unknown.
@@ -175,6 +226,7 @@ pub(super) async fn ask_a_person(
             source_is_directory,
             destination_is_directory,
             destination_is_look_alike: is_look_alike_clash_at(source_app, dest_app),
+            destination_changed: changed_while_asked,
             refused_name: None,
             compare_volumes: compare.volumes,
             comparing: false,
@@ -221,6 +273,11 @@ pub(super) async fn ask_a_person(
                 response.resolution,
                 response.apply_to_all,
             );
+            if needs_another_look(response.resolution)
+                && !asked_about.covers(&look_at(state, dest_volume, dest_app).await?)
+            {
+                return Ok(Asked::Again { was_asked: true });
+            }
             // Hold the answer to what it can consent to at this shape
             // before the conditional reduction, which across types
             // would be comparing against a directory. Local twin:
@@ -234,10 +291,9 @@ pub(super) async fn ask_a_person(
                 dest_volume,
                 dest_app,
                 source_size,
-                dest_size,
             )
             .await?;
-            Ok(effective)
+            Ok(Asked::Answered(effective))
         }
         // Sender dropped = operation cancelled
         Err(_) => Err(cancelled_at(dest_app)),

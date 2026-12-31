@@ -17,8 +17,8 @@ use std::sync::Arc;
 // Same data-safety contract as the local-FS path: a destination is
 // overwritten ONLY when strictly smaller / strictly older than the source.
 // The volume side has two extra wrinkles the local side doesn't:
-//   1. Size hints from the caller (preview scan) can short-circuit the `get_metadata` round-trip;
-//      tests cover both hint-provided and hint-absent paths.
+//   1. A size hint from the caller (preview scan) can spare the SOURCE's `get_metadata` round-trip,
+//      ❌ never the destination's; tests cover both hint-provided and hint-absent paths.
 //   2. Volume backends may not surface `modified_at` (SMB servers vary). OverwriteOlder must Skip
 //      rather than overwrite when mtime is unknown on either side.
 
@@ -47,7 +47,7 @@ fn state() -> Arc<WriteOperationState> {
 // ----- OverwriteSmaller -----
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn volume_smaller_overwrites_when_dest_strictly_smaller_via_hints() {
+async fn volume_smaller_overwrites_when_dest_strictly_smaller_via_the_source_hint() {
     let src: Arc<dyn Volume> = volume_with_file("src", "/f.bin", 1000, Some(100));
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 500, Some(100));
 
@@ -59,7 +59,6 @@ async fn volume_smaller_overwrites_when_dest_strictly_smaller_via_hints() {
         &dst,
         app_path!("/f.bin"),
         Some(1000),
-        Some(500),
     )
     .await
     .expect("the stats answer");
@@ -79,7 +78,6 @@ async fn volume_smaller_skips_when_dest_equal_size() {
         app_path!("/f.bin"),
         &dst,
         app_path!("/f.bin"),
-        Some(500),
         Some(500),
     )
     .await
@@ -105,7 +103,6 @@ async fn volume_smaller_skips_when_dest_larger() {
         &dst,
         app_path!("/f.bin"),
         Some(100),
-        Some(9999),
     )
     .await
     .expect("the stats answer");
@@ -134,7 +131,6 @@ async fn volume_smaller_falls_back_to_get_metadata_when_hints_missing() {
         &dst,
         app_path!("/f.bin"),
         None,
-        None,
     )
     .await
     .expect("the stats answer");
@@ -162,7 +158,6 @@ async fn volume_smaller_skips_when_dest_metadata_unavailable() {
         &dst,
         app_path!("/f.bin"),
         None,
-        None,
     )
     .await
     .expect("the stats answer");
@@ -185,7 +180,6 @@ async fn volume_older_overwrites_when_dest_strictly_older() {
         &dst,
         app_path!("/f.bin"),
         None,
-        None,
     )
     .await
     .expect("the stats answer");
@@ -206,7 +200,6 @@ async fn volume_older_skips_when_dest_equal_mtime() {
         &dst,
         app_path!("/f.bin"),
         None,
-        None,
     )
     .await
     .expect("the stats answer");
@@ -226,7 +219,6 @@ async fn volume_older_skips_when_dest_strictly_newer() {
         app_path!("/f.bin"),
         &dst,
         app_path!("/f.bin"),
-        None,
         None,
     )
     .await
@@ -254,7 +246,6 @@ async fn volume_older_skips_when_source_mtime_unknown() {
         &dst,
         app_path!("/f.bin"),
         None,
-        None,
     )
     .await
     .expect("the stats answer");
@@ -278,7 +269,6 @@ async fn volume_older_skips_when_dest_mtime_unknown() {
         app_path!("/f.bin"),
         &dst,
         app_path!("/f.bin"),
-        None,
         None,
     )
     .await
@@ -312,7 +302,6 @@ async fn volume_non_conditional_variants_pass_through_unchanged() {
             &dst,
             app_path!("/f.bin"),
             Some(100),
-            Some(100),
         )
         .await
         .expect("the stats answer");
@@ -336,7 +325,6 @@ async fn volume_smaller_ignores_mtime() {
         &dst,
         app_path!("/f.bin"),
         Some(1000),
-        Some(100),
     )
     .await
     .expect("the stats answer");
@@ -357,7 +345,6 @@ async fn volume_older_ignores_size() {
         app_path!("/f.bin"),
         &dst,
         app_path!("/f.bin"),
-        None,
         None,
     )
     .await
@@ -441,7 +428,6 @@ async fn a_conditional_whose_destination_stat_fails_fails_on_the_destination() {
             &dst,
             app_path!("/f.bin"),
             Some(1000),
-            None,
         )
         .await;
 

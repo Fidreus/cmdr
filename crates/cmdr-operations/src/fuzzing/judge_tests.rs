@@ -590,7 +590,7 @@ fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_
 
 /// The sweep's clause-8 finding (#881), shrunk: a Local file `/a` copied onto
 /// SMB's folder `/a` under Overwrite, with a full disk answering the tree
-/// sweep's `entry_kind` of the folder's aside (call 18). The sweep read that as
+/// sweep's `entry_kind` of the folder's aside (call 22). The sweep read that as
 /// "already gone", so the discard retired the aside's record and the user's old
 /// folder stayed under its scratch name with nothing that knew it. The sweep
 /// now fails on it, the aside keeps its record for the share's next sweep, and
@@ -598,7 +598,7 @@ fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_
 #[test]
 fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_sweep() {
     let program = Program::decode(&[
-        0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00, 0x01, 0x21, 0x12,
+        0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00, 0x01, 0x21, 0x16,
     ]);
     let ran = run_program(&program);
     let transfer = transfer_of(&ran);
@@ -624,8 +624,8 @@ fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_s
 
 /// The nightly lane's clause-5 finding (#881), shrunk: SFTP A (behind an
 /// outage) holds `/box.zip`, and its `Notes.txt`, `café.txt` (NFD), and
-/// `notes.txt` move out to Local B's root under `OverwriteSmaller`, with the
-/// session gone at call 40 (30 as found), after the swap set the original aside. Only
+/// `notes.txt` move out to Local B's root under one "all smaller", with the
+/// session gone at call 42 (30 as found), after the swap set the original aside. Only
 /// `Notes.txt` lands: B's same-named `café.txt` and `notes.txt` are bigger, so
 /// those two stay in the archive, which now sits whole only at the aside the
 /// failure names (#1697). Clause 5 finds a source that didn't land there, as
@@ -633,7 +633,7 @@ fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_s
 #[test]
 fn a_move_out_of_a_zip_whose_session_goes_mid_swap_keeps_its_skipped_entries_at_the_named_aside() {
     let program = Program::decode(&[
-        0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x28,
+        0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0xb5, 0x31, 0x04, 0x03, 0x07, 0x2a,
     ]);
     let ran = run_program(&program);
     let transfer = transfer_of(&ran);
@@ -730,7 +730,7 @@ fn a_rescued_file_the_next_step_moves_keeps_its_name_and_its_bytes() {
 #[test]
 fn an_overwrite_of_a_folder_from_a_zip_whose_session_blips_names_the_folder_at_its_aside() {
     let program = Program::decode(&[
-        0x01, 0x41, 0x00, 0x00, 0x00, 0x03, 0x00, 0x1d, 0x84, 0x50, 0x00, 0x01, 0x06, 0x22,
+        0x01, 0x41, 0x00, 0x00, 0x00, 0x03, 0x00, 0x1d, 0x84, 0x50, 0x00, 0x01, 0x06, 0x25,
     ]);
     let ran = run_program(&program);
     let Some(super::Terminal::Failed(event)) = ran.steps[0].terminal.as_ref() else {
@@ -855,7 +855,7 @@ fn a_look_turned_down_at_a_swaps_aside_counts_as_its_delete_turned_down() {
 fn a_cancelled_move_out_of_a_zip_names_the_original_it_kept_aside() {
     let ran = run_program(&Program::decode(&[
         0x03, 0x02, 0x01, 0x00, 0x00, 0x83, 0xcd, 0x6c, 0x06, 0x00, 0x06, 0x11, 0x00, 0x00, 0x05, 0x04, 0x1e, 0x08,
-        0x00, 0x00, 0xa5, 0x00, 0x06, 0x01, 0x03, 0x15,
+        0x00, 0x00, 0xa5, 0x00, 0x06, 0x01, 0x03, 0x18,
     ]));
     let Some(super::Terminal::Cancelled(cancelled)) = &ran.steps[2].terminal else {
         panic!("not cancelled: {:?}", ran.steps[2]);
@@ -870,7 +870,7 @@ fn a_cancelled_move_out_of_a_zip_names_the_original_it_kept_aside() {
 #[test]
 fn a_folder_whose_name_nobody_could_ask_about_stays_aside() {
     let ran = run_program(&Program::decode(&[
-        0x02, 0x45, 0x00, 0x00, 0x00, 0xa3, 0xd1, 0xbc, 0x04, 0x30, 0x09, 0x09, 0x06, 0x1d,
+        0x02, 0x45, 0x00, 0x00, 0x00, 0xa3, 0xd1, 0xbc, 0x04, 0x30, 0x09, 0x09, 0x06, 0x20,
     ]));
     let step = &ran.steps[0];
     assert!(matches!(step.terminal, Some(super::Terminal::Failed(_))), "{step:?}");

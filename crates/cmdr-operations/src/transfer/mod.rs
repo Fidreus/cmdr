@@ -66,6 +66,8 @@ pub(crate) use super::ledger::CopyTransaction;
 #[cfg(test)]
 pub(crate) mod capability_answers_test_support;
 #[cfg(test)]
+mod conflict_look_tests;
+#[cfg(test)]
 mod conflict_policy_latch_tests;
 #[cfg(test)]
 mod conflict_prompt_sides_tests;

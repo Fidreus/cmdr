@@ -155,6 +155,8 @@ fn prompt_archive_conflict(
             .as_deref()
             .zip(crate::wire_paths::engine_app(src_path).ok())
             .is_some_and(|(destination, source)| is_look_alike_clash_at(&source, destination)),
+        // The open zip answers for its entries, and one saved over meanwhile ends the edit (`opened_zip.rs`).
+        destination_changed: false,
         refused_name: None,
         compare_volumes: None,
         comparing: false,

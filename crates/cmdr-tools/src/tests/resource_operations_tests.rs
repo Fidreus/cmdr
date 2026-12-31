@@ -24,6 +24,7 @@ fn clash(conflict_id: u64, destination_size: Option<KnownSize>) -> WriteConflict
         source_is_directory: false,
         destination_is_directory: false,
         destination_is_look_alike: false,
+        destination_changed: false,
         refused_name: None,
         compare_volumes: None,
         comparing: false,
@@ -347,6 +348,24 @@ fn a_look_alike_clash_says_the_names_only_look_the_same() {
     }];
     let yaml = build_operations_yaml(&rows, 12_000);
     assert!(yaml.contains("destinationIsLookAlike: true"), "yaml: {yaml}");
+}
+
+#[test]
+fn a_clash_asked_about_again_says_the_destination_changed() {
+    // An agent that answered this file already sees it pending again: this says why.
+    let mut conflict = clash(6, Some(KnownSize::Exact { bytes: 4_096 }));
+    conflict.destination_changed = true;
+    let rows = vec![OperationRow {
+        snapshot: snapshot("op-1", LifecycleStatus::Running),
+        progress: None,
+        pending_conflict: Some(conflict),
+        tree: None,
+        pending_sources_gone: None,
+        pending_locked_sources: None,
+        pending_unopenable_archive: None,
+    }];
+    let yaml = build_operations_yaml(&rows, 12_000);
+    assert!(yaml.contains("destinationChanged: true"), "yaml: {yaml}");
 }
 
 #[test]
