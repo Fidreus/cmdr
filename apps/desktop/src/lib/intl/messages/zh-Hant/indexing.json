@@ -193,9 +193,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "要為 {name} 建立索引嗎？",
+  "indexing.firstConnect.title": "要為「{name}」建立索引嗎？",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr 可以在背景為這個磁碟機建立索引，讓資料夾大小和搜尋在這裡也能用。它只會在磁碟機連接時執行。",
   "@indexing.firstConnect.body": {

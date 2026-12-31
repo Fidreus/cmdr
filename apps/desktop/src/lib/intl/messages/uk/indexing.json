@@ -195,7 +195,7 @@
   },
   "indexing.firstConnect.title": "Індексувати диск «{name}»?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr може індексувати цей диск у фоновому режимі, щоб тут працювали розміри папок і пошук. Індексування працює, лише поки диск підʼєднано.",
   "@indexing.firstConnect.body": {

@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "Забыть учетную запись {name} и все сохраненные в ней бакеты? Cmdr закроет их подключения и перестанет показывать эти бакеты. Ваши файлы останутся в бакетах.",
+  "servers.hub.forgetAccountConfirm": "Забыть учетную запись «{name}» и все сохраненные в ней бакеты? Cmdr закроет их подключения и перестанет показывать эти бакеты. Ваши файлы останутся в бакетах.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Также забыть секретный ключ доступа учетной записи",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "Забыть общую папку {name}? Cmdr перестанет ее показывать. Если она подключена, то так и останется подключенной, а ваши файлы останутся на сервере.",
+  "servers.hub.forgetShareConfirm": "Забыть общую папку «{name}»? Cmdr перестанет ее показывать. Если она подключена, то так и останется подключенной, а ваши файлы останутся на сервере.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Подключение к серверу {name}…",
   "@servers.paneState.connecting": {

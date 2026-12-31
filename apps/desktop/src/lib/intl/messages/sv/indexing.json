@@ -193,9 +193,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "Indexera {name}?",
+  "indexing.firstConnect.title": "Indexera ”{name}”?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr kan indexera den här enheten i bakgrunden så att mappstorlekar och sökning fungerar här. Det körs bara medan enheten är ansluten.",
   "@indexing.firstConnect.body": {

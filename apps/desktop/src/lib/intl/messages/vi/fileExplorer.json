@@ -582,21 +582,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Quên {hostName}? Cmdr sẽ không hiển thị máy chủ này và các mục chia sẻ đã lưu trên đó nữa. Không có gì bị ngắt kết nối.} other {Quên {hostName}? Cmdr sẽ không hiển thị máy chủ này và các mục chia sẻ đã lưu trên đó nữa. Không có gì bị bỏ gắn kết.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Quên “{hostName}”? Cmdr sẽ không hiển thị máy chủ này và các mục chia sẻ đã lưu trên đó nữa. Không có gì bị ngắt kết nối.} other {Quên “{hostName}”? Cmdr sẽ không hiển thị máy chủ này và các mục chia sẻ đã lưu trên đó nữa. Không có gì bị bỏ gắn kết.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Đã quên {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Không thể quên {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Không thể quên “{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Một số mục chia sẻ trên {hostName} vẫn đang được kết nối, nên Cmdr sẽ liệt kê lại máy chủ này ngay. Ngắt kết nối các mục chia sẻ đó và quên {hostName}?} other {Một số mục chia sẻ trên {hostName} vẫn đang được gắn kết, nên Cmdr sẽ liệt kê lại máy chủ này ngay. Bỏ gắn kết các mục chia sẻ đó và quên {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Một số mục chia sẻ trên “{hostName}” vẫn đang được kết nối, nên Cmdr sẽ liệt kê lại máy chủ này ngay. Ngắt kết nối các mục chia sẻ đó và quên “{hostName}”?} other {Một số mục chia sẻ trên “{hostName}” vẫn đang được gắn kết, nên Cmdr sẽ liệt kê lại máy chủ này ngay. Bỏ gắn kết các mục chia sẻ đó và quên “{hostName}”?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Ngắt kết nối và quên} other {Bỏ gắn kết và quên}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1129,17 +1129,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr đã quên mật khẩu của {name}. Lần tới khi bạn mở bản sao lưu, Cmdr sẽ hỏi lại mật khẩu.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr đã quên mật khẩu của “{name}”. Lần tới khi bạn mở bản sao lưu, Cmdr sẽ hỏi lại mật khẩu.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr đã tạm khóa {name}, nhưng mật khẩu đã lưu vẫn còn trong chuỗi khóa. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong Truy cập chuỗi khóa.} windows {Cmdr đã tạm khóa {name}, nhưng mật khẩu đã lưu vẫn còn trong Trình quản lý thông tin xác thực. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong Trình quản lý thông tin xác thực.} linuxGnome {Cmdr đã tạm khóa {name}, nhưng mật khẩu đã lưu vẫn còn trong chùm chìa khóa của bạn. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong Mật khẩu và Chìa khóa.} linuxKde {Cmdr đã tạm khóa {name}, nhưng mật khẩu đã lưu vẫn còn trong Ví KDE. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong KWalletManager.} other {Cmdr đã tạm khóa {name}, nhưng mật khẩu đã lưu vẫn còn trong kho khóa của bạn. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong ứng dụng kho khóa của bạn.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr đã tạm khóa “{name}”, nhưng mật khẩu đã lưu vẫn còn trong chuỗi khóa. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong Truy cập chuỗi khóa.} windows {Cmdr đã tạm khóa “{name}”, nhưng mật khẩu đã lưu vẫn còn trong Trình quản lý thông tin xác thực. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong Trình quản lý thông tin xác thực.} linuxGnome {Cmdr đã tạm khóa “{name}”, nhưng mật khẩu đã lưu vẫn còn trong chùm chìa khóa của bạn. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong Mật khẩu và Chìa khóa.} linuxKde {Cmdr đã tạm khóa “{name}”, nhưng mật khẩu đã lưu vẫn còn trong Ví KDE. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong KWalletManager.} other {Cmdr đã tạm khóa “{name}”, nhưng mật khẩu đã lưu vẫn còn trong kho khóa của bạn. Để gỡ bỏ hẳn mật khẩu, hãy xóa nó trong ứng dụng kho khóa của bạn.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr không thể truy cập {name} lúc này, nên mật khẩu vẫn được lưu. Hãy thử lại sau giây lát.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr không thể truy cập “{name}” lúc này, nên mật khẩu vẫn được lưu. Hãy thử lại sau giây lát.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Để quên mật khẩu của một bản sao lưu, hãy mở bản sao lưu đó trước, hoặc đặt con trỏ vào thư mục “Browse snapshots” của bản sao lưu.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2310,9 +2310,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Quên {name}? Cmdr sẽ ngắt kết nối và không hiển thị máy chủ này nữa. Các tệp của bạn vẫn ở trên máy chủ.",
+  "fileExplorer.navigation.forgetServerConfirm": "Quên “{name}”? Cmdr sẽ ngắt kết nối và không hiển thị máy chủ này nữa. Các tệp của bạn vẫn ở trên máy chủ.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr cũng xóa danh sách các thư mục bạn đã mở ở đó.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2322,25 +2322,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr không thể quên {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr không thể quên “{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Quên mật khẩu đã lưu",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Quên mật khẩu đã lưu cho {name}? Cmdr sẽ hỏi lại mật khẩu ở lần kết nối tiếp theo.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Quên mật khẩu đã lưu cho “{name}”? Cmdr sẽ hỏi lại mật khẩu ở lần kết nối tiếp theo.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr không thể quên mật khẩu đã lưu cho {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr không thể quên mật khẩu đã lưu cho “{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Không có mật khẩu đã lưu cho {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Không có mật khẩu đã lưu cho “{name}”.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Chỉ tháo phần này của ổ đĩa. Ổ đĩa vẫn được kết nối cho đến khi các phần còn lại cũng được tháo.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

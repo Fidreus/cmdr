@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "Quên {name} và mọi bộ chứa đã lưu bên dưới tài khoản này? Cmdr sẽ ngắt các kết nối và không hiển thị tài khoản cùng các bộ chứa này nữa. Các tệp của bạn vẫn ở trong các bộ chứa.",
+  "servers.hub.forgetAccountConfirm": "Quên “{name}” và mọi bộ chứa đã lưu bên dưới tài khoản này? Cmdr sẽ ngắt các kết nối và không hiển thị tài khoản cùng các bộ chứa này nữa. Các tệp của bạn vẫn ở trong các bộ chứa.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Quên cả khóa truy cập bí mật của tài khoản",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "Quên {name}? Cmdr sẽ không hiển thị mục chia sẻ này nữa. Nếu đang được gắn kết, mục chia sẻ vẫn được gắn kết. Các tệp của bạn vẫn ở trên máy chủ.",
+  "servers.hub.forgetShareConfirm": "Quên “{name}”? Cmdr sẽ không hiển thị mục chia sẻ này nữa. Nếu đang được gắn kết, mục chia sẻ vẫn được gắn kết. Các tệp của bạn vẫn ở trên máy chủ.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Đang kết nối tới {name}…",
   "@servers.paneState.connecting": {

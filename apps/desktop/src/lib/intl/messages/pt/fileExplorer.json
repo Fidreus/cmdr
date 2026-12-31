@@ -582,21 +582,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Esquecer {hostName}? O Cmdr tira esse host da lista, junto com os compartilhamentos salvos nele, e não desconecta nada.} other {Esquecer {hostName}? O Cmdr tira esse host da lista, junto com os compartilhamentos salvos nele, e não desmonta nada.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Esquecer “{hostName}”? O Cmdr tira esse host da lista, junto com os compartilhamentos salvos nele, e não desconecta nada.} other {Esquecer “{hostName}”? O Cmdr tira esse host da lista, junto com os compartilhamentos salvos nele, e não desmonta nada.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "O Cmdr esqueceu {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Não foi possível esquecer {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Não foi possível esquecer “{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Alguns compartilhamentos de {hostName} ainda estão conectados, então o Cmdr listaria esse host de novo na hora. Desconectar esses compartilhamentos e esquecer {hostName}?} other {Alguns compartilhamentos de {hostName} ainda estão montados, então o Cmdr listaria esse host de novo na hora. Desmontar esses compartilhamentos e esquecer {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Alguns compartilhamentos de “{hostName}” ainda estão conectados, então o Cmdr listaria esse host de novo na hora. Desconectar esses compartilhamentos e esquecer “{hostName}”?} other {Alguns compartilhamentos de “{hostName}” ainda estão montados, então o Cmdr listaria esse host de novo na hora. Desmontar esses compartilhamentos e esquecer “{hostName}”?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Desconectar e esquecer} other {Desmontar e esquecer}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1129,17 +1129,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "O Cmdr esqueceu a senha de {name}. Na próxima vez que você abrir o backup, o Cmdr vai pedir a senha de novo.",
+  "fileExplorer.restic.forgetPassword.forgotten": "O Cmdr esqueceu a senha de “{name}”. Na próxima vez que você abrir o backup, o Cmdr vai pedir a senha de novo.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {O Cmdr bloqueou {name} por enquanto, mas a senha salva continua no Acesso às Chaves. Para remover a senha de vez, apague-a no Acesso às Chaves.} windows {O Cmdr bloqueou {name} por enquanto, mas a senha salva continua no Gerenciador de Credenciais. Para remover a senha de vez, apague-a no Gerenciador de Credenciais.} linuxGnome {O Cmdr bloqueou {name} por enquanto, mas a senha salva continua no seu chaveiro. Para remover a senha de vez, apague-a em Senhas e chaves.} linuxKde {O Cmdr bloqueou {name} por enquanto, mas a senha salva continua na Carteira do KDE. Para remover a senha de vez, apague-a no KWalletManager.} other {O Cmdr bloqueou {name} por enquanto, mas a senha salva continua no seu chaveiro. Para remover a senha de vez, apague-a no app de chaveiro.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {O Cmdr bloqueou “{name}” por enquanto, mas a senha salva continua no Acesso às Chaves. Para remover a senha de vez, apague-a no Acesso às Chaves.} windows {O Cmdr bloqueou “{name}” por enquanto, mas a senha salva continua no Gerenciador de Credenciais. Para remover a senha de vez, apague-a no Gerenciador de Credenciais.} linuxGnome {O Cmdr bloqueou “{name}” por enquanto, mas a senha salva continua no seu chaveiro. Para remover a senha de vez, apague-a em Senhas e chaves.} linuxKde {O Cmdr bloqueou “{name}” por enquanto, mas a senha salva continua na Carteira do KDE. Para remover a senha de vez, apague-a no KWalletManager.} other {O Cmdr bloqueou “{name}” por enquanto, mas a senha salva continua no seu chaveiro. Para remover a senha de vez, apague-a no app de chaveiro.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "O Cmdr não conseguiu acessar {name} agora, então a senha continua salva. Tente novamente em instantes.",
+  "fileExplorer.restic.forgetPassword.unreachable": "O Cmdr não conseguiu acessar “{name}” agora, então a senha continua salva. Tente novamente em instantes.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Para esquecer a senha de um backup, abra o backup primeiro ou coloque o cursor na pasta “Browse snapshots” dele.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2315,9 +2315,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Esquecer {name}? O Cmdr encerra a conexão e tira esse servidor da lista. Seus arquivos continuam no servidor.",
+  "fileExplorer.navigation.forgetServerConfirm": "Esquecer “{name}”? O Cmdr encerra a conexão e tira esse servidor da lista. Seus arquivos continuam no servidor.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "O Cmdr também apaga a lista das pastas que você abriu lá.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2327,25 +2327,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "O Cmdr não conseguiu esquecer {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "O Cmdr não conseguiu esquecer “{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Esquecer senha salva",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Esquecer a senha salva de {name}? O Cmdr vai pedir a senha na próxima vez que você se conectar.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Esquecer a senha salva de “{name}”? O Cmdr vai pedir a senha na próxima vez que você se conectar.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "O Cmdr não conseguiu esquecer a senha salva de {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "O Cmdr não conseguiu esquecer a senha salva de “{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Não havia nenhuma senha salva de {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Não havia nenhuma senha salva de “{name}”.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Ejeta só este volume. O disco continua conectado até os outros volumes também serem ejetados.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "Glöm {name} och varje bucket som är sparad under kontot? Cmdr släpper anslutningarna och slutar visa kontot och dess bucketar i listan. Dina filer ligger kvar i bucketarna.",
+  "servers.hub.forgetAccountConfirm": "Glöm ”{name}” och varje bucket som är sparad under kontot? Cmdr släpper anslutningarna och slutar visa kontot och dess bucketar i listan. Dina filer ligger kvar i bucketarna.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Glöm även kontots hemliga åtkomstnyckel",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "Glöm {name}? Cmdr slutar visa den delade mappen i listan. Om mappen är monterad förblir den monterad. Dina filer ligger kvar på servern.",
+  "servers.hub.forgetShareConfirm": "Glöm ”{name}”? Cmdr slutar visa den delade mappen i listan. Om mappen är monterad förblir den monterad. Dina filer ligger kvar på servern.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Ansluter till {name}…",
   "@servers.paneState.connecting": {

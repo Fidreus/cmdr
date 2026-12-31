@@ -582,21 +582,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {{hostName} vergessen? Cmdr zeigt den Server und die darunter gespeicherten Freigaben nicht mehr an. Getrennt wird dabei nichts.} other {{hostName} vergessen? Cmdr zeigt den Server und die darunter gespeicherten Freigaben nicht mehr an. Ausgehängt wird dabei nichts.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {„{hostName}“ vergessen? Cmdr zeigt den Server und die darunter gespeicherten Freigaben nicht mehr an. Getrennt wird dabei nichts.} other {„{hostName}“ vergessen? Cmdr zeigt den Server und die darunter gespeicherten Freigaben nicht mehr an. Ausgehängt wird dabei nichts.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Cmdr hat {hostName} vergessen",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Cmdr konnte {hostName} nicht vergessen",
+  "fileExplorer.network.browser.hostRemoveFailed": "Cmdr konnte „{hostName}“ nicht vergessen",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Einige Freigaben von {hostName} sind noch verbunden, daher würde Cmdr den Server sofort wieder in die Liste aufnehmen. Verbindung zu den Freigaben trennen und {hostName} vergessen?} other {Einige Freigaben von {hostName} sind noch eingebunden, daher würde Cmdr den Server sofort wieder in die Liste aufnehmen. Freigaben aushängen und {hostName} vergessen?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Einige Freigaben von „{hostName}“ sind noch verbunden, daher würde Cmdr den Server sofort wieder in die Liste aufnehmen. Verbindung zu den Freigaben trennen und „{hostName}“ vergessen?} other {Einige Freigaben von „{hostName}“ sind noch eingebunden, daher würde Cmdr den Server sofort wieder in die Liste aufnehmen. Freigaben aushängen und „{hostName}“ vergessen?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Trennen und vergessen} other {Aushängen und vergessen}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1130,17 +1130,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr hat das Passwort für {name} vergessen. Wenn du das Backup das nächste Mal öffnest, fragt Cmdr wieder danach.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr hat das Passwort für „{name}“ vergessen. Wenn du das Backup das nächste Mal öffnest, fragt Cmdr wieder danach.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr hat {name} vorerst gesperrt, aber das gespeicherte Passwort ist noch im Schlüsselbund. Um es endgültig zu entfernen, lösche es in der Schlüsselbundverwaltung.} windows {Cmdr hat {name} vorerst gesperrt, aber das gespeicherte Passwort ist noch in der Anmeldeinformationsverwaltung. Um es endgültig zu entfernen, lösche es in der Anmeldeinformationsverwaltung.} linuxGnome {Cmdr hat {name} vorerst gesperrt, aber das gespeicherte Passwort ist noch in deinem Schlüsselbund. Um es endgültig zu entfernen, lösche es in „Passwörter und Verschlüsselung“.} linuxKde {Cmdr hat {name} vorerst gesperrt, aber das gespeicherte Passwort ist noch im KDE-Passwortspeicher. Um es endgültig zu entfernen, lösche es in KWalletManager.} other {Cmdr hat {name} vorerst gesperrt, aber das gespeicherte Passwort ist noch in deinem Schlüsselbund. Um es endgültig zu entfernen, lösche es in der Schlüsselbund-App.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr hat „{name}“ vorerst gesperrt, aber das gespeicherte Passwort ist noch im Schlüsselbund. Um es endgültig zu entfernen, lösche es in der Schlüsselbundverwaltung.} windows {Cmdr hat „{name}“ vorerst gesperrt, aber das gespeicherte Passwort ist noch in der Anmeldeinformationsverwaltung. Um es endgültig zu entfernen, lösche es in der Anmeldeinformationsverwaltung.} linuxGnome {Cmdr hat „{name}“ vorerst gesperrt, aber das gespeicherte Passwort ist noch in deinem Schlüsselbund. Um es endgültig zu entfernen, lösche es in „Passwörter und Verschlüsselung“.} linuxKde {Cmdr hat „{name}“ vorerst gesperrt, aber das gespeicherte Passwort ist noch im KDE-Passwortspeicher. Um es endgültig zu entfernen, lösche es in KWalletManager.} other {Cmdr hat „{name}“ vorerst gesperrt, aber das gespeicherte Passwort ist noch in deinem Schlüsselbund. Um es endgültig zu entfernen, lösche es in der Schlüsselbund-App.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr konnte {name} gerade nicht erreichen, deshalb bleibt das Passwort gespeichert. Versuche es gleich noch einmal.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr konnte „{name}“ gerade nicht erreichen, deshalb bleibt das Passwort gespeichert. Versuche es gleich noch einmal.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Um das Passwort eines Backups zu vergessen, öffne zuerst das Backup oder setze den Cursor auf seinen Ordner „Browse snapshots“.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2316,9 +2316,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "{name} vergessen? Cmdr trennt die Verbindung und zeigt den Server nicht mehr an. Deine Dateien bleiben auf dem Server.",
+  "fileExplorer.navigation.forgetServerConfirm": "„{name}“ vergessen? Cmdr trennt die Verbindung und zeigt den Server nicht mehr an. Deine Dateien bleiben auf dem Server.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr löscht auch seine Liste der Ordner, die du dort geöffnet hast.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2328,25 +2328,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr konnte {name} nicht vergessen.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr konnte „{name}“ nicht vergessen.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Gespeichertes Passwort vergessen",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Das gespeicherte Passwort für {name} vergessen? Cmdr fragt danach, wenn du dich das nächste Mal verbindest.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Das gespeicherte Passwort für „{name}“ vergessen? Cmdr fragt danach, wenn du dich das nächste Mal verbindest.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr konnte das gespeicherte Passwort für {name} nicht vergessen.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr konnte das gespeicherte Passwort für „{name}“ nicht vergessen.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Für {name} war kein Passwort gespeichert.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Für „{name}“ war kein Passwort gespeichert.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Wirft nur dieses Volume aus. Das Laufwerk bleibt verbunden, bis auch die anderen Volumes ausgeworfen sind.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

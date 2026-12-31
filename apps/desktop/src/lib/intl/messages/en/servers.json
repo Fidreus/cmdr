@@ -88,7 +88,7 @@
       "name": "the server name, like Testnas"
     }
   },
-  "servers.hub.forgetAccountConfirm": "Forget {name} and every bucket saved under it? Cmdr drops their connections and stops listing them. Your files stay in the buckets.",
+  "servers.hub.forgetAccountConfirm": "Forget “{name}” and every bucket saved under it? Cmdr drops their connections and stops listing them. Your files stay in the buckets.",
   "@servers.hub.forgetAccountConfirm": {
     "description": "Body of the confirmation dialog before an S3 account and all its saved buckets leave the Servers list and the volume switcher (F8 on the account’s row). Reassures that nothing in storage is deleted. “Bucket” is the S3 term; keep the provider console’s term.",
     "placeholders": {
@@ -107,7 +107,7 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "description": "Title of the confirmation dialog that asks before a saved SMB share leaves the Servers list."
   },
-  "servers.hub.forgetShareConfirm": "Forget {name}? Cmdr stops listing it. If it’s mounted, it stays mounted, and your files stay on the server.",
+  "servers.hub.forgetShareConfirm": "Forget “{name}”? Cmdr stops listing it. If it’s mounted, it stays mounted, and your files stay on the server.",
   "@servers.hub.forgetShareConfirm": {
     "description": "Body of the confirmation dialog before a saved SMB share leaves the Servers list and the volume switcher. {name} is the share's name. Reassures that nothing is unmounted or deleted.",
     "placeholders": {

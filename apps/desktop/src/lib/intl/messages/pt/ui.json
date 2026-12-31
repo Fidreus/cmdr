@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Isso ejeta {name}.",
+  "ui.toolAsk.eject.body": "Isso ejeta “{name}”.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Isso ejeta o disco inteiro onde está {name}, com todos os volumes que ele tem.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Isso ejeta o disco inteiro onde está “{name}”, com todos os volumes que ele tem.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Remover este servidor?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Isso remove {name} dos seus servidores salvos.",
+  "ui.toolAsk.removeServer.body": "Isso remove “{name}” dos seus servidores salvos.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Ativar a indexação?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Isso ativa a indexação de {name} e inicia a varredura.",
+  "ui.toolAsk.indexing.enable.body": "Isso ativa a indexação de “{name}” e inicia a varredura.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Desativar a indexação?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Isso desativa a indexação de {name} e mantém o que já foi indexado até agora.",
+  "ui.toolAsk.indexing.disable.body": "Isso desativa a indexação de “{name}” e mantém o que já foi indexado até agora.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Fazer uma nova varredura neste volume?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Isso faz uma nova varredura completa em {name}, o que pode levar um tempo.",
+  "ui.toolAsk.indexing.rescan.body": "Isso faz uma nova varredura completa em “{name}”, o que pode levar um tempo.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Esquecer este índice?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Isso apaga o índice de {name}. Os arquivos continuam onde estão.",
+  "ui.toolAsk.indexing.forget.body": "Isso apaga o índice de “{name}”. Os arquivos continuam onde estão.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Copiar este item?} many {Copiar estes itens?} other {Copiar estes itens?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

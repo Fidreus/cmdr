@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "Esquecer a conta {name} e todos os buckets salvos nela? O Cmdr encerra as conexões e tira a conta e os buckets da lista. Seus arquivos continuam nos buckets.",
+  "servers.hub.forgetAccountConfirm": "Esquecer a conta “{name}” e todos os buckets salvos nela? O Cmdr encerra as conexões e tira a conta e os buckets da lista. Seus arquivos continuam nos buckets.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Esquecer também a chave de acesso secreta da conta",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "Esquecer {name}? O Cmdr tira esse compartilhamento da lista. Se ele estiver montado, continua montado, e seus arquivos continuam no servidor.",
+  "servers.hub.forgetShareConfirm": "Esquecer “{name}”? O Cmdr tira esse compartilhamento da lista. Se ele estiver montado, continua montado, e seus arquivos continuam no servidor.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Conectando a {name}…",
   "@servers.paneState.connecting": {

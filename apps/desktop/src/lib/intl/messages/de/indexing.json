@@ -193,9 +193,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "{name} indizieren?",
+  "indexing.firstConnect.title": "„{name}“ indizieren?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr kann dieses Laufwerk im Hintergrund indizieren, damit Ordnergrößen und Suche hier funktionieren. Das läuft nur, solange das Laufwerk verbunden ist.",
   "@indexing.firstConnect.body": {

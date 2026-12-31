@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Dit werpt {name} uit.",
+  "ui.toolAsk.eject.body": "Dit werpt ‘{name}’ uit.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Dit werpt de hele schijf uit waar {name} op staat, met elk volume erop.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Dit werpt de hele schijf uit waar ‘{name}’ op staat, met elk volume erop.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Deze server verwijderen?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Dit verwijdert {name} uit je opgeslagen servers.",
+  "ui.toolAsk.removeServer.body": "Dit verwijdert ‘{name}’ uit je opgeslagen servers.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Indexeren aanzetten?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Dit zet het indexeren van {name} aan en begint met doorzoeken.",
+  "ui.toolAsk.indexing.enable.body": "Dit zet het indexeren van ‘{name}’ aan en begint met doorzoeken.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Indexeren uitzetten?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Dit zet het indexeren van {name} uit en bewaart wat er tot nu toe is geïndexeerd.",
+  "ui.toolAsk.indexing.disable.body": "Dit zet het indexeren van ‘{name}’ uit en bewaart wat er tot nu toe is geïndexeerd.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Dit volume opnieuw doorzoeken?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Dit doorzoekt heel {name} opnieuw, en dat kan even duren.",
+  "ui.toolAsk.indexing.rescan.body": "Dit doorzoekt heel ‘{name}’ opnieuw, en dat kan even duren.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Deze index vergeten?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Dit verwijdert de index van {name}. De bestanden erop blijven waar ze zijn.",
+  "ui.toolAsk.indexing.forget.body": "Dit verwijdert de index van ‘{name}’. De bestanden erop blijven waar ze zijn.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Dit onderdeel kopiëren?} other {Deze onderdelen kopiëren?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

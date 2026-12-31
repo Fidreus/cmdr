@@ -194,9 +194,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "Indexeljük ezt a meghajtót: {name}?",
+  "indexing.firstConnect.title": "Indexeljük ezt a meghajtót: „{name}”?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "A Cmdr a háttérben tudja indexelni ezt a meghajtót, hogy itt is működjenek a mappaméretek és a keresés. Csak akkor fut, amíg a meghajtó csatlakoztatva van.",
   "@indexing.firstConnect.body": {

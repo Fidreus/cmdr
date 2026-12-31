@@ -581,21 +581,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Zapomenout hostitele {hostName}? Cmdr přestane vypisovat tohoto hostitele i sdílené složky uložené pod ním. Nic připojeného se neodpojí.} other {Zapomenout hostitele {hostName}? Cmdr přestane vypisovat tohoto hostitele i sdílené složky uložené pod ním. Nic připojeného se neodpojí.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Zapomenout hostitele „{hostName}“? Cmdr přestane vypisovat tohoto hostitele i sdílené složky uložené pod ním. Nic připojeného se neodpojí.} other {Zapomenout hostitele „{hostName}“? Cmdr přestane vypisovat tohoto hostitele i sdílené složky uložené pod ním. Nic připojeného se neodpojí.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Zapomenuto: {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Hostitele {hostName} se nepodařilo zapomenout",
+  "fileExplorer.network.browser.hostRemoveFailed": "Hostitele „{hostName}“ se nepodařilo zapomenout",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Některé sdílené složky hostitele {hostName} jsou pořád připojené, takže by Cmdr tohoto hostitele hned znovu zařadil do seznamu. Odpojit je a zapomenout hostitele {hostName}?} other {Některé sdílené složky hostitele {hostName} jsou pořád připojené, takže by Cmdr tohoto hostitele hned znovu zařadil do seznamu. Odpojit je a zapomenout hostitele {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Některé sdílené složky hostitele „{hostName}“ jsou pořád připojené, takže by Cmdr tohoto hostitele hned znovu zařadil do seznamu. Odpojit je a zapomenout hostitele „{hostName}“?} other {Některé sdílené složky hostitele „{hostName}“ jsou pořád připojené, takže by Cmdr tohoto hostitele hned znovu zařadil do seznamu. Odpojit je a zapomenout hostitele „{hostName}“?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Odpojit a zapomenout} other {Odpojit a zapomenout}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1127,17 +1127,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Heslo k záloze {name} je zapomenuto. Při příštím otevření se vás na něj Cmdr zeptá.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Heslo k záloze „{name}“ je zapomenuto. Při příštím otevření se vás na něj Cmdr zeptá.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr zálohu {name} zatím zamkl, ale svazek klíčů si uložené heslo ponechal. Pokud ho chcete odstranit natrvalo, smažte ho v Klíčence.} windows {Cmdr zálohu {name} zatím zamkl, ale Správce přihlašovacích údajů si uložené heslo ponechal. Pokud ho chcete odstranit natrvalo, smažte ho ve Správci přihlašovacích údajů.} linuxGnome {Cmdr zálohu {name} zatím zamkl, ale klíčenka si uložené heslo ponechala. Pokud ho chcete odstranit natrvalo, smažte ho v aplikaci Hesla a klíče.} linuxKde {Cmdr zálohu {name} zatím zamkl, ale úschovna KDE si uložené heslo ponechala. Pokud ho chcete odstranit natrvalo, smažte ho v aplikaci KWalletManager.} other {Cmdr zálohu {name} zatím zamkl, ale systémová klíčenka si uložené heslo ponechala. Pokud ho chcete odstranit natrvalo, smažte ho v aplikaci, která klíčenku spravuje.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr zálohu „{name}“ zatím zamkl, ale svazek klíčů si uložené heslo ponechal. Pokud ho chcete odstranit natrvalo, smažte ho v Klíčence.} windows {Cmdr zálohu „{name}“ zatím zamkl, ale Správce přihlašovacích údajů si uložené heslo ponechal. Pokud ho chcete odstranit natrvalo, smažte ho ve Správci přihlašovacích údajů.} linuxGnome {Cmdr zálohu „{name}“ zatím zamkl, ale klíčenka si uložené heslo ponechala. Pokud ho chcete odstranit natrvalo, smažte ho v aplikaci Hesla a klíče.} linuxKde {Cmdr zálohu „{name}“ zatím zamkl, ale úschovna KDE si uložené heslo ponechala. Pokud ho chcete odstranit natrvalo, smažte ho v aplikaci KWalletManager.} other {Cmdr zálohu „{name}“ zatím zamkl, ale systémová klíčenka si uložené heslo ponechala. Pokud ho chcete odstranit natrvalo, smažte ho v aplikaci, která klíčenku spravuje.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Záloha {name} je teď pro Cmdr nedostupná, takže její heslo zůstává uložené. Zkuste to za chvíli znovu.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Záloha „{name}“ je teď pro Cmdr nedostupná, takže její heslo zůstává uložené. Zkuste to za chvíli znovu.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Pokud chcete zapomenout heslo zálohy, nejdřív zálohu otevřete, nebo dejte kurzor na její složku „Browse snapshots“.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2309,9 +2309,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Zapomenout server {name}? Cmdr ukončí připojení a přestane server vypisovat. Vaše soubory na serveru zůstanou.",
+  "fileExplorer.navigation.forgetServerConfirm": "Zapomenout server „{name}“? Cmdr ukončí připojení a přestane server vypisovat. Vaše soubory na serveru zůstanou.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr také smaže svůj seznam složek, které jste tam otevřeli.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2321,25 +2321,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr nedokázal zapomenout server {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr nedokázal zapomenout server „{name}“.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Zapomenout uložené heslo",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Zapomenout uložené heslo pro server {name}? Při příštím připojení se na něj Cmdr zeptá.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Zapomenout uložené heslo pro server „{name}“? Při příštím připojení se na něj Cmdr zeptá.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr nedokázal zapomenout uložené heslo pro server {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr nedokázal zapomenout uložené heslo pro server „{name}“.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Pro server {name} nebylo uložené žádné heslo.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Pro server „{name}“ nebylo uložené žádné heslo.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Vysune jen tento svazek. Disk zůstane připojený, dokud se nevysunou i ostatní svazky.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

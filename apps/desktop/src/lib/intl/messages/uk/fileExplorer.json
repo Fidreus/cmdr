@@ -583,7 +583,7 @@
   },
   "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Забути сервер «{hostName}»? Cmdr більше не показуватиме цей сервер і збережені на ньому спільні папки. Нічого не буде відʼєднано.} other {Забути сервер «{hostName}»? Cmdr більше не показуватиме цей сервер і збережені на ньому спільні папки. Нічого не буде відмонтовано.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Сервер «{hostName}» забуто",
   "@fileExplorer.network.browser.hostRemoved": {
@@ -591,11 +591,11 @@
   },
   "fileExplorer.network.browser.hostRemoveFailed": "Не вдалося забути сервер «{hostName}»",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
   "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Деякі спільні папки сервера «{hostName}» досі підʼєднані, тож Cmdr одразу знову додав би цей сервер до списку. Відʼєднати їх і забути сервер «{hostName}»?} other {Деякі спільні папки сервера «{hostName}» досі змонтовані, тож Cmdr одразу знову додав би цей сервер до списку. Відмонтувати їх і забути сервер «{hostName}»?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Відʼєднати й забути} other {Відмонтувати й забути}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1129,15 +1129,15 @@
   },
   "fileExplorer.restic.forgetPassword.forgotten": "Пароль резервної копії «{name}» забуто. Cmdr запитає його, коли ви наступного разу відкриєте цю резервну копію.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
   "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr поки що замкнув резервну копію «{name}», але її збережений пароль залишився у вʼязці ключів. Щоб вилучити його назавжди, видаліть його в програмі «Ключар».} windows {Cmdr поки що замкнув резервну копію «{name}», але її збережений пароль залишився в Диспетчері облікових даних. Щоб вилучити його назавжди, видаліть його в Диспетчері облікових даних.} linuxGnome {Cmdr поки що замкнув резервну копію «{name}», але її збережений пароль залишився у вашій вʼязці ключів. Щоб вилучити його назавжди, видаліть його в програмі «Паролі та ключі».} linuxKde {Cmdr поки що замкнув резервну копію «{name}», але її збережений пароль залишився в торбинці KDE. Щоб вилучити його назавжди, видаліть його в програмі KWalletManager.} other {Cmdr поки що замкнув резервну копію «{name}», але її збережений пароль залишився у вашій вʼязці ключів. Щоб вилучити його назавжди, видаліть його в програмі для керування вʼязкою ключів.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
   "fileExplorer.restic.forgetPassword.unreachable": "Cmdr щойно не вдалося звʼязатися з резервною копією «{name}», тож її пароль і далі збережено. Спробуйте ще раз за мить.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Щоб забути пароль резервної копії, спершу відкрийте резервну копію або поставте курсор на її папку «Browse snapshots».",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2308,7 +2308,7 @@
   },
   "fileExplorer.navigation.forgetServerConfirm": "Забути сервер «{name}»? Cmdr розірве зʼєднання й більше не показуватиме цей сервер у списку. Ваші файли залишаться на сервері.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr також видалить свій список папок, які ви там відкривали.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2320,7 +2320,7 @@
   },
   "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr не вдалося забути сервер «{name}».",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Забути збережений пароль",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
@@ -2328,15 +2328,15 @@
   },
   "fileExplorer.navigation.forgetSecretConfirm": "Забути збережений пароль для сервера «{name}»? Cmdr запитає його, коли ви наступного разу підʼєднаєтеся.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
   "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr не вдалося забути збережений пароль для сервера «{name}».",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
   "fileExplorer.navigation.forgetSecretNoneToast": "Для сервера «{name}» не було збереженого пароля.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Виймає лише цей том. Диск залишається підʼєднаним, доки не будуть вийняті й інші томи.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

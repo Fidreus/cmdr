@@ -582,21 +582,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Glöm {hostName}? Cmdr slutar visa servern och de delade mappar som är sparade under den. Inget kopplas från.} other {Glöm {hostName}? Cmdr slutar visa servern och de delade mappar som är sparade under den. Inget avmonteras.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Glöm ”{hostName}”? Cmdr slutar visa servern och de delade mappar som är sparade under den. Inget kopplas från.} other {Glöm ”{hostName}”? Cmdr slutar visa servern och de delade mappar som är sparade under den. Inget avmonteras.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Glömde {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Det gick inte att glömma {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Det gick inte att glömma ”{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Några delade mappar på {hostName} är fortfarande anslutna, så Cmdr skulle lista servern igen direkt. Koppla från dem och glöm {hostName}?} other {Några delade mappar på {hostName} är fortfarande monterade, så Cmdr skulle lista servern igen direkt. Avmontera dem och glöm {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Några delade mappar på ”{hostName}” är fortfarande anslutna, så Cmdr skulle lista servern igen direkt. Koppla från dem och glöm ”{hostName}”?} other {Några delade mappar på ”{hostName}” är fortfarande monterade, så Cmdr skulle lista servern igen direkt. Avmontera dem och glöm ”{hostName}”?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Koppla från och glöm} other {Avmontera och glöm}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1128,17 +1128,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr glömde lösenordet för {name}. Cmdr frågar efter det nästa gång du öppnar säkerhetskopian.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr glömde lösenordet för ”{name}”. Cmdr frågar efter det nästa gång du öppnar säkerhetskopian.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr har låst {name} tills vidare, men det sparade lösenordet finns kvar i nyckelringen. Om du vill ta bort det för gott raderar du det i Nyckelhanterare.} windows {Cmdr har låst {name} tills vidare, men det sparade lösenordet finns kvar i Autentiseringshanteraren. Om du vill ta bort det för gott raderar du det i Autentiseringshanteraren.} linuxGnome {Cmdr har låst {name} tills vidare, men det sparade lösenordet finns kvar i din nyckelring. Om du vill ta bort det för gott raderar du det i Lösenord och nycklar.} linuxKde {Cmdr har låst {name} tills vidare, men det sparade lösenordet finns kvar i KDE:s plånbok. Om du vill ta bort det för gott raderar du det i KWalletManager.} other {Cmdr har låst {name} tills vidare, men det sparade lösenordet finns kvar i din nyckelring. Om du vill ta bort det för gott raderar du det i din nyckelringsapp.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr har låst ”{name}” tills vidare, men det sparade lösenordet finns kvar i nyckelringen. Om du vill ta bort det för gott raderar du det i Nyckelhanterare.} windows {Cmdr har låst ”{name}” tills vidare, men det sparade lösenordet finns kvar i Autentiseringshanteraren. Om du vill ta bort det för gott raderar du det i Autentiseringshanteraren.} linuxGnome {Cmdr har låst ”{name}” tills vidare, men det sparade lösenordet finns kvar i din nyckelring. Om du vill ta bort det för gott raderar du det i Lösenord och nycklar.} linuxKde {Cmdr har låst ”{name}” tills vidare, men det sparade lösenordet finns kvar i KDE:s plånbok. Om du vill ta bort det för gott raderar du det i KWalletManager.} other {Cmdr har låst ”{name}” tills vidare, men det sparade lösenordet finns kvar i din nyckelring. Om du vill ta bort det för gott raderar du det i din nyckelringsapp.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr kunde inte nå {name} just nu, så lösenordet är fortfarande sparat. Försök igen om en stund.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr kunde inte nå ”{name}” just nu, så lösenordet är fortfarande sparat. Försök igen om en stund.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Om du vill glömma lösenordet för en säkerhetskopia öppnar du först säkerhetskopian, eller ställer markören på dess mapp ”Browse snapshots”.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2307,9 +2307,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Glöm {name}? Cmdr släpper anslutningen och slutar visa servern i listan. Dina filer ligger kvar på servern.",
+  "fileExplorer.navigation.forgetServerConfirm": "Glöm ”{name}”? Cmdr släpper anslutningen och slutar visa servern i listan. Dina filer ligger kvar på servern.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr raderar också sin lista över mappar du har öppnat där.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2319,25 +2319,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr kunde inte glömma {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr kunde inte glömma ”{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Glöm sparat lösenord",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Glöm det sparade lösenordet för {name}? Cmdr frågar efter det nästa gång du ansluter.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Glöm det sparade lösenordet för ”{name}”? Cmdr frågar efter det nästa gång du ansluter.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr kunde inte glömma det sparade lösenordet för {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr kunde inte glömma det sparade lösenordet för ”{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Det fanns inget sparat lösenord för {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Det fanns inget sparat lösenord för ”{name}”.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Matar bara ut den här volymen. Enheten förblir ansluten tills de andra volymerna också har matats ut.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

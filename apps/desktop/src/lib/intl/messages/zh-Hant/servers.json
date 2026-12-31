@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "要忘記 {name} 和儲存在底下的所有儲存貯體嗎？Cmdr 會中斷連線，也不再列出它們。你的檔案會留在儲存貯體裡。",
+  "servers.hub.forgetAccountConfirm": "要忘記「{name}」和儲存在底下的所有儲存貯體嗎？Cmdr 會中斷連線，也不再列出它們。你的檔案會留在儲存貯體裡。",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "同時忘記這個帳號的私密存取金鑰",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "要忘記 {name} 嗎？Cmdr 不會再列出這個共享資料夾。如果它已經裝載，會繼續保持裝載，你的檔案也會留在伺服器上。",
+  "servers.hub.forgetShareConfirm": "要忘記「{name}」嗎？Cmdr 不會再列出這個共享資料夾。如果它已經裝載，會繼續保持裝載，你的檔案也會留在伺服器上。",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "正在連線到 {name}⋯",
   "@servers.paneState.connecting": {

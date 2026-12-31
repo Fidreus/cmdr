@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "¿Olvidar la cuenta {name} y todos los buckets guardados en ella? Cmdr corta las conexiones y los quita de la lista. Tus archivos se quedan en los buckets.",
+  "servers.hub.forgetAccountConfirm": "¿Olvidar la cuenta “{name}” y todos los buckets guardados en ella? Cmdr corta las conexiones y los quita de la lista. Tus archivos se quedan en los buckets.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Olvidar también la clave de acceso secreta de la cuenta",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "¿Olvidar el recurso compartido {name}? Cmdr lo quita de la lista. Si está montado, sigue montado, y tus archivos se quedan en el servidor.",
+  "servers.hub.forgetShareConfirm": "¿Olvidar el recurso compartido “{name}”? Cmdr lo quita de la lista. Si está montado, sigue montado, y tus archivos se quedan en el servidor.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Conectándose a {name}…",
   "@servers.paneState.connecting": {

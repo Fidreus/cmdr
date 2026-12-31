@@ -582,21 +582,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Oublier {hostName} ? Cmdr n’affiche plus ce serveur ni ses partages enregistrés. Rien n’est déconnecté.} other {Oublier {hostName} ? Cmdr n’affiche plus ce serveur ni ses partages enregistrés. Rien n’est démonté.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Oublier « {hostName} » ? Cmdr n’affiche plus ce serveur ni ses partages enregistrés. Rien n’est déconnecté.} other {Oublier « {hostName} » ? Cmdr n’affiche plus ce serveur ni ses partages enregistrés. Rien n’est démonté.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Serveur oublié : {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Impossible d’oublier {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Impossible d’oublier « {hostName} »",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Certains partages de {hostName} sont encore connectés, donc Cmdr remettrait aussitôt ce serveur dans la liste. Déconnecter ces partages et oublier {hostName} ?} other {Certains partages de {hostName} sont encore montés, donc Cmdr remettrait aussitôt ce serveur dans la liste. Démonter ces partages et oublier {hostName} ?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Certains partages de « {hostName} » sont encore connectés, donc Cmdr remettrait aussitôt ce serveur dans la liste. Déconnecter ces partages et oublier « {hostName} » ?} other {Certains partages de « {hostName} » sont encore montés, donc Cmdr remettrait aussitôt ce serveur dans la liste. Démonter ces partages et oublier « {hostName} » ?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Déconnecter et oublier} other {Démonter et oublier}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1128,17 +1128,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr a oublié le mot de passe de {name}. Cmdr vous le redemandera à la prochaine ouverture de la sauvegarde.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr a oublié le mot de passe de « {name} ». Cmdr vous le redemandera à la prochaine ouverture de la sauvegarde.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr a verrouillé {name} pour l’instant, mais le mot de passe enregistré est resté dans le trousseau. Pour le retirer définitivement, supprimez-le dans Trousseaux d’accès.} windows {Cmdr a verrouillé {name} pour l’instant, mais le mot de passe enregistré est resté dans le Gestionnaire d’identification. Pour le retirer définitivement, supprimez-le dans le Gestionnaire d’identification.} linuxGnome {Cmdr a verrouillé {name} pour l’instant, mais le mot de passe enregistré est resté dans votre trousseau. Pour le retirer définitivement, supprimez-le dans Mots de passe et clés.} linuxKde {Cmdr a verrouillé {name} pour l’instant, mais le mot de passe enregistré est resté dans le portefeuille KDE. Pour le retirer définitivement, supprimez-le dans KWalletManager.} other {Cmdr a verrouillé {name} pour l’instant, mais le mot de passe enregistré est resté dans votre trousseau de clés. Pour le retirer définitivement, supprimez-le dans l’app qui gère votre trousseau de clés.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr a verrouillé « {name} » pour l’instant, mais le mot de passe enregistré est resté dans le trousseau. Pour le retirer définitivement, supprimez-le dans Trousseaux d’accès.} windows {Cmdr a verrouillé « {name} » pour l’instant, mais le mot de passe enregistré est resté dans le Gestionnaire d’identification. Pour le retirer définitivement, supprimez-le dans le Gestionnaire d’identification.} linuxGnome {Cmdr a verrouillé « {name} » pour l’instant, mais le mot de passe enregistré est resté dans votre trousseau. Pour le retirer définitivement, supprimez-le dans Mots de passe et clés.} linuxKde {Cmdr a verrouillé « {name} » pour l’instant, mais le mot de passe enregistré est resté dans le portefeuille KDE. Pour le retirer définitivement, supprimez-le dans KWalletManager.} other {Cmdr a verrouillé « {name} » pour l’instant, mais le mot de passe enregistré est resté dans votre trousseau de clés. Pour le retirer définitivement, supprimez-le dans l’app qui gère votre trousseau de clés.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr n’a pas pu joindre {name} à l’instant, le mot de passe reste donc enregistré. Réessayez dans un moment.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr n’a pas pu joindre « {name} » à l’instant, le mot de passe reste donc enregistré. Réessayez dans un moment.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Pour oublier le mot de passe d’une sauvegarde, ouvrez d’abord la sauvegarde, ou placez le curseur sur son dossier « Browse snapshots ».",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2317,9 +2317,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Oublier {name} ? Cmdr ferme la connexion et ne l’affiche plus. Vos fichiers restent sur le serveur.",
+  "fileExplorer.navigation.forgetServerConfirm": "Oublier « {name} » ? Cmdr ferme la connexion et ne l’affiche plus. Vos fichiers restent sur le serveur.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr supprime aussi sa liste des dossiers que vous y avez ouverts.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2329,25 +2329,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr n’a pas pu oublier {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr n’a pas pu oublier « {name} ».",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Oublier le mot de passe enregistré",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Oublier le mot de passe enregistré pour {name} ? Cmdr vous le demandera à la prochaine connexion.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Oublier le mot de passe enregistré pour « {name} » ? Cmdr vous le demandera à la prochaine connexion.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr n’a pas pu oublier le mot de passe enregistré pour {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr n’a pas pu oublier le mot de passe enregistré pour « {name} ».",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Aucun mot de passe n’était enregistré pour {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Aucun mot de passe n’était enregistré pour « {name} ».",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Éjecte uniquement ce volume. Le disque reste connecté jusqu’à l’éjection des autres volumes.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

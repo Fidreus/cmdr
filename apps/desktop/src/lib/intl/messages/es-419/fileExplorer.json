@@ -195,9 +195,9 @@
   "@fileExplorer.network.osMountFallback.shareNotOnServer": {
     "sourceHash": "5b7621b"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "No se pudo olvidar {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "No se pudo olvidar “{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "5f0d379"
+    "sourceHash": "93e969a"
   },
   "fileExplorer.network.forgotPassword": "Se olvidó la contraseña guardada de {hostName}",
   "@fileExplorer.network.forgotPassword": {
@@ -311,17 +311,17 @@
   "@fileExplorer.restic.snapshot.host": {
     "sourceHash": "9bb9b0c"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr olvidó la contraseña de {name}. Te la pedirá la próxima vez que abras el respaldo.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr olvidó la contraseña de “{name}”. Te la pedirá la próxima vez que abras el respaldo.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "b6fcb36"
+    "sourceHash": "dcef31b"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr bloqueó {name} por ahora, pero la contraseña guardada sigue en el Llavero. Para quitarla del todo, elimínala en Acceso a Llaveros.} windows {Cmdr bloqueó {name} por ahora, pero la contraseña guardada sigue en el Administrador de credenciales. Para quitarla del todo, elimínala en el Administrador de credenciales.} linuxGnome {Cmdr bloqueó {name} por ahora, pero la contraseña guardada sigue en tu depósito de claves. Para quitarla del todo, elimínala en Contraseñas y claves.} linuxKde {Cmdr bloqueó {name} por ahora, pero la contraseña guardada sigue en la cartera de KDE. Para quitarla del todo, elimínala en KWalletManager.} other {Cmdr bloqueó {name} por ahora, pero la contraseña guardada sigue en tu llavero. Para quitarla del todo, elimínala en la app de tu llavero.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr bloqueó “{name}” por ahora, pero la contraseña guardada sigue en el Llavero. Para quitarla del todo, elimínala en Acceso a Llaveros.} windows {Cmdr bloqueó “{name}” por ahora, pero la contraseña guardada sigue en el Administrador de credenciales. Para quitarla del todo, elimínala en el Administrador de credenciales.} linuxGnome {Cmdr bloqueó “{name}” por ahora, pero la contraseña guardada sigue en tu depósito de claves. Para quitarla del todo, elimínala en Contraseñas y claves.} linuxKde {Cmdr bloqueó “{name}” por ahora, pero la contraseña guardada sigue en la cartera de KDE. Para quitarla del todo, elimínala en KWalletManager.} other {Cmdr bloqueó “{name}” por ahora, pero la contraseña guardada sigue en tu llavero. Para quitarla del todo, elimínala en la app de tu llavero.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "6c6d3c9"
+    "sourceHash": "9daa9c0"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr no pudo acceder a {name} ahora mismo, así que la contraseña sigue guardada. Inténtalo de nuevo en un momento.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr no pudo acceder a “{name}” ahora mismo, así que la contraseña sigue guardada. Inténtalo de nuevo en un momento.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "a84f6f0"
+    "sourceHash": "fa097af"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Para olvidar la contraseña de un respaldo, ábrelo primero o pon el cursor en su carpeta “Browse snapshots”.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -439,13 +439,13 @@
   "@fileExplorer.navigation.disconnectRefusedToast": {
     "sourceHash": "35c02bf"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr no pudo olvidar {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr no pudo olvidar “{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "5c299bf"
+    "sourceHash": "645c01d"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr no pudo olvidar la contraseña guardada de {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr no pudo olvidar la contraseña guardada de “{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "7732312"
+    "sourceHash": "7cc5415"
   },
   "fileExplorer.navigation.spaceFetchFailed": "No se pudo obtener el espacio en disco. Haz clic para reintentar",
   "@fileExplorer.navigation.spaceFetchFailed": {

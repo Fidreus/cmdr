@@ -586,21 +586,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {{hostName} vergeten? Cmdr haalt de server en de gedeelde mappen die daaronder zijn opgeslagen uit de lijst. Er wordt geen verbinding verbroken.} other {{hostName} vergeten? Cmdr haalt de server en de gedeelde mappen die daaronder zijn opgeslagen uit de lijst. Cmdr koppelt niets los.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {‘{hostName}’ vergeten? Cmdr haalt de server en de gedeelde mappen die daaronder zijn opgeslagen uit de lijst. Er wordt geen verbinding verbroken.} other {‘{hostName}’ vergeten? Cmdr haalt de server en de gedeelde mappen die daaronder zijn opgeslagen uit de lijst. Cmdr koppelt niets los.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "{hostName} vergeten",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "{hostName} vergeten lukte niet",
+  "fileExplorer.network.browser.hostRemoveFailed": "‘{hostName}’ vergeten lukte niet",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Een paar gedeelde mappen van {hostName} zijn nog verbonden, dus Cmdr zou de server meteen weer in de lijst zetten. Verbinding met deze gedeelde mappen verbreken en {hostName} vergeten?} other {Een paar gedeelde mappen van {hostName} zijn nog aangekoppeld, dus Cmdr zou de server meteen weer in de lijst zetten. Deze gedeelde mappen ontkoppelen en {hostName} vergeten?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Een paar gedeelde mappen van ‘{hostName}’ zijn nog verbonden, dus Cmdr zou de server meteen weer in de lijst zetten. Verbinding met deze gedeelde mappen verbreken en ‘{hostName}’ vergeten?} other {Een paar gedeelde mappen van ‘{hostName}’ zijn nog aangekoppeld, dus Cmdr zou de server meteen weer in de lijst zetten. Deze gedeelde mappen ontkoppelen en ‘{hostName}’ vergeten?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Verbreek en vergeet} other {Ontkoppel en vergeet}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1135,17 +1135,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr is het wachtwoord voor {name} vergeten. De volgende keer dat je de back-up opent, vraagt Cmdr er weer om.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr is het wachtwoord voor ‘{name}’ vergeten. De volgende keer dat je de back-up opent, vraagt Cmdr er weer om.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr heeft {name} voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in Sleutelhanger. Wil je het voorgoed kwijt, verwijder het dan in Sleutelhangertoegang.} windows {Cmdr heeft {name} voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in Referentiebeheer. Wil je het voorgoed kwijt, verwijder het dan in Referentiebeheer.} linuxGnome {Cmdr heeft {name} voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in je sleutelhanger. Wil je het voorgoed kwijt, verwijder het dan in Wachtwoorden en sleutels.} linuxKde {Cmdr heeft {name} voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in de KDE-portefeuille. Wil je het voorgoed kwijt, verwijder het dan in KWalletManager.} other {Cmdr heeft {name} voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in je sleutelhanger. Wil je het voorgoed kwijt, verwijder het dan in je sleutelhangerapp.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr heeft ‘{name}’ voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in Sleutelhanger. Wil je het voorgoed kwijt, verwijder het dan in Sleutelhangertoegang.} windows {Cmdr heeft ‘{name}’ voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in Referentiebeheer. Wil je het voorgoed kwijt, verwijder het dan in Referentiebeheer.} linuxGnome {Cmdr heeft ‘{name}’ voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in je sleutelhanger. Wil je het voorgoed kwijt, verwijder het dan in Wachtwoorden en sleutels.} linuxKde {Cmdr heeft ‘{name}’ voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in de KDE-portefeuille. Wil je het voorgoed kwijt, verwijder het dan in KWalletManager.} other {Cmdr heeft ‘{name}’ voorlopig vergrendeld, maar het opgeslagen wachtwoord staat nog in je sleutelhanger. Wil je het voorgoed kwijt, verwijder het dan in je sleutelhangerapp.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr kon {name} zojuist niet bereiken, dus het wachtwoord blijft opgeslagen. Probeer het zo meteen opnieuw.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr kon ‘{name}’ zojuist niet bereiken, dus het wachtwoord blijft opgeslagen. Probeer het zo meteen opnieuw.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Om het wachtwoord van een back-up te vergeten, open je eerst de back-up of zet je de cursor op de map ‘Browse snapshots’ erin.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2325,9 +2325,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "{name} vergeten? Cmdr verbreekt de verbinding en haalt de server uit de lijst. Je bestanden blijven op de server staan.",
+  "fileExplorer.navigation.forgetServerConfirm": "‘{name}’ vergeten? Cmdr verbreekt de verbinding en haalt de server uit de lijst. Je bestanden blijven op de server staan.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr verwijdert ook zijn lijst met mappen die je daar hebt geopend.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2337,25 +2337,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr kon {name} niet vergeten.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr kon ‘{name}’ niet vergeten.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Vergeet opgeslagen wachtwoord",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Het opgeslagen wachtwoord voor {name} vergeten? Cmdr vraagt het opnieuw de volgende keer dat je verbinding maakt.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Het opgeslagen wachtwoord voor ‘{name}’ vergeten? Cmdr vraagt het opnieuw de volgende keer dat je verbinding maakt.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr kon het opgeslagen wachtwoord voor {name} niet vergeten.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr kon het opgeslagen wachtwoord voor ‘{name}’ niet vergeten.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Er was geen opgeslagen wachtwoord voor {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Er was geen opgeslagen wachtwoord voor ‘{name}’.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Werpt alleen dit volume uit. De schijf blijft aangesloten tot ook de andere volumes zijn uitgeworpen.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

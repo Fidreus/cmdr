@@ -486,7 +486,7 @@ describe('Forget saved password, when there was none', () => {
       new KeychainFailure({ type: 'not_found', message: 'Credentials not found' }),
     )
     expect(await forgetPassword(server)).toBe(true)
-    expect(h.addToast).toHaveBeenCalledExactlyOnceWith('There was no saved password for My NAS.', { level: 'info' })
+    expect(h.addToast).toHaveBeenCalledExactlyOnceWith('There was no saved password for “My NAS”.', { level: 'info' })
     expect(h.setCredentialStatus).toHaveBeenCalledWith('Testnas', 'no_creds')
   })
 })

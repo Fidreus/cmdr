@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Tím se vysune svazek {name}.",
+  "ui.toolAsk.eject.body": "Tím se vysune svazek „{name}“.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Tím se vysune celý disk, na kterém je svazek {name}, včetně všech svazků na něm.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Tím se vysune celý disk, na kterém je svazek „{name}“, včetně všech svazků na něm.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Odstranit tento server?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Tím se server {name} odstraní z vašich uložených serverů.",
+  "ui.toolAsk.removeServer.body": "Tím se server „{name}“ odstraní z vašich uložených serverů.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Zapnout indexování?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Tím se zapne indexování svazku {name} a začne jeho prohledávání.",
+  "ui.toolAsk.indexing.enable.body": "Tím se zapne indexování svazku „{name}“ a začne jeho prohledávání.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Vypnout indexování?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Tím se vypne indexování svazku {name}. To, co se už zaindexovalo, zůstane zachované.",
+  "ui.toolAsk.indexing.disable.body": "Tím se vypne indexování svazku „{name}“. To, co se už zaindexovalo, zůstane zachované.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Znovu prohledat tento svazek?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Tím se znovu prohledá celý svazek {name}, což může chvíli trvat.",
+  "ui.toolAsk.indexing.rescan.body": "Tím se znovu prohledá celý svazek „{name}“, což může chvíli trvat.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Zapomenout tento index?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Tím se smaže index svazku {name}. Soubory na něm zůstanou, kde jsou.",
+  "ui.toolAsk.indexing.forget.body": "Tím se smaže index svazku „{name}“. Soubory na něm zůstanou, kde jsou.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Zkopírovat tuto položku?} few {Zkopírovat tyto položky?} many {Zkopírovat tyto položky?} other {Zkopírovat tyto položky?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

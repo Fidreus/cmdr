@@ -298,11 +298,11 @@
   },
   "ui.toolAsk.eject.body": "Том «{name}» будет извлечен.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
   "ui.toolAsk.eject.bodyWholeDisk": "Будет извлечен весь диск, на котором находится том «{name}», со всеми томами на нем.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Удалить этот сервер из списка?",
   "@ui.toolAsk.removeServer.title": {
@@ -310,7 +310,7 @@
   },
   "ui.toolAsk.removeServer.body": "Сервер «{name}» будет удален из списка сохраненных серверов.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Включить индексацию?",
   "@ui.toolAsk.indexing.enable.title": {
@@ -318,7 +318,7 @@
   },
   "ui.toolAsk.indexing.enable.body": "Индексация тома «{name}» включится, и начнется его сканирование.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Выключить индексацию?",
   "@ui.toolAsk.indexing.disable.title": {
@@ -326,7 +326,7 @@
   },
   "ui.toolAsk.indexing.disable.body": "Индексация тома «{name}» выключится, а уже проиндексированное сохранится.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Просканировать этот том еще раз?",
   "@ui.toolAsk.indexing.rescan.title": {
@@ -334,7 +334,7 @@
   },
   "ui.toolAsk.indexing.rescan.body": "Том «{name}» будет заново просканирован целиком, это может занять какое-то время.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Забыть этот индекс?",
   "@ui.toolAsk.indexing.forget.title": {
@@ -342,7 +342,7 @@
   },
   "ui.toolAsk.indexing.forget.body": "Индекс тома «{name}» будет удален. Файлы на томе останутся на месте.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {Скопировать этот объект?} one {Скопировать эти объекты?} few {Скопировать эти объекты?} many {Скопировать эти объекты?} other {Скопировать эти объекты?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

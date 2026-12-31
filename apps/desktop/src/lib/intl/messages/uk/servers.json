@@ -73,7 +73,7 @@
   },
   "servers.hub.forgetAccountConfirm": "Забути обліковий запис «{name}» і всі бакети, збережені в ньому? Cmdr розірве їхні зʼєднання й більше не показуватиме їх у списку. Ваші файли залишаться в бакетах.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Також забути секретний ключ доступу цього облікового запису",
   "@servers.hub.forgetSecretKeyToo": {
@@ -89,7 +89,7 @@
   },
   "servers.hub.forgetShareConfirm": "Забути спільну папку «{name}»? Cmdr більше не показуватиме її в списку. Якщо її змонтовано, вона залишиться змонтованою, а ваші файли залишаться на сервері.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Підʼєднання до сервера «{name}»…",
   "@servers.paneState.connecting": {

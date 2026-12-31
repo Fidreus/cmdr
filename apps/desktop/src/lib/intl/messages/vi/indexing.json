@@ -194,9 +194,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "Lập chỉ mục {name}?",
+  "indexing.firstConnect.title": "Lập chỉ mục “{name}”?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr có thể lập chỉ mục ổ đĩa này ở chế độ nền để kích cỡ thư mục và tìm kiếm hoạt động ở đây. Nó chỉ chạy khi ổ đĩa được kết nối.",
   "@indexing.firstConnect.body": {

@@ -295,53 +295,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "這會退出 {name}。",
+  "ui.toolAsk.eject.body": "這會退出「{name}」。",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "這會退出 {name} 所在的整個磁碟，以及上面的每個卷宗。",
+  "ui.toolAsk.eject.bodyWholeDisk": "這會退出「{name}」所在的整個磁碟，以及上面的每個卷宗。",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "要移除這個伺服器嗎？",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "這會把 {name} 從你儲存的伺服器中移除。",
+  "ui.toolAsk.removeServer.body": "這會把「{name}」從你儲存的伺服器中移除。",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "要開啟索引嗎？",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "這會開啟 {name} 的索引，並開始掃描。",
+  "ui.toolAsk.indexing.enable.body": "這會開啟「{name}」的索引，並開始掃描。",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "要關閉索引嗎？",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "這會關閉 {name} 的索引，並保留目前已建立的內容。",
+  "ui.toolAsk.indexing.disable.body": "這會關閉「{name}」的索引，並保留目前已建立的內容。",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "要重新掃描這個卷宗嗎？",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "這會重新掃描整個 {name}，可能要花一點時間。",
+  "ui.toolAsk.indexing.rescan.body": "這會重新掃描整個「{name}」，可能要花一點時間。",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "要忘記這個索引嗎？",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "這會刪除 {name} 的索引。上面的檔案會留在原處。",
+  "ui.toolAsk.indexing.forget.body": "這會刪除「{name}」的索引。上面的檔案會留在原處。",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {要複製這個項目嗎？} other {要複製這些項目嗎？}}",
   "@ui.toolAsk.pathWrite.copy.title": {

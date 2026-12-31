@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Damit wird {name} ausgeworfen.",
+  "ui.toolAsk.eject.body": "Damit wird „{name}“ ausgeworfen.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Damit wird das ganze Laufwerk ausgeworfen, auf dem {name} liegt, mit allen Volumes darauf.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Damit wird das ganze Laufwerk ausgeworfen, auf dem „{name}“ liegt, mit allen Volumes darauf.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Diesen Server entfernen?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Damit wird {name} aus deinen gespeicherten Servern entfernt.",
+  "ui.toolAsk.removeServer.body": "Damit wird „{name}“ aus deinen gespeicherten Servern entfernt.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Indizierung einschalten?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Damit wird die Indizierung für {name} eingeschaltet, und Cmdr beginnt, das Volume zu durchsuchen.",
+  "ui.toolAsk.indexing.enable.body": "Damit wird die Indizierung für „{name}“ eingeschaltet, und Cmdr beginnt, das Volume zu durchsuchen.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Indizierung ausschalten?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Damit wird die Indizierung für {name} ausgeschaltet, und was bisher indiziert wurde, bleibt erhalten.",
+  "ui.toolAsk.indexing.disable.body": "Damit wird die Indizierung für „{name}“ ausgeschaltet, und was bisher indiziert wurde, bleibt erhalten.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Dieses Volume erneut durchsuchen?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Damit wird {name} komplett neu durchsucht, was eine Weile dauern kann.",
+  "ui.toolAsk.indexing.rescan.body": "Damit wird „{name}“ komplett neu durchsucht, was eine Weile dauern kann.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Diesen Index vergessen?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Damit wird der Index von {name} gelöscht. Die Dateien darauf bleiben, wo sie sind.",
+  "ui.toolAsk.indexing.forget.body": "Damit wird der Index von „{name}“ gelöscht. Die Dateien darauf bleiben, wo sie sind.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Dieses Objekt kopieren?} other {Diese Objekte kopieren?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

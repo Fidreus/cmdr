@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "{name} und alle darunter gespeicherten Buckets vergessen? Cmdr trennt die Verbindungen und zeigt die Buckets nicht mehr an. Deine Dateien bleiben in den Buckets.",
+  "servers.hub.forgetAccountConfirm": "„{name}“ und alle darunter gespeicherten Buckets vergessen? Cmdr trennt die Verbindungen und zeigt die Buckets nicht mehr an. Deine Dateien bleiben in den Buckets.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Auch den geheimen Zugriffsschlüssel des Kontos vergessen",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "{name} vergessen? Cmdr zeigt die Freigabe nicht mehr an. Ist sie eingebunden, bleibt sie eingebunden, und deine Dateien bleiben auf dem Server.",
+  "servers.hub.forgetShareConfirm": "„{name}“ vergessen? Cmdr zeigt die Freigabe nicht mehr an. Ist sie eingebunden, bleibt sie eingebunden, und deine Dateien bleiben auf dem Server.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Verbindung zu {name} wird hergestellt …",
   "@servers.paneState.connecting": {

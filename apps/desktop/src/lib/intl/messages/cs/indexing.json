@@ -193,9 +193,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "Indexovat disk {name}?",
+  "indexing.firstConnect.title": "Indexovat disk „{name}“?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr může tento disk indexovat na pozadí, aby tu fungovaly velikosti složek a hledání. Indexování běží jen tehdy, když je disk připojený.",
   "@indexing.firstConnect.body": {

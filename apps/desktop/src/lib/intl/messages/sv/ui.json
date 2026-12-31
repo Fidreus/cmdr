@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Det här matar ut {name}.",
+  "ui.toolAsk.eject.body": "Det här matar ut ”{name}”.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Det här matar ut hela disken som {name} ligger på, med alla volymer på den.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Det här matar ut hela disken som ”{name}” ligger på, med alla volymer på den.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Ta bort den här servern?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Det här tar bort {name} från dina sparade servrar.",
+  "ui.toolAsk.removeServer.body": "Det här tar bort ”{name}” från dina sparade servrar.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Slå på indexering?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Det här slår på indexering för {name} och börjar söka igenom volymen.",
+  "ui.toolAsk.indexing.enable.body": "Det här slår på indexering för ”{name}” och börjar söka igenom volymen.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Stäng av indexering?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Det här stänger av indexering för {name} och behåller det som har indexerats hittills.",
+  "ui.toolAsk.indexing.disable.body": "Det här stänger av indexering för ”{name}” och behåller det som har indexerats hittills.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Sök igenom den här volymen på nytt?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Det här söker igenom hela volymen {name} på nytt, vilket kan ta en stund.",
+  "ui.toolAsk.indexing.rescan.body": "Det här söker igenom hela volymen ”{name}” på nytt, vilket kan ta en stund.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Glöm det här indexet?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Det här raderar indexet för {name}. Filerna på volymen ligger kvar där de är.",
+  "ui.toolAsk.indexing.forget.body": "Det här raderar indexet för ”{name}”. Filerna på volymen ligger kvar där de är.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Kopiera det här objektet?} other {Kopiera de här objekten?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

@@ -193,9 +193,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "为 {name} 建立索引？",
+  "indexing.firstConnect.title": "为“{name}”建立索引？",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr 可以在后台为这个驱动器建立索引，让文件夹大小和搜索在这里也能用。它只在驱动器连接时运行。",
   "@indexing.firstConnect.body": {

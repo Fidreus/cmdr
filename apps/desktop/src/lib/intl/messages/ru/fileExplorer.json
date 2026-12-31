@@ -581,21 +581,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Забыть {hostName}? Cmdr перестанет показывать этот хост и сохраненные для него общие папки. Подключенные тома останутся подключенными.} other {Забыть {hostName}? Cmdr перестанет показывать этот хост и сохраненные для него общие папки. Подключенные тома останутся подключенными.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Забыть «{hostName}»? Cmdr перестанет показывать этот хост и сохраненные для него общие папки. Подключенные тома останутся подключенными.} other {Забыть «{hostName}»? Cmdr перестанет показывать этот хост и сохраненные для него общие папки. Подключенные тома останутся подключенными.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Хост забыт: {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Не удалось забыть хост {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Не удалось забыть хост «{hostName}»",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Некоторые общие папки хоста {hostName} еще подключены, поэтому Cmdr сразу же снова добавил бы этот хост в список. Отключить их и забыть хост {hostName}?} other {Некоторые общие папки хоста {hostName} еще подключены, поэтому Cmdr сразу же снова добавил бы этот хост в список. Отключить их и забыть хост {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Некоторые общие папки хоста «{hostName}» еще подключены, поэтому Cmdr сразу же снова добавил бы этот хост в список. Отключить их и забыть хост «{hostName}»?} other {Некоторые общие папки хоста «{hostName}» еще подключены, поэтому Cmdr сразу же снова добавил бы этот хост в список. Отключить их и забыть хост «{hostName}»?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Отключить и забыть} other {Отключить и забыть}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1127,17 +1127,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr забыл пароль резервной копии {name}. Когда вы откроете ее в следующий раз, Cmdr снова попросит пароль.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr забыл пароль резервной копии «{name}». Когда вы откроете ее в следующий раз, Cmdr снова попросит пароль.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr пока заблокировал резервную копию {name}, но сохраненный пароль остался в Связке ключей. Чтобы избавиться от него навсегда, удалите его в приложении «Связка ключей».} windows {Cmdr пока заблокировал резервную копию {name}, но сохраненный пароль остался в Диспетчере учетных данных. Чтобы избавиться от него навсегда, удалите его в Диспетчере учетных данных.} linuxGnome {Cmdr пока заблокировал резервную копию {name}, но сохраненный пароль остался в хранилище ключей. Чтобы избавиться от него навсегда, удалите его в приложении «Пароли и ключи».} linuxKde {Cmdr пока заблокировал резервную копию {name}, но сохраненный пароль остался в бумажнике KDE. Чтобы избавиться от него навсегда, удалите его в приложении KWalletManager.} other {Cmdr пока заблокировал резервную копию {name}, но сохраненный пароль остался в хранилище ключей. Чтобы избавиться от него навсегда, удалите его в приложении для управления ключами.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr пока заблокировал резервную копию «{name}», но сохраненный пароль остался в Связке ключей. Чтобы избавиться от него навсегда, удалите его в приложении «Связка ключей».} windows {Cmdr пока заблокировал резервную копию «{name}», но сохраненный пароль остался в Диспетчере учетных данных. Чтобы избавиться от него навсегда, удалите его в Диспетчере учетных данных.} linuxGnome {Cmdr пока заблокировал резервную копию «{name}», но сохраненный пароль остался в хранилище ключей. Чтобы избавиться от него навсегда, удалите его в приложении «Пароли и ключи».} linuxKde {Cmdr пока заблокировал резервную копию «{name}», но сохраненный пароль остался в бумажнике KDE. Чтобы избавиться от него навсегда, удалите его в приложении KWalletManager.} other {Cmdr пока заблокировал резервную копию «{name}», но сохраненный пароль остался в хранилище ключей. Чтобы избавиться от него навсегда, удалите его в приложении для управления ключами.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Сейчас Cmdr не удалось получить доступ к резервной копии {name}, поэтому пароль остается сохраненным. Попробуйте еще раз чуть позже.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Сейчас Cmdr не удалось получить доступ к резервной копии «{name}», поэтому пароль остается сохраненным. Попробуйте еще раз чуть позже.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Чтобы забыть пароль резервной копии, сначала откройте ее или поставьте курсор на папку «Browse snapshots» внутри нее.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2306,9 +2306,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Забыть {name}? Cmdr закроет подключение и перестанет показывать сервер. Ваши файлы останутся на сервере.",
+  "fileExplorer.navigation.forgetServerConfirm": "Забыть «{name}»? Cmdr закроет подключение и перестанет показывать сервер. Ваши файлы останутся на сервере.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr также удалит свой список папок, которые вы там открывали.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2318,25 +2318,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr не удалось забыть сервер {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr не удалось забыть сервер «{name}».",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Забыть сохраненный пароль",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Забыть сохраненный пароль для {name}? При следующем подключении Cmdr запросит его снова.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Забыть сохраненный пароль для «{name}»? При следующем подключении Cmdr запросит его снова.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr не удалось забыть сохраненный пароль для сервера {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr не удалось забыть сохраненный пароль для сервера «{name}».",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "Для {name} не было сохраненного пароля.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "Для «{name}» не было сохраненного пароля.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Извлекает только этот том. Диск останется подключенным, пока не будут извлечены и другие тома.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

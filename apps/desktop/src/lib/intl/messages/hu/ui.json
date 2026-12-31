@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Ezzel kiadod ezt a kötetet: {name}.",
+  "ui.toolAsk.eject.body": "Ezzel kiadod ezt a kötetet: „{name}”.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Ezzel kiadod a teljes lemezt, amelyen ez a kötet van: {name}, a rajta lévő összes kötettel együtt.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Ezzel kiadod a teljes lemezt, amelyen ez a kötet van: „{name}”, a rajta lévő összes kötettel együtt.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Eltávolítod ezt a szervert?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Ezzel eltávolítod ezt a szervert a mentett szerverek közül: {name}.",
+  "ui.toolAsk.removeServer.body": "Ezzel eltávolítod ezt a szervert a mentett szerverek közül: „{name}”.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Bekapcsolod az indexelést?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Ezzel bekapcsolod az indexelést, és elindul az átvizsgálás ezen a köteten: {name}.",
+  "ui.toolAsk.indexing.enable.body": "Ezzel bekapcsolod az indexelést, és elindul az átvizsgálás ezen a köteten: „{name}”.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Kikapcsolod az indexelést?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Ezzel kikapcsolod az indexelést ezen a köteten: {name}. Az eddig indexelt adatok megmaradnak.",
+  "ui.toolAsk.indexing.disable.body": "Ezzel kikapcsolod az indexelést ezen a köteten: „{name}”. Az eddig indexelt adatok megmaradnak.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Újra átvizsgálod ezt a kötetet?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Ezzel újra átvizsgálod a teljes kötetet: {name}. Ez eltarthat egy ideig.",
+  "ui.toolAsk.indexing.rescan.body": "Ezzel újra átvizsgálod a teljes kötetet: „{name}”. Ez eltarthat egy ideig.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Elfelejted ezt az indexet?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Ezzel törlöd ennek a kötetnek az indexét: {name}. A rajta lévő fájlok ott maradnak, ahol vannak.",
+  "ui.toolAsk.indexing.forget.body": "Ezzel törlöd ennek a kötetnek az indexét: „{name}”. A rajta lévő fájlok ott maradnak, ahol vannak.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Átmásolod ezt az elemet?} other {Átmásolod ezeket az elemeket?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

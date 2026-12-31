@@ -581,21 +581,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Elfelejted ezt a gépet: {hostName}? A Cmdr leveszi a listáról a hozzá mentett megosztásokkal együtt. Semmit nem választ le.} other {Elfelejted ezt a gépet: {hostName}? A Cmdr leveszi a listáról a hozzá mentett megosztásokkal együtt. Semmit nem csatol le.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Elfelejted ezt a gépet: „{hostName}”? A Cmdr leveszi a listáról a hozzá mentett megosztásokkal együtt. Semmit nem választ le.} other {Elfelejted ezt a gépet: „{hostName}”? A Cmdr leveszi a listáról a hozzá mentett megosztásokkal együtt. Semmit nem csatol le.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Elfelejtve: {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Nem sikerült elfelejteni: {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Nem sikerült elfelejteni: „{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Ennek a gépnek még csatlakoztatva van néhány megosztása: {hostName}. Így a Cmdr rögtön újra felsorolná. Leválasztod a megosztásokat, és elfelejted a gépet?} other {Ennek a gépnek még csatolva van néhány megosztása: {hostName}. Így a Cmdr rögtön újra felsorolná. Leválasztod a megosztásokat, és elfelejted a gépet?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Ennek a gépnek még csatlakoztatva van néhány megosztása: „{hostName}”. Így a Cmdr rögtön újra felsorolná. Leválasztod a megosztásokat, és elfelejted a gépet?} other {Ennek a gépnek még csatolva van néhány megosztása: „{hostName}”. Így a Cmdr rögtön újra felsorolná. Leválasztod a megosztásokat, és elfelejted a gépet?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Leválasztás és elfelejtés} other {Leválasztás és elfelejtés}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1127,17 +1127,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "A Cmdr elfelejtette ennek a biztonsági mentésnek a jelszavát: {name}. Amikor legközelebb megnyitod, újra elkéri.",
+  "fileExplorer.restic.forgetPassword.forgotten": "A Cmdr elfelejtette ennek a biztonsági mentésnek a jelszavát: „{name}”. Amikor legközelebb megnyitod, újra elkéri.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {A Cmdr egyelőre lezárta ezt a biztonsági mentést: {name}, de a mentett jelszó a kulcskarikában maradt. Ha végleg el akarod távolítani, töröld a Kulcskarika-elérés appban.} windows {A Cmdr egyelőre lezárta ezt a biztonsági mentést: {name}, de a mentett jelszó a Hitelesítőadat-kezelőben maradt. Ha végleg el akarod távolítani, töröld a Hitelesítőadat-kezelőben.} linuxGnome {A Cmdr egyelőre lezárta ezt a biztonsági mentést: {name}, de a mentett jelszó a kulcstartódban maradt. Ha végleg el akarod távolítani, töröld a Jelszavak és kulcsok appban.} linuxKde {A Cmdr egyelőre lezárta ezt a biztonsági mentést: {name}, de a mentett jelszó a KDE jelszókezelőben maradt. Ha végleg el akarod távolítani, töröld a KWalletManager appban.} other {A Cmdr egyelőre lezárta ezt a biztonsági mentést: {name}, de a mentett jelszó a kulcstartódban maradt. Ha végleg el akarod távolítani, töröld a kulcstartódat kezelő appban.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {A Cmdr egyelőre lezárta ezt a biztonsági mentést: „{name}”, de a mentett jelszó a kulcskarikában maradt. Ha végleg el akarod távolítani, töröld a Kulcskarika-elérés appban.} windows {A Cmdr egyelőre lezárta ezt a biztonsági mentést: „{name}”, de a mentett jelszó a Hitelesítőadat-kezelőben maradt. Ha végleg el akarod távolítani, töröld a Hitelesítőadat-kezelőben.} linuxGnome {A Cmdr egyelőre lezárta ezt a biztonsági mentést: „{name}”, de a mentett jelszó a kulcstartódban maradt. Ha végleg el akarod távolítani, töröld a Jelszavak és kulcsok appban.} linuxKde {A Cmdr egyelőre lezárta ezt a biztonsági mentést: „{name}”, de a mentett jelszó a KDE jelszókezelőben maradt. Ha végleg el akarod távolítani, töröld a KWalletManager appban.} other {A Cmdr egyelőre lezárta ezt a biztonsági mentést: „{name}”, de a mentett jelszó a kulcstartódban maradt. Ha végleg el akarod távolítani, töröld a kulcstartódat kezelő appban.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "A Cmdr most nem érte el ezt: {name}, így a jelszó mentve marad. Próbáld újra egy pillanat múlva.",
+  "fileExplorer.restic.forgetPassword.unreachable": "A Cmdr most nem érte el ezt: „{name}”, így a jelszó mentve marad. Próbáld újra egy pillanat múlva.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Ha egy biztonsági mentés jelszavát szeretnéd elfelejteni, előbb nyisd meg a biztonsági mentést, vagy állítsd a kurzort a „Browse snapshots” mappájára.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2309,7 +2309,7 @@
   },
   "fileExplorer.navigation.forgetServerConfirm": "Elfelejted ezt a szervert: „{name}”? A Cmdr bontja a kapcsolatot, és leveszi a listáról. A fájljaid a szerveren maradnak.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "A Cmdr az ott megnyitott mappáid listáját is törli.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2319,9 +2319,9 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "A Cmdr nem tudta elfelejteni ezt: {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "A Cmdr nem tudta elfelejteni ezt: „{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Mentett jelszó elfelejtése",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
@@ -2329,15 +2329,15 @@
   },
   "fileExplorer.navigation.forgetSecretConfirm": "Elfelejted a mentett jelszót ehhez: „{name}”? A Cmdr a következő kapcsolódáskor újra elkéri.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
   "fileExplorer.navigation.forgetSecretRefusedToast": "A Cmdr nem tudta elfelejteni a mentett jelszót ehhez: „{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
   "fileExplorer.navigation.forgetSecretNoneToast": "Nem volt mentett jelszó ehhez: „{name}”.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Csak ezt a kötetet adja ki. A meghajtó addig csatlakoztatva marad, amíg a többi kötetet is ki nem adod.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

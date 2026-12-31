@@ -72,9 +72,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "Oublier {name} et tous les compartiments enregistrés sous ce compte ? Cmdr ferme leurs connexions et ne les affiche plus. Vos fichiers restent dans les compartiments.",
+  "servers.hub.forgetAccountConfirm": "Oublier « {name} » et tous les compartiments enregistrés sous ce compte ? Cmdr ferme leurs connexions et ne les affiche plus. Vos fichiers restent dans les compartiments.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Oublier aussi la clé d’accès secrète du compte",
   "@servers.hub.forgetSecretKeyToo": {
@@ -88,9 +88,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "Oublier {name} ? Cmdr n’affiche plus ce partage. S’il est monté, il le reste, et vos fichiers restent sur le serveur.",
+  "servers.hub.forgetShareConfirm": "Oublier « {name} » ? Cmdr n’affiche plus ce partage. S’il est monté, il le reste, et vos fichiers restent sur le serveur.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Connexion à {name}…",
   "@servers.paneState.connecting": {

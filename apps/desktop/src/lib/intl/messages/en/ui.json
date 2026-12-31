@@ -418,7 +418,7 @@
     "description": "Title of a dialog asking whether an AI assistant may eject a disk, unmount a network share, or disconnect a phone. All of those are called a volume here.",
     "screenshot": "tool-ask-eject.png"
   },
-  "ui.toolAsk.eject.body": "This ejects {name}.",
+  "ui.toolAsk.eject.body": "This ejects “{name}”.",
   "@ui.toolAsk.eject.body": {
     "description": "Body of that dialog, for one volume.",
     "placeholders": {
@@ -426,7 +426,7 @@
     },
     "screenshot": "tool-ask-eject.png"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "This ejects the whole disk {name} is on, with every volume on it.",
+  "ui.toolAsk.eject.bodyWholeDisk": "This ejects the whole disk “{name}” is on, with every volume on it.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
     "description": "The same body when the whole physical disk goes, along with any other volumes it holds.",
     "placeholders": {
@@ -439,7 +439,7 @@
     "description": "Title of a dialog asking whether an AI assistant may remove a server the person added by hand.",
     "screenshot": "tool-ask-removeServer.png"
   },
-  "ui.toolAsk.removeServer.body": "This removes {name} from your saved servers.",
+  "ui.toolAsk.removeServer.body": "This removes “{name}” from your saved servers.",
   "@ui.toolAsk.removeServer.body": {
     "description": "Body of that dialog.",
     "placeholders": {
@@ -452,7 +452,7 @@
     "description": "Title of a dialog asking whether an AI assistant may turn on drive indexing for one volume. Indexing is what makes whole-drive search fast.",
     "screenshot": "tool-ask-indexingEnable.png"
   },
-  "ui.toolAsk.indexing.enable.body": "This turns indexing on for {name} and starts scanning it.",
+  "ui.toolAsk.indexing.enable.body": "This turns indexing on for “{name}” and starts scanning it.",
   "@ui.toolAsk.indexing.enable.body": {
     "description": "Body of that dialog.",
     "placeholders": {
@@ -465,7 +465,7 @@
     "description": "Title of a dialog asking whether an AI assistant may turn off drive indexing for one volume.",
     "screenshot": "tool-ask-indexingDisable.png"
   },
-  "ui.toolAsk.indexing.disable.body": "This turns indexing off for {name}, and keeps what it has indexed so far.",
+  "ui.toolAsk.indexing.disable.body": "This turns indexing off for “{name}”, and keeps what it has indexed so far.",
   "@ui.toolAsk.indexing.disable.body": {
     "description": "Body of that dialog.",
     "placeholders": {
@@ -478,7 +478,7 @@
     "description": "Title of a dialog asking whether an AI assistant may rescan one volume from scratch for drive indexing.",
     "screenshot": "tool-ask-indexingRescan.png"
   },
-  "ui.toolAsk.indexing.rescan.body": "This scans all of {name} again, which can take a while.",
+  "ui.toolAsk.indexing.rescan.body": "This scans all of “{name}” again, which can take a while.",
   "@ui.toolAsk.indexing.rescan.body": {
     "description": "Body of that dialog.",
     "placeholders": {
@@ -491,7 +491,7 @@
     "description": "Title of a dialog asking whether an AI assistant may delete what drive indexing knows about one volume.",
     "screenshot": "tool-ask-indexingForget.png"
   },
-  "ui.toolAsk.indexing.forget.body": "This deletes the index of {name}. The files on it stay where they are.",
+  "ui.toolAsk.indexing.forget.body": "This deletes the index of “{name}”. The files on it stay where they are.",
   "@ui.toolAsk.indexing.forget.body": {
     "description": "Body of that dialog. Only Cmdr's own search data goes, never any of the person's files.",
     "placeholders": {

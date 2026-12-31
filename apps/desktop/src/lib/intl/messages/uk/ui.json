@@ -298,11 +298,11 @@
   },
   "ui.toolAsk.eject.body": "Буде вийнято том «{name}».",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
   "ui.toolAsk.eject.bodyWholeDisk": "Буде вийнято весь диск, де є том «{name}», разом з усіма іншими томами цього диска.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "Вилучити цей сервер?",
   "@ui.toolAsk.removeServer.title": {
@@ -310,7 +310,7 @@
   },
   "ui.toolAsk.removeServer.body": "Сервер «{name}» буде вилучено зі збережених серверів.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "Увімкнути індексування?",
   "@ui.toolAsk.indexing.enable.title": {
@@ -318,7 +318,7 @@
   },
   "ui.toolAsk.indexing.enable.body": "Для тому «{name}» буде ввімкнено індексування й почнеться сканування.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "Вимкнути індексування?",
   "@ui.toolAsk.indexing.disable.title": {
@@ -326,7 +326,7 @@
   },
   "ui.toolAsk.indexing.disable.body": "Для тому «{name}» буде вимкнено індексування, а вже проіндексоване збережеться.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "Просканувати цей том ще раз?",
   "@ui.toolAsk.indexing.rescan.title": {
@@ -334,7 +334,7 @@
   },
   "ui.toolAsk.indexing.rescan.body": "Том «{name}» буде проскановано повністю ще раз, і це може зайняти деякий час.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "Забути цей індекс?",
   "@ui.toolAsk.indexing.forget.title": {
@@ -342,7 +342,7 @@
   },
   "ui.toolAsk.indexing.forget.body": "Індекс тому «{name}» буде видалено. Файли на цьому томі залишаться на місці.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {Скопіювати цей елемент?} one {Скопіювати ці елементи?} few {Скопіювати ці елементи?} many {Скопіювати ці елементи?} other {Скопіювати ці елементи?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

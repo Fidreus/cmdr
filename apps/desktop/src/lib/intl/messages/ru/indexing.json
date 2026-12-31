@@ -194,9 +194,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "Индексировать {name}?",
+  "indexing.firstConnect.title": "Индексировать «{name}»?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr может индексировать этот диск в фоне, чтобы здесь работали размеры папок и поиск. Индексация выполняется только при подключенном диске.",
   "@indexing.firstConnect.body": {

@@ -73,7 +73,7 @@
   },
   "servers.hub.forgetAccountConfirm": "Elfelejted ezt a fiókot: „{name}”, az alatta mentett összes buckettel együtt? A Cmdr bontja a kapcsolatukat, és leveszi őket a listáról. A fájljaid a bucketekben maradnak.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "A fiók titkos hozzáférési kulcsának elfelejtése is",
   "@servers.hub.forgetSecretKeyToo": {
@@ -89,7 +89,7 @@
   },
   "servers.hub.forgetShareConfirm": "Elfelejted ezt a megosztást: „{name}”? A Cmdr leveszi a listáról. Ha csatolva van, csatolva is marad, és a fájljaid a szerveren maradnak.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Kapcsolódás ide: {name}…",
   "@servers.paneState.connecting": {

@@ -72,9 +72,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "{name} en elke bucket die daaronder is opgeslagen vergeten? Cmdr verbreekt de verbindingen en haalt de buckets uit de lijst. Je bestanden blijven in de buckets staan.",
+  "servers.hub.forgetAccountConfirm": "‘{name}’ en elke bucket die daaronder is opgeslagen vergeten? Cmdr verbreekt de verbindingen en haalt de buckets uit de lijst. Je bestanden blijven in de buckets staan.",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "Ook de geheime toegangssleutel van het account vergeten",
   "@servers.hub.forgetSecretKeyToo": {
@@ -88,9 +88,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "{name} vergeten? Cmdr haalt de gedeelde map uit de lijst. Is de gedeelde map aangekoppeld, dan blijft dat zo, en je bestanden blijven op de server staan.",
+  "servers.hub.forgetShareConfirm": "‘{name}’ vergeten? Cmdr haalt de gedeelde map uit de lijst. Is de gedeelde map aangekoppeld, dan blijft dat zo, en je bestanden blijven op de server staan.",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "Verbinden met {name}…",
   "@servers.paneState.connecting": {

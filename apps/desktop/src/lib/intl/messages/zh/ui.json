@@ -297,11 +297,11 @@
   },
   "ui.toolAsk.eject.body": "这会推出“{name}”。",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
   "ui.toolAsk.eject.bodyWholeDisk": "这会推出“{name}”所在的整个磁盘，以及上面的所有宗卷。",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "要移除这台服务器吗？",
   "@ui.toolAsk.removeServer.title": {
@@ -309,7 +309,7 @@
   },
   "ui.toolAsk.removeServer.body": "这会把“{name}”从你保存的服务器中移除。",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "要开启索引吗？",
   "@ui.toolAsk.indexing.enable.title": {
@@ -317,7 +317,7 @@
   },
   "ui.toolAsk.indexing.enable.body": "这会为“{name}”开启索引，并开始扫描。",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "要关闭索引吗？",
   "@ui.toolAsk.indexing.disable.title": {
@@ -325,7 +325,7 @@
   },
   "ui.toolAsk.indexing.disable.body": "这会关闭“{name}”的索引，并保留目前已索引的内容。",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "要重新扫描这个宗卷吗？",
   "@ui.toolAsk.indexing.rescan.title": {
@@ -333,7 +333,7 @@
   },
   "ui.toolAsk.indexing.rescan.body": "这会重新扫描“{name}”的全部内容，可能需要一段时间。",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "要忘记这个索引吗？",
   "@ui.toolAsk.indexing.forget.title": {
@@ -341,7 +341,7 @@
   },
   "ui.toolAsk.indexing.forget.body": "这会删除“{name}”的索引。上面的文件都会留在原处。",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {要拷贝这个项目吗？} other {要拷贝这些项目吗？}}",
   "@ui.toolAsk.pathWrite.copy.title": {

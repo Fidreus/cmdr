@@ -194,9 +194,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "Indexar {name}?",
+  "indexing.firstConnect.title": "Indexar “{name}”?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "O Cmdr pode indexar este disco em segundo plano para que os tamanhos das pastas e a busca funcionem aqui. Isso só roda enquanto o disco está conectado.",
   "@indexing.firstConnect.body": {

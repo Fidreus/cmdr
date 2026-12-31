@@ -71,9 +71,9 @@
   "@servers.hub.browseAsGuestUnavailable": {
     "sourceHash": "e2571cd"
   },
-  "servers.hub.forgetAccountConfirm": "要忘记 {name} 以及保存在这个账户下的所有存储桶吗？Cmdr 会断开它们的连接，并且不再列出它们。你的文件会留在存储桶里。",
+  "servers.hub.forgetAccountConfirm": "要忘记“{name}”以及保存在这个账户下的所有存储桶吗？Cmdr 会断开它们的连接，并且不再列出它们。你的文件会留在存储桶里。",
   "@servers.hub.forgetAccountConfirm": {
-    "sourceHash": "e1c636e"
+    "sourceHash": "88edd7f"
   },
   "servers.hub.forgetSecretKeyToo": "同时清除这个账户的秘密访问密钥",
   "@servers.hub.forgetSecretKeyToo": {
@@ -87,9 +87,9 @@
   "@servers.hub.forgetShareConfirmTitle": {
     "sourceHash": "8888a9d"
   },
-  "servers.hub.forgetShareConfirm": "要忘记 {name} 吗？Cmdr 不会再列出它。如果它已装载，会保持装载，你的文件也会留在服务器上。",
+  "servers.hub.forgetShareConfirm": "要忘记“{name}”吗？Cmdr 不会再列出它。如果它已装载，会保持装载，你的文件也会留在服务器上。",
   "@servers.hub.forgetShareConfirm": {
-    "sourceHash": "8c14aaa"
+    "sourceHash": "2958dd8"
   },
   "servers.paneState.connecting": "正在连接到 {name}…",
   "@servers.paneState.connecting": {

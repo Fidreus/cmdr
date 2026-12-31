@@ -194,9 +194,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "{name} indexeren?",
+  "indexing.firstConnect.title": "‘{name}’ indexeren?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr kan deze schijf op de achtergrond indexeren, zodat mapgroottes en zoeken hier werken. Dit gebeurt alleen zolang de schijf verbonden is.",
   "@indexing.firstConnect.body": {

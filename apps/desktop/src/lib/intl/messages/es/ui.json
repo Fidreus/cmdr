@@ -296,53 +296,53 @@
   "@ui.toolAsk.eject.title": {
     "sourceHash": "d0d7554"
   },
-  "ui.toolAsk.eject.body": "Esto expulsa {name}.",
+  "ui.toolAsk.eject.body": "Esto expulsa “{name}”.",
   "@ui.toolAsk.eject.body": {
-    "sourceHash": "56a93f1"
+    "sourceHash": "389a964"
   },
-  "ui.toolAsk.eject.bodyWholeDisk": "Esto expulsa todo el disco en el que está {name}, con todos sus volúmenes.",
+  "ui.toolAsk.eject.bodyWholeDisk": "Esto expulsa todo el disco en el que está “{name}”, con todos sus volúmenes.",
   "@ui.toolAsk.eject.bodyWholeDisk": {
-    "sourceHash": "0948b81"
+    "sourceHash": "2c6aaf8"
   },
   "ui.toolAsk.removeServer.title": "¿Quitar este servidor?",
   "@ui.toolAsk.removeServer.title": {
     "sourceHash": "6ec8216"
   },
-  "ui.toolAsk.removeServer.body": "Esto quita {name} de tus servidores guardados.",
+  "ui.toolAsk.removeServer.body": "Esto quita “{name}” de tus servidores guardados.",
   "@ui.toolAsk.removeServer.body": {
-    "sourceHash": "fd047ab"
+    "sourceHash": "86b44c4"
   },
   "ui.toolAsk.indexing.enable.title": "¿Activar la indexación?",
   "@ui.toolAsk.indexing.enable.title": {
     "sourceHash": "ef30ae9"
   },
-  "ui.toolAsk.indexing.enable.body": "Esto activa la indexación de {name} y empieza a analizar su contenido.",
+  "ui.toolAsk.indexing.enable.body": "Esto activa la indexación de “{name}” y empieza a analizar su contenido.",
   "@ui.toolAsk.indexing.enable.body": {
-    "sourceHash": "028739c"
+    "sourceHash": "3f19d63"
   },
   "ui.toolAsk.indexing.disable.title": "¿Desactivar la indexación?",
   "@ui.toolAsk.indexing.disable.title": {
     "sourceHash": "edfb775"
   },
-  "ui.toolAsk.indexing.disable.body": "Esto desactiva la indexación de {name} y conserva lo indexado hasta ahora.",
+  "ui.toolAsk.indexing.disable.body": "Esto desactiva la indexación de “{name}” y conserva lo indexado hasta ahora.",
   "@ui.toolAsk.indexing.disable.body": {
-    "sourceHash": "d9c8371"
+    "sourceHash": "cc42e23"
   },
   "ui.toolAsk.indexing.rescan.title": "¿Volver a analizar este volumen?",
   "@ui.toolAsk.indexing.rescan.title": {
     "sourceHash": "f6e08c5"
   },
-  "ui.toolAsk.indexing.rescan.body": "Esto vuelve a analizar todo el volumen {name}, y puede tardar un rato.",
+  "ui.toolAsk.indexing.rescan.body": "Esto vuelve a analizar todo el volumen “{name}”, y puede tardar un rato.",
   "@ui.toolAsk.indexing.rescan.body": {
-    "sourceHash": "c3484a9"
+    "sourceHash": "272b2cb"
   },
   "ui.toolAsk.indexing.forget.title": "¿Olvidar este índice?",
   "@ui.toolAsk.indexing.forget.title": {
     "sourceHash": "2a861bd"
   },
-  "ui.toolAsk.indexing.forget.body": "Esto elimina el índice de {name}. Los archivos que contiene se quedan donde están.",
+  "ui.toolAsk.indexing.forget.body": "Esto elimina el índice de “{name}”. Los archivos que contiene se quedan donde están.",
   "@ui.toolAsk.indexing.forget.body": {
-    "sourceHash": "f9c5160"
+    "sourceHash": "9258d82"
   },
   "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {¿Copiar este elemento?} many {¿Copiar estos elementos?} other {¿Copiar estos elementos?}}",
   "@ui.toolAsk.pathWrite.copy.title": {

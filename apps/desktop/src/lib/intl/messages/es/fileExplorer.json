@@ -582,21 +582,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {¿Olvidar el servidor {hostName}? Cmdr lo quita de la lista, junto con sus recursos compartidos guardados. No se desconecta nada.} other {¿Olvidar el servidor {hostName}? Cmdr lo quita de la lista, junto con sus recursos compartidos guardados. No se desmonta nada.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {¿Olvidar el servidor “{hostName}”? Cmdr lo quita de la lista, junto con sus recursos compartidos guardados. No se desconecta nada.} other {¿Olvidar el servidor “{hostName}”? Cmdr lo quita de la lista, junto con sus recursos compartidos guardados. No se desmonta nada.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "Cmdr ha olvidado {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "No se ha podido olvidar {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "No se ha podido olvidar “{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Algunos recursos compartidos de {hostName} siguen conectados, así que Cmdr volvería a mostrar el servidor en la lista enseguida. ¿Desconectarlos y olvidar el servidor {hostName}?} other {Algunos recursos compartidos de {hostName} siguen montados, así que Cmdr volvería a mostrar el servidor en la lista enseguida. ¿Desmontarlos y olvidar el servidor {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Algunos recursos compartidos de “{hostName}” siguen conectados, así que Cmdr volvería a mostrar el servidor en la lista enseguida. ¿Desconectarlos y olvidar el servidor “{hostName}”?} other {Algunos recursos compartidos de “{hostName}” siguen montados, así que Cmdr volvería a mostrar el servidor en la lista enseguida. ¿Desmontarlos y olvidar el servidor “{hostName}”?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {Desconectar y olvidar} other {Desmontar y olvidar}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1128,17 +1128,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr ha olvidado la contraseña de {name}. Te la pedirá la próxima vez que abras la copia de seguridad.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr ha olvidado la contraseña de “{name}”. Te la pedirá la próxima vez que abras la copia de seguridad.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr ha bloqueado {name} por ahora, pero la contraseña guardada sigue en el Llavero. Para quitarla del todo, elimínala en Acceso a Llaveros.} windows {Cmdr ha bloqueado {name} por ahora, pero la contraseña guardada sigue en el Administrador de credenciales. Para quitarla del todo, elimínala en el Administrador de credenciales.} linuxGnome {Cmdr ha bloqueado {name} por ahora, pero la contraseña guardada sigue en tu depósito de claves. Para quitarla del todo, elimínala en Contraseñas y claves.} linuxKde {Cmdr ha bloqueado {name} por ahora, pero la contraseña guardada sigue en la cartera de KDE. Para quitarla del todo, elimínala en KWalletManager.} other {Cmdr ha bloqueado {name} por ahora, pero la contraseña guardada sigue en tu llavero. Para quitarla del todo, elimínala en la app de tu llavero.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr ha bloqueado “{name}” por ahora, pero la contraseña guardada sigue en el Llavero. Para quitarla del todo, elimínala en Acceso a Llaveros.} windows {Cmdr ha bloqueado “{name}” por ahora, pero la contraseña guardada sigue en el Administrador de credenciales. Para quitarla del todo, elimínala en el Administrador de credenciales.} linuxGnome {Cmdr ha bloqueado “{name}” por ahora, pero la contraseña guardada sigue en tu depósito de claves. Para quitarla del todo, elimínala en Contraseñas y claves.} linuxKde {Cmdr ha bloqueado “{name}” por ahora, pero la contraseña guardada sigue en la cartera de KDE. Para quitarla del todo, elimínala en KWalletManager.} other {Cmdr ha bloqueado “{name}” por ahora, pero la contraseña guardada sigue en tu llavero. Para quitarla del todo, elimínala en la app de tu llavero.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr no ha podido acceder a {name} ahora mismo, así que la contraseña sigue guardada. Inténtalo de nuevo en un momento.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr no ha podido acceder a “{name}” ahora mismo, así que la contraseña sigue guardada. Inténtalo de nuevo en un momento.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "Para olvidar la contraseña de una copia de seguridad, ábrela primero o pon el cursor en su carpeta “Browse snapshots”.",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2310,9 +2310,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "¿Olvidar {name}? Cmdr corta la conexión y lo quita de la lista. Tus archivos se quedan en el servidor.",
+  "fileExplorer.navigation.forgetServerConfirm": "¿Olvidar “{name}”? Cmdr corta la conexión y lo quita de la lista. Tus archivos se quedan en el servidor.",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr también elimina su lista de las carpetas que has abierto ahí.",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2322,25 +2322,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr no ha podido olvidar {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr no ha podido olvidar “{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "Olvidar la contraseña guardada",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "¿Olvidar la contraseña guardada de {name}? Cmdr te la pedirá la próxima vez que te conectes.",
+  "fileExplorer.navigation.forgetSecretConfirm": "¿Olvidar la contraseña guardada de “{name}”? Cmdr te la pedirá la próxima vez que te conectes.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr no ha podido olvidar la contraseña guardada de {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr no ha podido olvidar la contraseña guardada de “{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "No había ninguna contraseña guardada de {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "No había ninguna contraseña guardada de “{name}”.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "Expulsa solo este volumen. El disco sigue conectado hasta que también se expulsen los demás volúmenes.",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

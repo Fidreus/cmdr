@@ -579,21 +579,21 @@
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {要忘記 {hostName} 嗎？Cmdr 不會再列出這部主機，以及儲存在它底下的共享資料夾。不會中斷任何連線。} other {要忘記 {hostName} 嗎？Cmdr 不會再列出這部主機，以及儲存在它底下的共享資料夾。不會卸除任何東西。}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {要忘記「{hostName}」嗎？Cmdr 不會再列出這部主機，以及儲存在它底下的共享資料夾。不會中斷任何連線。} other {要忘記「{hostName}」嗎？Cmdr 不會再列出這部主機，以及儲存在它底下的共享資料夾。不會卸除任何東西。}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
-    "sourceHash": "274c4b9"
+    "sourceHash": "7cdad4a"
   },
   "fileExplorer.network.browser.hostRemoved": "已忘記 {hostName}",
   "@fileExplorer.network.browser.hostRemoved": {
     "sourceHash": "51e025a"
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "無法忘記 {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "無法忘記「{hostName}」",
   "@fileExplorer.network.browser.hostRemoveFailed": {
-    "sourceHash": "4411547"
+    "sourceHash": "7bff32a"
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {{hostName} 還有一些已連線的共享資料夾，所以 Cmdr 會馬上再次列出這部主機。要中斷這些共享資料夾的連線，並忘記 {hostName} 嗎？} other {{hostName} 還有一些已裝載的共享資料夾，所以 Cmdr 會馬上再次列出這部主機。要卸除這些共享資料夾，並忘記 {hostName} 嗎？}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {「{hostName}」還有一些已連線的共享資料夾，所以 Cmdr 會馬上再次列出這部主機。要中斷這些共享資料夾的連線，並忘記「{hostName}」嗎？} other {「{hostName}」還有一些已裝載的共享資料夾，所以 Cmdr 會馬上再次列出這部主機。要卸除這些共享資料夾，並忘記「{hostName}」嗎？}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
-    "sourceHash": "18d3f8c"
+    "sourceHash": "2ada8c1"
   },
   "fileExplorer.network.browser.disconnectAndForgetButton": "{platform, select, windows {中斷連線並忘記} other {卸除並忘記}}",
   "@fileExplorer.network.browser.disconnectAndForgetButton": {
@@ -1125,17 +1125,17 @@
   "@fileExplorer.restic.snapshot.paths": {
     "sourceHash": "c90db90"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr 已忘記 {name} 的密碼。下次你開啟這個備份時，Cmdr 會再向你要密碼。",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr 已忘記「{name}」的密碼。下次你開啟這個備份時，Cmdr 會再向你要密碼。",
   "@fileExplorer.restic.forgetPassword.forgotten": {
-    "sourceHash": "bd4ac8e"
+    "sourceHash": "5a00d15"
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr 暫時鎖定了 {name}，但鑰匙圈裡還留著已儲存的密碼。要徹底移除，請到「鑰匙圈存取」裡把它刪掉。} windows {Cmdr 暫時鎖定了 {name}，但認證管理員裡還留著已儲存的密碼。要徹底移除，請到「認證管理員」裡把它刪掉。} linuxGnome {Cmdr 暫時鎖定了 {name}，但你的鑰匙圈裡還留著已儲存的密碼。要徹底移除，請到「密碼及加密金鑰」裡把它刪掉。} linuxKde {Cmdr 暫時鎖定了 {name}，但 KDE 錢包裡還留著已儲存的密碼。要徹底移除，請到「KDE 錢包管理員」裡把它刪掉。} other {Cmdr 暫時鎖定了 {name}，但你的鑰匙圈裡還留著已儲存的密碼。要徹底移除，請到你的鑰匙圈 App 裡把它刪掉。}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr 暫時鎖定了「{name}」，但鑰匙圈裡還留著已儲存的密碼。要徹底移除，請到「鑰匙圈存取」裡把它刪掉。} windows {Cmdr 暫時鎖定了「{name}」，但認證管理員裡還留著已儲存的密碼。要徹底移除，請到「認證管理員」裡把它刪掉。} linuxGnome {Cmdr 暫時鎖定了「{name}」，但你的鑰匙圈裡還留著已儲存的密碼。要徹底移除，請到「密碼及加密金鑰」裡把它刪掉。} linuxKde {Cmdr 暫時鎖定了「{name}」，但 KDE 錢包裡還留著已儲存的密碼。要徹底移除，請到「KDE 錢包管理員」裡把它刪掉。} other {Cmdr 暫時鎖定了「{name}」，但你的鑰匙圈裡還留著已儲存的密碼。要徹底移除，請到你的鑰匙圈 App 裡把它刪掉。}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "sourceHash": "52da364"
+    "sourceHash": "53f046a"
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr 剛剛連不上 {name}，所以密碼仍然儲存著。稍後再試一次吧。",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr 剛剛連不上「{name}」，所以密碼仍然儲存著。稍後再試一次吧。",
   "@fileExplorer.restic.forgetPassword.unreachable": {
-    "sourceHash": "bce4808"
+    "sourceHash": "51e8ab8"
   },
   "fileExplorer.restic.forgetPassword.noBackup": "要忘記某個備份的密碼，請先開啟這個備份，或把游標移到它的「Browse snapshots」資料夾上。",
   "@fileExplorer.restic.forgetPassword.noBackup": {
@@ -2303,9 +2303,9 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "sourceHash": "a6bd489"
   },
-  "fileExplorer.navigation.forgetServerConfirm": "要忘記 {name} 嗎？Cmdr 會中斷連線，也不再列出它。你的檔案會留在伺服器上。",
+  "fileExplorer.navigation.forgetServerConfirm": "要忘記「{name}」嗎？Cmdr 會中斷連線，也不再列出它。你的檔案會留在伺服器上。",
   "@fileExplorer.navigation.forgetServerConfirm": {
-    "sourceHash": "6a43f67"
+    "sourceHash": "9ab8d70"
   },
   "fileExplorer.navigation.forgetServerVisits": "Cmdr 也會刪除你在那裡開啟過的資料夾列表。",
   "@fileExplorer.navigation.forgetServerVisits": {
@@ -2315,25 +2315,25 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "sourceHash": "6d79654"
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr 無法忘記 {name}。",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr 無法忘記「{name}」。",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
-    "sourceHash": "f7c6c64"
+    "sourceHash": "94d153e"
   },
   "fileExplorer.navigation.forgetSecretConfirmTitle": "忘記已儲存的密碼",
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "sourceHash": "ed68566"
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "要忘記 {name} 已儲存的密碼嗎？下次連線時 Cmdr 會再問你一次。",
+  "fileExplorer.navigation.forgetSecretConfirm": "要忘記「{name}」已儲存的密碼嗎？下次連線時 Cmdr 會再問你一次。",
   "@fileExplorer.navigation.forgetSecretConfirm": {
-    "sourceHash": "300d043"
+    "sourceHash": "c71ea39"
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr 無法忘記 {name} 已儲存的密碼。",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr 無法忘記「{name}」已儲存的密碼。",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
-    "sourceHash": "b7a15b2"
+    "sourceHash": "66d82ed"
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "{name} 沒有已儲存的密碼。",
+  "fileExplorer.navigation.forgetSecretNoneToast": "「{name}」沒有已儲存的密碼。",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
-    "sourceHash": "3d40a09"
+    "sourceHash": "22c1792"
   },
   "fileExplorer.navigation.ejectOneVolumeTooltip": "只退出這個卷宗。在其他卷宗也退出之前，磁碟機會保持連接。",
   "@fileExplorer.navigation.ejectOneVolumeTooltip": {

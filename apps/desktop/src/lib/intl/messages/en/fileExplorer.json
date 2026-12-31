@@ -919,7 +919,7 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
   },
-  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Forget {hostName}? Cmdr stops listing it and the shares saved under it. Nothing gets disconnected.} other {Forget {hostName}? Cmdr stops listing it and the shares saved under it. Nothing gets unmounted.}}",
+  "fileExplorer.network.browser.removeHostConfirm": "{platform, select, windows {Forget “{hostName}”? Cmdr stops listing it and the shares saved under it. Nothing gets disconnected.} other {Forget “{hostName}”? Cmdr stops listing it and the shares saved under it. Nothing gets unmounted.}}",
   "@fileExplorer.network.browser.removeHostConfirm": {
     "description": "Confirmation dialog message before forgetting a saved server the user added by hand, so the Servers list no longer shows it. Forgetting drops only Cmdr’s saved entry: nothing is deleted or unmounted. The Windows branch says \"disconnected\", Windows' word for detaching a network share; the macOS and Linux branch says \"unmounted\". {hostName} is the server’s name.",
     "placeholders": {
@@ -937,7 +937,7 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
   },
-  "fileExplorer.network.browser.hostRemoveFailed": "Couldn’t forget {hostName}",
+  "fileExplorer.network.browser.hostRemoveFailed": "Couldn’t forget “{hostName}”",
   "@fileExplorer.network.browser.hostRemoveFailed": {
     "description": "Toast when forgetting a saved server didn’t work, so it stays in the Servers list. {hostName} is the server’s name.",
     "placeholders": {
@@ -946,7 +946,7 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
   },
-  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Some of {hostName}’s shares are still connected, so Cmdr would list it again right away. Disconnect them and forget {hostName}?} other {Some of {hostName}’s shares are still mounted, so Cmdr would list it again right away. Unmount them and forget {hostName}?}}",
+  "fileExplorer.network.browser.removeMountedHostConfirm": "{platform, select, windows {Some shares on “{hostName}” are still connected, so Cmdr would list it again right away. Disconnect them and forget “{hostName}”?} other {Some shares on “{hostName}” are still mounted, so Cmdr would list it again right away. Unmount them and forget “{hostName}”?}}",
   "@fileExplorer.network.browser.removeMountedHostConfirm": {
     "description": "Confirmation dialog message before forgetting a saved server while one or more of its shares are still mounted (by Cmdr, Finder, or anything else). Cmdr lists every server a mounted share comes from, so forgetting it alone would bring it right back; confirming first unmounts its shares, then forgets it. The Windows branch says \"connected\"/\"Disconnect\", Windows' words for attached network shares; the macOS and Linux branch says \"mounted\"/\"Unmount\". {hostName} is the server’s name.",
     "placeholders": {
@@ -1756,21 +1756,21 @@
     },
     "visibility": "tooltip"
   },
-  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr forgot the password for {name}. You’ll be asked for it next time you open it.",
+  "fileExplorer.restic.forgetPassword.forgotten": "Cmdr forgot the password for “{name}”. You’ll be asked for it next time you open it.",
   "@fileExplorer.restic.forgetPassword.forgotten": {
     "description": "Success toast after the user ran the “Forget backup password” command on a restic backup (a folder of encrypted backups made with the restic tool). Cmdr removed the password it had saved in the system’s password store (the Keychain on macOS, Credential Manager on Windows, the keyring on Linux) and locked the backup again, so opening it asks for the password. Keep \"Cmdr\" as is (the app’s name).",
     "placeholders": {
       "name": "the backup folder’s name, for example \"test-restic-repo\" (never translated)"
     }
   },
-  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr locked {name} for now, but Keychain kept its saved password. To remove it for good, delete it in Keychain Access.} windows {Cmdr locked {name} for now, but Credential Manager kept its saved password. To remove it for good, delete it in Credential Manager.} linuxGnome {Cmdr locked {name} for now, but your keyring kept its saved password. To remove it for good, delete it in Passwords and Keys.} linuxKde {Cmdr locked {name} for now, but KDE Wallet kept its saved password. To remove it for good, delete it in KWalletManager.} other {Cmdr locked {name} for now, but your keyring kept its saved password. To remove it for good, delete it in your keyring app.}}",
+  "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr locked “{name}” for now, but Keychain kept its saved password. To remove it for good, delete it in Keychain Access.} windows {Cmdr locked “{name}” for now, but Credential Manager kept its saved password. To remove it for good, delete it in Credential Manager.} linuxGnome {Cmdr locked “{name}” for now, but your keyring kept its saved password. To remove it for good, delete it in Passwords and Keys.} linuxKde {Cmdr locked “{name}” for now, but KDE Wallet kept its saved password. To remove it for good, delete it in KWalletManager.} other {Cmdr locked “{name}” for now, but your keyring kept its saved password. To remove it for good, delete it in your keyring app.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
     "description": "Warning toast after the user ran the “Forget backup password” command on a restic backup, when the system’s password store wouldn’t let Cmdr delete the saved password (a locked keychain, or the user said no to a system prompt). The backup is locked until Cmdr restarts, but the next launch will find the password again. In each branch, use the names that OS shows in your language for its password store and the app that manages it: Keychain and Keychain Access on macOS, Credential Manager on Windows, the keyring on Linux. Avoid the words \"error\" and \"failed\". The `linuxGnome` branch names GNOME’s password app, “Passwords and Keys” (use the name GNOME gives it in your language), and the `linuxKde` branch KDE’s store and manager: KDE Wallet (use the name KDE’s own translation gives it in your language) and KWalletManager (an app name: keep it, or use the launcher name KDE’s own translation gives it in your language).",
     "placeholders": {
       "name": "the backup folder’s name, for example \"test-restic-repo\" (never translated)"
     }
   },
-  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr couldn’t reach {name} just now, so its password stays saved. Try again in a moment.",
+  "fileExplorer.restic.forgetPassword.unreachable": "Cmdr couldn’t reach “{name}” just now, so its password stays saved. Try again in a moment.",
   "@fileExplorer.restic.forgetPassword.unreachable": {
     "description": "Warning toast after the user ran the “Forget backup password” command on a restic backup, when Cmdr couldn’t get to the backup (for example its network drive dropped). Nothing changed: the password is still saved. Avoid the words \"error\" and \"failed\". Keep \"Cmdr\" as is (the app’s name).",
     "placeholders": {
@@ -3643,7 +3643,7 @@
   "@fileExplorer.navigation.forgetPasswordConfirmButton": {
     "description": "The confirming button of the “Forget saved password” alert (title fileExplorer.navigation.forgetSecretConfirmTitle): it removes the saved password from the system’s password store and keeps the server. VERB, imperative, one word. Use the verb your language uses in the title and the menu item “Forget saved password”; where your language clears a saved password with a different verb than it forgets a server (Chinese 清除), use that verb here."
   },
-  "fileExplorer.navigation.forgetServerConfirm": "Forget {name}? Cmdr drops the connection and stops listing it. Your files stay on the server.",
+  "fileExplorer.navigation.forgetServerConfirm": "Forget “{name}”? Cmdr drops the connection and stops listing it. Your files stay on the server.",
   "@fileExplorer.navigation.forgetServerConfirm": {
     "description": "Body of the confirmation dialog shown before Cmdr removes a saved server. The last sentence is the reassurance that matters: forgetting is a local act, nothing on the server is touched.",
     "placeholders": {
@@ -3658,7 +3658,7 @@
   "@fileExplorer.navigation.forgetPasswordToo": {
     "description": "Checkbox in the Forget server confirmation, checked by default: when checked, the password Cmdr saved for that server is deleted too. Sentence case, no final period."
   },
-  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr couldn’t forget {name}.",
+  "fileExplorer.navigation.forgetServerRefusedToast": "Cmdr couldn’t forget “{name}”.",
   "@fileExplorer.navigation.forgetServerRefusedToast": {
     "description": "Toast shown when removing a saved server didn't go through.",
     "placeholders": {
@@ -3669,21 +3669,21 @@
   "@fileExplorer.navigation.forgetSecretConfirmTitle": {
     "description": "Title of the confirmation dialog shown before Cmdr forgets a server's remembered password. VERB phrase: the action the user is confirming."
   },
-  "fileExplorer.navigation.forgetSecretConfirm": "Forget the saved password for {name}? Cmdr asks for it the next time you connect.",
+  "fileExplorer.navigation.forgetSecretConfirm": "Forget the saved password for “{name}”? Cmdr asks for it the next time you connect.",
   "@fileExplorer.navigation.forgetSecretConfirm": {
     "description": "Body of the confirmation dialog shown before Cmdr forgets a server's remembered password, which lives in the system’s password store (the Keychain on macOS, Credential Manager on Windows, the keyring on Linux). The server itself stays saved.",
     "placeholders": {
       "name": "the server's display name, like \"Testnas\""
     }
   },
-  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr couldn’t forget the saved password for {name}.",
+  "fileExplorer.navigation.forgetSecretRefusedToast": "Cmdr couldn’t forget the saved password for “{name}”.",
   "@fileExplorer.navigation.forgetSecretRefusedToast": {
     "description": "Toast shown when removing a server's remembered password didn't go through.",
     "placeholders": {
       "name": "the server's display name, like \"Testnas\""
     }
   },
-  "fileExplorer.navigation.forgetSecretNoneToast": "There was no saved password for {name}.",
+  "fileExplorer.navigation.forgetSecretNoneToast": "There was no saved password for “{name}”.",
   "@fileExplorer.navigation.forgetSecretNoneToast": {
     "description": "Toast shown after the user confirmed \"Forget saved password\" on a server that turned out to have none stored. Matter-of-fact, past tense, no apology: nothing went wrong and nothing needed doing.",
     "placeholders": {

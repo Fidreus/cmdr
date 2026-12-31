@@ -194,9 +194,9 @@
   "@indexing.memoryStop.paused": {
     "sourceHash": "32d225a"
   },
-  "indexing.firstConnect.title": "¿Indexar {name}?",
+  "indexing.firstConnect.title": "¿Indexar “{name}”?",
   "@indexing.firstConnect.title": {
-    "sourceHash": "0734a24"
+    "sourceHash": "22398a8"
   },
   "indexing.firstConnect.body": "Cmdr puede indexar esta unidad en segundo plano para que aquí funcionen los tamaños de carpetas y la búsqueda. Solo se ejecuta mientras la unidad está conectada.",
   "@indexing.firstConnect.body": {

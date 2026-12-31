@@ -261,7 +261,7 @@ describe('forget', () => {
     await actions().forget(savedHostRow)
     expect(confirmWithCheckbox).toHaveBeenCalledWith({
       message:
-        'Forget Attic NAS? Cmdr stops listing it and the shares saved under it. Nothing gets unmounted.\n\n' +
+        'Forget “Attic NAS”? Cmdr stops listing it and the shares saved under it. Nothing gets unmounted.\n\n' +
         'Cmdr also deletes its list of the folders you opened there.',
       title: 'Forget server',
       confirmLabel: 'Forget',
@@ -349,7 +349,7 @@ describe('forget', () => {
     expect(confirmWithCheckbox).toHaveBeenCalledWith(
       expect.objectContaining({
         message:
-          'Some of Attic NAS’s shares are still mounted, so Cmdr would list it again right away. Unmount them and forget Attic NAS?\n\nCmdr also deletes its list of the folders you opened there.',
+          'Some shares on “Attic NAS” are still mounted, so Cmdr would list it again right away. Unmount them and forget “Attic NAS”?\n\nCmdr also deletes its list of the folders you opened there.',
         confirmLabel: 'Unmount and forget',
       }),
     )
@@ -782,7 +782,7 @@ describe('forgetSavedShare', () => {
   it('says that the list of opened folders goes too, before it forgets the share', async () => {
     await forgetSavedShare('smb-testnas-archive', 'archive')
     expect(confirmDialog).toHaveBeenCalledExactlyOnceWith(
-      'Forget archive? Cmdr stops listing it. If it’s mounted, it stays mounted, and your files stay on the server.\n\n' +
+      'Forget “archive”? Cmdr stops listing it. If it’s mounted, it stays mounted, and your files stay on the server.\n\n' +
         'Cmdr also deletes its list of the folders you opened there.',
       'Forget share',
       'Forget',
