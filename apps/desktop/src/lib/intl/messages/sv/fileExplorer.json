@@ -1060,6 +1060,10 @@
   "@fileExplorer.readOnly.deviceMessage": {
     "sourceHash": "5582a47"
   },
+  "fileExplorer.readOnly.deviceSourceMessage": "”{name}” är skrivskyddad. Du kan kopiera filer från den, men inte flytta ut dem.",
+  "@fileExplorer.readOnly.deviceSourceMessage": {
+    "sourceHash": "60a24c1"
+  },
   "fileExplorer.readOnly.gitPortalTitle": "Skrivskyddad git-portal",
   "@fileExplorer.readOnly.gitPortalTitle": {
     "sourceHash": "d4bd9c1"

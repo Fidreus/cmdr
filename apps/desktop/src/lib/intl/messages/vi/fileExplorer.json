@@ -1060,6 +1060,10 @@
   "@fileExplorer.readOnly.deviceMessage": {
     "sourceHash": "5582a47"
   },
+  "fileExplorer.readOnly.deviceSourceMessage": "“{name}” ở chế độ chỉ đọc. Bạn có thể sao chép tệp từ nó, nhưng không thể di chuyển tệp ra ngoài.",
+  "@fileExplorer.readOnly.deviceSourceMessage": {
+    "sourceHash": "60a24c1"
+  },
   "fileExplorer.readOnly.gitPortalTitle": "Cổng git chỉ đọc",
   "@fileExplorer.readOnly.gitPortalTitle": {
     "sourceHash": "d4bd9c1"

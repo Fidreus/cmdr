@@ -1060,6 +1060,10 @@
   "@fileExplorer.readOnly.deviceMessage": {
     "sourceHash": "5582a47"
   },
+  "fileExplorer.readOnly.deviceSourceMessage": "“{name}” é somente leitura. Você pode copiar arquivos dele, mas não movê-los para fora.",
+  "@fileExplorer.readOnly.deviceSourceMessage": {
+    "sourceHash": "60a24c1"
+  },
   "fileExplorer.readOnly.gitPortalTitle": "Portal git somente leitura",
   "@fileExplorer.readOnly.gitPortalTitle": {
     "sourceHash": "d4bd9c1"

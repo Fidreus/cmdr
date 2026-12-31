@@ -1057,6 +1057,10 @@
   "@fileExplorer.readOnly.deviceMessage": {
     "sourceHash": "5582a47"
   },
+  "fileExplorer.readOnly.deviceSourceMessage": "「{name}」是唯讀的。你可以從它複製檔案出來，但無法把檔案移出。",
+  "@fileExplorer.readOnly.deviceSourceMessage": {
+    "sourceHash": "60a24c1"
+  },
   "fileExplorer.readOnly.gitPortalTitle": "唯讀 git 入口",
   "@fileExplorer.readOnly.gitPortalTitle": {
     "sourceHash": "d4bd9c1"

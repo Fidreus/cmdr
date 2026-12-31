@@ -681,7 +681,7 @@ describe('openTransferDialog', () => {
     await create(access, dialogs).openTransferDialog('move', { initiator: 'user' })
     expect(dialogs.showAlert).toHaveBeenCalledWith(
       'Read-only device',
-      '“Test image” is read-only. You can copy files from it, but not to it.',
+      '“Test image” is read-only. You can copy files from it, but not move them out.',
     )
     expect(dialogs.showTransfer).not.toHaveBeenCalled()
 

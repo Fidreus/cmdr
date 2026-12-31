@@ -96,6 +96,7 @@ describe('isSameVolume', () => {
 describe('pickDropOperation', () => {
   const baseOpts = {
     sourcePath: '/Users/a/file.txt',
+    sourceLetsNothingGo: false,
     sourceInsideArchive: false,
     targetInsideArchive: false,
     targetPath: '/Users/b',
@@ -113,6 +114,13 @@ describe('pickDropOperation', () => {
     expect(pickDropOperation({ ...outOfZip, modifiers: noMods })).toBe('copy')
     // Move is still a held key away (Cmd or Shift on a Mac).
     expect(pickDropOperation({ ...outOfZip, modifiers: { ...noMods, cmdHeld: true } })).toBe('move')
+  })
+
+  it('copies from a place that takes nothing away, whatever key is held', () => {
+    const fromImage = { ...baseOpts, sourceLetsNothingGo: true }
+    expect(pickDropOperation({ ...fromImage, modifiers: noMods })).toBe('copy')
+    expect(pickDropOperation({ ...fromImage, modifiers: { ...noMods, cmdHeld: true } })).toBe('copy')
+    expect(pickDropOperation({ ...fromImage, modifiers: { ...noMods, shiftHeld: true } })).toBe('copy')
   })
 
   it('defaults to Copy into an archive, though the archive sits on the same volume', () => {

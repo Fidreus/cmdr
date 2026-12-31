@@ -23,7 +23,12 @@ import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import type { ClipboardReadResult, MoveDoubt } from '#lib/tauri-commands/index.js'
 import type { TransferOperationType } from '../../types'
 import { buildTransferPropsFromDroppedPaths, getCommonParentPath } from './transfer-operations'
-import { checkTransferDestinationGuard, checkTransferSourceGuard, sourceVolumeIdOrToast } from './transfer-entry'
+import {
+  checkMoveSourceGuard,
+  checkTransferDestinationGuard,
+  checkTransferSourceGuard,
+  sourceVolumeIdOrToast,
+} from './transfer-entry'
 import { operationStartIsBlocked } from './operation-start-gate'
 import { readPressedRows } from '../listing/pressed-rows'
 import { breadcrumbDisplayPath } from '../chrome/breadcrumb-bar'
@@ -217,6 +222,18 @@ export function createClipboardOperations(
   }
 
   /**
+   * Whether nothing can be taken away from the rows' place, after saying why: the paste would only be
+   * refused later, in another folder. `path` is the pane's folder, `undefined` for a search's rows, which
+   * only share a volume. ❗ A cut alone: a copy leaves the originals where they are.
+   */
+  function refusedAsCut(volumeId: string, path: string | undefined): boolean {
+    const source = checkMoveSourceGuard(volumeId, path, access.getVolumes())
+    if (source.ok) return false
+    addToast(source.alert.message, { level: 'info', id: COPY_TOAST_ID })
+    return true
+  }
+
+  /**
    * The paths a copy or cut puts on the clipboard: the selection, else the cursor
    * row, read only while the rows are the ones the pane applied. A watcher insert
    * above them renumbers the rows, and the old numbers would put the neighbor on
@@ -330,13 +347,16 @@ export function createClipboardOperations(
       // there's no backend listing to ask.
       const snapshotClip = getSnapshotClipboardPaths()
       if (snapshotClip) {
-        await putOnClipboard(intent, getSnapshot(snapshotClip.snapshotId)?.volumeId ?? '', snapshotClip.paths)
+        const volumeId = getSnapshot(snapshotClip.snapshotId)?.volumeId ?? ''
+        if (intent === 'cut' && refusedAsCut(volumeId, undefined)) return
+        await putOnClipboard(intent, volumeId, snapshotClip.paths)
         return
       }
 
       const state = getClipboardPaneState()
       if (!state) return
       if (refusedAsSource(state)) return
+      if (intent === 'cut' && refusedAsCut(state.volumeId, state.path)) return
 
       const copyOutHint = routedCopyOutHint(state.volumeId, state.path)
       if (copyOutHint) {

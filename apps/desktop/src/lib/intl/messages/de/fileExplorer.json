@@ -1061,6 +1061,10 @@
   "@fileExplorer.readOnly.deviceMessage": {
     "sourceHash": "5582a47"
   },
+  "fileExplorer.readOnly.deviceSourceMessage": "„{name}“ ist schreibgeschützt. Du kannst Dateien davon kopieren, aber nicht wegbewegen.",
+  "@fileExplorer.readOnly.deviceSourceMessage": {
+    "sourceHash": "60a24c1"
+  },
   "fileExplorer.readOnly.gitPortalTitle": "Schreibgeschütztes Git-Portal",
   "@fileExplorer.readOnly.gitPortalTitle": {
     "sourceHash": "d4bd9c1"

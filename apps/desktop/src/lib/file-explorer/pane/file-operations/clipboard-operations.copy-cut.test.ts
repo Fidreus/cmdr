@@ -300,16 +300,48 @@ describe('cutToClipboard', () => {
     expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
   })
 
-  it('refuses cut inside the virtual `.git` portal and points at F5/F6', async () => {
-    const access = buildAccess({ volumeId: 'root', path: '/x/repo/.git/commits/abc1234' })
+  it.each([
+    ['a tar', '/x/foo.tar/inner', 'only zip archives can be edited'],
+    ['a disk image Cmdr opened', '/x/foo.dmg/inner', 'You can copy files from it'],
+    ['the virtual `.git` portal', '/x/repo/.git/commits/abc1234', 'browse and copy from them, but not change them'],
+  ])('says at once that nothing can be cut out of %s, and names no move key', async (_, path, why) => {
+    await createClipboardOperations(buildAccess({ volumeId: 'root', path }), buildDialogs()).cutToClipboard()
 
-    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
-
-    expect(addToastSpy).toHaveBeenCalledWith('To copy files out of a git snapshot, use F5 to copy or F6 to move.', {
+    expect(addToastSpy).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(why), {
       level: 'info',
       id: 'clipboard-copy',
     })
+    expect(addToastSpy).not.toHaveBeenCalledWith(expect.stringContaining('F6'), expect.anything())
     expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
+  })
+
+  it('refuses a cut on a read-only volume at once, and still copies from it', async () => {
+    const image = { id: 'image', name: 'Test image', path: '/Volumes/Test image', mountIsReadOnly: true }
+    const access = buildAccess({ volumeId: 'image', path: '/Volumes/Test image', volumes: [image] })
+    const ops = createClipboardOperations(access, buildDialogs())
+
+    await ops.cutToClipboard()
+    expect(addToastSpy).toHaveBeenCalledExactlyOnceWith(
+      '“Test image” is read-only. You can copy files from it, but not move them out.',
+      { level: 'info', id: 'clipboard-copy' },
+    )
+    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
+
+    await ops.copyToClipboard()
+    expect(copyPathsToClipboardSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a cut of search results from a read-only volume', async () => {
+    resolveSnapshotPathsSpy.mockReturnValue(['/Volumes/Test image/a.txt'])
+    getSnapshotSpy.mockReturnValue({ volumeId: 'image' })
+    const image = { id: 'image', name: 'Test image', path: '/Volumes/Test image', mountIsReadOnly: true }
+    const paneRef = buildPaneRef({ currentPath: 'search-results://sr-1' })
+    const access = buildAccess({ paneRef, volumeId: 'search-results', volumes: [image] })
+
+    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
+
+    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
+    expect(addToastSpy).toHaveBeenCalledWith(expect.stringContaining('not move them out'), expect.anything())
   })
 })
 

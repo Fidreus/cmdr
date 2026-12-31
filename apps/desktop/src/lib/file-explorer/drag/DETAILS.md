@@ -447,9 +447,13 @@ Key files:
     paths), so the two can't diverge. **Gotcha**: the overlay once read the pasteboard path while the drop read the
     recorded volume's root, so a drag out of a zip showed Copy and then opened the Move dialog; and an MTP self-drag the
     reverse.
+  - **From a place nothing can be taken away from, always Copy** (`sourceLetsNothingGo`, by
+    `transfer-entry.ts::letsNothingGo`: inside a disk image, a tar, a git or restic snapshot, or on a read-only drive or
+    share), whatever key is held and whatever Windows' drop menu answers, as Finder does. The dialog grays Move out and
+    says why. A camera over MTP is no such place (`checkMoveSourceGuard`).
   - **Out of an archive defaults to Copy** (`sourceInsideArchive`, by the recorded paths: a pasteboard path of an
     archive entry names no archive). The archive's drive is the target's, but taking a file out isn't a move on one
-    disk, and only a zip can give one up. Cmd or Shift still forces Move.
+    disk, and only a zip can give one up. Cmd or Shift still forces Move out of a zip.
   - **Into an archive defaults to Copy** too (`targetInsideArchive`: the WIDE `pathCrossesArchiveBoundary`, so a drop
     onto a `.zip` row counts as well as one inside an open zip). A Move would take the original off the disk, which
     Finder never does when adding to an archive. Cmd or Shift still forces Move.

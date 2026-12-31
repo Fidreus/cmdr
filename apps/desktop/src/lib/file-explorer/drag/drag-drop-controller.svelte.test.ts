@@ -569,6 +569,24 @@ describe('drag-drop-controller', () => {
       expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
     })
 
+    it.each([
+      ['a tar', '/Users/x/backup.tar/a.txt'],
+      ['a git snapshot', '/Users/x/repo/.git/commits/abc1234/a.txt'],
+    ])('copies out of %s with the move key held too, and the drag label said so first', async (_, inside) => {
+      resolveDropTargetSpy.mockReturnValue(folderTarget('/Users/x/dest', 'right'))
+      getIsDraggingFromSelfSpy.mockReturnValue(true)
+      getSelfDragIdentitySpy.mockReturnValue({ sourceVolumeId: 'root', sourcePaths: [inside], startedAt: 1 })
+      getModifierStateSpy.mockReturnValue({ altHeld: false, cmdHeld: true, ctrlHeld: false, shiftHeld: false })
+      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
+
+      controller.handleDragOver({ x: 5, y: 5 })
+      expect(lastOverlayArgs()[4]).toBe('copy')
+
+      controller.handleDrop([inside], { x: 5, y: 5 })
+      await flushDrop()
+      expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
+    })
+
     it('calls a self-drag self, so drag is readable as an input path', () => {
       resolveDropTargetSpy.mockReturnValue(folderTarget(EXT_VOL_PATH, 'right'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)

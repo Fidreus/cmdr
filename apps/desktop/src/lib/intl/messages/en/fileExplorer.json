@@ -1671,6 +1671,14 @@
       "name": "the display name of the read-only device"
     }
   },
+  "fileExplorer.readOnly.deviceSourceMessage": "“{name}” is read-only. You can copy files from it, but not move them out.",
+  "@fileExplorer.readOnly.deviceSourceMessage": {
+    "description": "Why files can’t be cut or moved off a read-only drive, disk image, or network share: a toast on Cut, an alert on Move, and the reason a grayed-out Move gives. The sibling of fileExplorer.readOnly.deviceMessage, which is about files going there; keep the first sentence worded alike.",
+    "placeholders": {
+      "name": "the drive’s or share’s display name"
+    }
+  },
+
   "fileExplorer.readOnly.gitPortalTitle": "Read-only git portal",
   "@fileExplorer.readOnly.gitPortalTitle": {
     "description": "Alert dialog title shown when the user tries a write action (rename, create, delete, paste) inside the virtual `.git` portal, where Cmdr shows a repository’s branches, tags, and commits as browsable folders. \"git\" is the version-control tool name; keep it. \"portal\" is Cmdr’s name for that virtual-folder view, matching the Settings > File systems > Git toggle."

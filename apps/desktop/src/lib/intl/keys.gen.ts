@@ -3429,6 +3429,7 @@ export type MessageKey =
   | 'fileExplorer.readOnly.archiveTitle'
   | 'fileExplorer.readOnly.deleteMessage'
   | 'fileExplorer.readOnly.deviceMessage'
+  | 'fileExplorer.readOnly.deviceSourceMessage'
   | 'fileExplorer.readOnly.deviceTitle'
   | 'fileExplorer.readOnly.diskImageMessage'
   | 'fileExplorer.readOnly.diskImageTitle'

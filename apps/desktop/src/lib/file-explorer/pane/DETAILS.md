@@ -835,7 +835,9 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
   `readOnlyRefusal`'s kind-worded alert, which is the last line for a shortcut bound outside the bar.
 - **Clipboard** (`clipboard-operations.ts`): the snapshot-clip path gate off `kind === 'search-results'`, and the routed
   copy-out refusals off `routedCopyOutHint`, which maps `kind === 'archive'` / `'git-portal'` / `'restic'` to their own
-  "use F5" toast (a routed path isn't OS-resolvable, so the system clipboard can't carry it).
+  "use F5" toast (a routed path isn't OS-resolvable, so the system clipboard can't carry it). **⌘X asks
+  `checkMoveSourceGuard` first**, as F6 does: from a read-only place it says so at once (`refusedAsCut`), ❌ not at the
+  paste. ⌘C never asks.
 
   **Every other row goes on the clipboard, one of two ways, and its PATH decides which** (`putOnClipboard`,
   `#lib/path/canonical.ts::isPlainFilesystemPath`): a plain filesystem path as a file any app pastes, anything else

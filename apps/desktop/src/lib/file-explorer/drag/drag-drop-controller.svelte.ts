@@ -35,6 +35,7 @@ import {
   type DropVerdict,
 } from './drop-destination'
 import { createDropTransfer } from './drop-transfer'
+import { letsNothingGo } from '../pane/file-operations/transfer-entry'
 import { createTabSpring, type HoveredTab } from './tab-spring'
 import { pathCrossesArchiveBoundary, pathInsideArchive } from '../pane/volume/archive-paths'
 import { isForcedCopyDrag, pickDropOperation, type ModifierState } from './drop-operation'
@@ -380,6 +381,10 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     })
   }
 
+  function nothingLeaves(source: DragSource): boolean {
+    return letsNothingGo({ volumeId: source.identity?.sourceVolumeId, paths: source.paths }, access.getVolumes())
+  }
+
   /** The operation a drop on `target` runs, for the overlay's label and the drop alike. */
   function operationFor(
     target: DropTarget | null,
@@ -390,6 +395,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     const targetPath = targetPathOf(target)
     return pickDropOperation({
       sourcePath: operationSourcePath(source.identity, paths),
+      sourceLetsNothingGo: nothingLeaves(source),
       // Judged by the recorded paths of a self-drag: a pasteboard path of an archive entry names no archive.
       sourceInsideArchive: source.paths.some(pathInsideArchive),
       targetPath,
@@ -528,7 +534,8 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     if (rightButton && convention('rightDrag') === 'asksOnDrop') {
       void askDropChoice(position, operation).then((choice) => {
         if (choice === null) report('cancelled')
-        else transfer(choice === 'noMenu' ? operation : choice)
+        // The menu offers Move whatever the items' place; the dialog then says why it's a copy.
+        else transfer(choice === 'noMenu' || nothingLeaves(source) ? operation : choice)
       })
       return
     }

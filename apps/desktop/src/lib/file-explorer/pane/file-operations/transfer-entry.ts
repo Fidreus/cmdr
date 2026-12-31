@@ -20,6 +20,7 @@ import { findVolumeIdForPath } from '../../drag/drop-operation'
 import { getCommonParentPath, getDestinationVolumeInfo } from './transfer-operations'
 import { capabilitiesForPane, type VolumeKind } from '../volume/volume-capabilities'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { parentOrRoot } from '#lib/path/grammar.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import { readOnlyArchiveAlert } from './read-only-archive-alert'
@@ -99,15 +100,17 @@ export function checkTransferDestinationGuard(
     }
   }
 
-  const alert = readOnlyPlaceAlert(destVolumeId, volumes, destPath)
+  const alert = readOnlyPlaceAlert('destination', destVolumeId, volumes, destPath)
   return alert === null ? { ok: true } : { ok: false, alert }
 }
 
 /**
  * Why nothing can go into this place, nor be taken away from it, or `null` where both can. A move out of
- * one would have to delete the original there, so it asks this about its SOURCE too.
+ * one would have to delete the original there, so it asks this about its SOURCE too, where a drive's
+ * words are about taking away.
  */
 function readOnlyPlaceAlert(
+  role: 'source' | 'destination',
   volumeId: string,
   volumes: VolumeInfo[],
   path: string | undefined,
@@ -136,7 +139,10 @@ function readOnlyPlaceAlert(
   if (volume?.mountIsReadOnly) {
     return {
       title: tString('fileExplorer.readOnly.deviceTitle'),
-      message: tString('fileExplorer.readOnly.deviceMessage', { name: volume.name }),
+      message:
+        role === 'source'
+          ? tString('fileExplorer.readOnly.deviceSourceMessage', { name: volume.name })
+          : tString('fileExplorer.readOnly.deviceMessage', { name: volume.name }),
     }
   }
   return null
@@ -162,7 +168,7 @@ export function checkTransferSourceGuard(
 }
 
 /**
- * {@link checkTransferSourceGuard} for a MOVE, whose originals go: a read-only place (inside a disk image,
+ * {@link checkTransferSourceGuard} for a MOVE (F6, ⌘X, a drag), whose originals go: a read-only place (inside a disk image,
  * a tar, a git snapshot, a write-protected stick) refuses before the dialog, ❌ not after Enter.
  *
  * ❗ A camera or phone over MTP doesn't: its `mountIsReadOnly` says only that it takes no new files, and
@@ -176,7 +182,7 @@ export function checkMoveSourceGuard(
   const source = checkTransferSourceGuard(sourceVolumeId, sourcePath)
   if (!source.ok) return source
   if (capabilitiesForPane(sourceVolumeId, sourcePath).kind === 'mtp') return source
-  const alert = readOnlyPlaceAlert(sourceVolumeId, volumes, sourcePath)
+  const alert = readOnlyPlaceAlert('source', sourceVolumeId, volumes, sourcePath)
   return alert === null ? source : { ok: false, alert }
 }
 
@@ -185,7 +191,23 @@ export function checkMoveSourceGuard(
  * opens, or `null` where a move can be picked too.
  */
 export function whyNoMoveFrom(sourceVolumeId: string, volumes: VolumeInfo[], sourcePath: string): string | null {
-  return readOnlyPlaceAlert(sourceVolumeId, volumes, sourcePath)?.message ?? null
+  return readOnlyPlaceAlert('source', sourceVolumeId, volumes, sourcePath)?.message ?? null
+}
+
+/**
+ * Whether nothing can be taken away from where a drag's items are, by the rule of {@link checkMoveSourceGuard}.
+ * `volumeId` is a self-drag's recorded volume; another app's drag has none, and its paths tell. One drag's
+ * items share a folder, or a search's volume, so the first one answers for all.
+ */
+export function letsNothingGo(
+  { volumeId, paths }: { volumeId: string | undefined; paths: string[] },
+  volumes: VolumeInfo[],
+): boolean {
+  const first = paths.at(0)
+  if (first === undefined) return false
+  const real = volumes.filter((v) => v.category !== 'favorite')
+  const id = volumeId ?? findVolumeIdForPath(first, real)
+  return id !== null && !checkMoveSourceGuard(id, parentOrRoot(first), volumes).ok
 }
 
 /** Why a pane of `kind` gives nothing to copy, in its own words. */

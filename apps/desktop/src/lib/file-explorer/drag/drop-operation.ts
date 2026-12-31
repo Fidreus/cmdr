@@ -1,5 +1,7 @@
 // Picks the operation (move or copy) for a drag-and-drop drop, following the platform's file
 // manager (the `dropModifiers` convention):
+//   - From a place nothing can be taken away from (a disk image, a tar, a read-only drive) → Copy,
+//     whatever is held, as Finder does
 //   - macOS (Finder): Option copies (beats the rest), Cmd or Shift moves (Shift is an
 //     accelerator for people coming from Windows)
 //   - Windows (Explorer) and Linux: Ctrl copies (beats Shift: Ctrl+Shift is their link, which
@@ -84,6 +86,8 @@ function isForcedMoveDrag(modifiers: ModifierState): boolean {
  */
 export function pickDropOperation(opts: {
   sourcePath: string | null
+  /** Nothing can be taken away from the items' place (`letsNothingGo`), so a Move could only be refused. */
+  sourceLetsNothingGo: boolean
   /** A dragged item sits inside an archive (`pathInsideArchive`): its volume is the drive holding the archive. */
   sourceInsideArchive: boolean
   targetPath: string | null
@@ -92,7 +96,7 @@ export function pickDropOperation(opts: {
   volumes: readonly VolumeInfo[]
   modifiers: ModifierState
 }): DropOperation {
-  if (isForcedCopyDrag(opts.modifiers)) return 'copy'
+  if (opts.sourceLetsNothingGo || isForcedCopyDrag(opts.modifiers)) return 'copy'
   if (isForcedMoveDrag(opts.modifiers)) return 'move'
   if (opts.sourceInsideArchive || opts.targetInsideArchive) return 'copy'
   if (opts.sourcePath && opts.targetPath && isSameVolume(opts.sourcePath, opts.targetPath, opts.volumes)) {
