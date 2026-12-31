@@ -225,7 +225,11 @@ pub fn gate(tool: &str, schema: &Value, params: &Value) -> Result<(), ToolError>
         return Ok(());
     }
     let mut sentence = problems.message(&renamed::in_a_sentence(tool));
-    let meant = renamed::meant_the_pane_tool(tool, &problems.violations);
+    let unknown = problems.violations.iter().filter_map(|violation| match violation {
+        ParamViolation::Unknown(param) => Some(param),
+        ParamViolation::Misplaced { .. } | ParamViolation::Missing(_) => None,
+    });
+    let meant = renamed::meant_the_pane_tool(tool, unknown);
     if let Some(new) = meant {
         sentence.push_str(&format!(" The tool that works in a pane is {new} now."));
     }

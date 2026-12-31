@@ -5,7 +5,6 @@ use std::borrow::Cow;
 
 use serde_json::Value;
 
-use crate::params::ParamViolation;
 use crate::{ToolError, refusal_tokens};
 
 /// Each name a tool had, and the one it has now. `copy`, `move`, `compress`, `rename`, and `tag` stand on both
@@ -51,13 +50,13 @@ pub(crate) fn refuse_a_gone_name(name: &str) -> Result<(), ToolError> {
     }
 }
 
-/// The pane tool a refused call to `tool` was meant for: `tool` was its name, and the call has the `pane` that
-/// only it takes.
-pub(crate) fn meant_the_pane_tool(tool: &str, violations: &[ParamViolation]) -> Option<&'static str> {
-    violations
-        .contains(&ParamViolation::Unknown("pane".to_string()))
-        .then(|| renamed_to(tool))
-        .flatten()
+/// The pane tool a refused call to `tool` was meant for: `tool` was its name, and `unknown` among the params
+/// it got is the `pane` that only that one takes.
+pub(crate) fn meant_the_pane_tool<'a>(
+    tool: &str,
+    mut unknown: impl Iterator<Item = &'a String>,
+) -> Option<&'static str> {
+    unknown.any(|param| param == "pane").then(|| renamed_to(tool)).flatten()
 }
 
 /// A tool's name as a sentence has it: in backticks where it would read as a plain word (`copy`).
