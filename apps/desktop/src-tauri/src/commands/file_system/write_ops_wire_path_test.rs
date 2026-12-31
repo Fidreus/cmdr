@@ -195,15 +195,43 @@ async fn a_same_root_move_lands_in_its_destination_as_before() {
     assert_eq!(std::fs::read(dir.join("dst/y")).expect("moved"), b"x");
 }
 
+/// Only the first few sources are read before the move has its id: a `..` further on ends the move,
+/// and still refuses all of it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dot_dot_far_down_the_list_ends_the_move_with_nothing_moved() {
+    ensure_root_volume();
+    let dir = link_tree("wire_move_late_dot_dot");
+    std::fs::create_dir(dir.join("dst")).unwrap();
+    let events = Arc::new(CollectorEventSink::new());
+    let mut sources = vec![wire(&dir, "x/y"); cmdr_operations::EarlyTransfer::SOURCES_AHEAD];
+    sources.push(wire(&dir, "x/link/../y"));
+    move_between_volumes_on(
+        operations(),
+        Arc::clone(&events) as Arc<dyn OperationEventSink>,
+        root_volume_id(),
+        sources,
+        root_volume_id(),
+        wire(&dir, "dst"),
+        None,
+        Initiator::User,
+    )
+    .await
+    .expect("the move has its id");
+    settle(&events).await;
+    let errors = events.errors.lock_ignore_poison();
+    assert!(matches!(errors[0].error, WriteOperationError::IoError { .. }));
+    assert!(dir.join("x/y").exists() && dir.join("real/y").exists() && !dir.join("dst/y").exists());
+}
+
 /// A source that is a scheme path (`smb://…`) names no file on the boot disk: the one door
-/// refuses it before any engine starts, and nothing is created.
+/// refuses it before any engine reads or writes a thing, and nothing is created.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_move_of_a_scheme_path_from_the_boot_volume_is_refused() {
     ensure_root_volume();
     let dir = link_tree("wire_move_scheme_source");
     std::fs::create_dir(dir.join("dst")).unwrap();
     let events = Arc::new(CollectorEventSink::new());
-    let refused = move_between_volumes_on(
+    move_between_volumes_on(
         operations(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
         root_volume_id(),
@@ -213,9 +241,11 @@ async fn a_move_of_a_scheme_path_from_the_boot_volume_is_refused() {
         None,
         Initiator::User,
     )
-    .await;
-    assert!(refused.is_err(), "{refused:?}");
-    assert!(events.settled.lock_ignore_poison().is_empty(), "nothing started");
+    .await
+    .expect("the move has its id");
+    settle(&events).await;
+    assert_eq!(events.errors.lock_ignore_poison().len(), 1);
+    assert!(events.complete.lock_ignore_poison().is_empty());
     assert!(
         cmdr_fs::dir_read::read_dir(dir.join("dst")).unwrap().next().is_none(),
         "nothing landed"

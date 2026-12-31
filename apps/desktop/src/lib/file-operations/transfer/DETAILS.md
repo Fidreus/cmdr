@@ -365,10 +365,13 @@ destinations".
      cross-disk move, § below).
    - **Starting, then preparing.** Until the start command answers there's no operation to read, so the dialog titles
      itself "Starting…" over a spinner (`progress.starting`), ❌ never the opening phase's scan of zeros: at 200,000
-     paths the answer takes a moment (#1952). Then a local start reads each source once
-     (`crates/cmdr-operations/src/preflight.rs`) and reports `phase: 'preparing'`, items checked of all of them: the
-     title says "Checking the selected items…" and the shared readout shows the count bar (`progressCountKind` counts
-     items; no bytes, so no size bar).
+     paths the answer takes a moment (#1952). A copy or move answers before its checks and says `phase: 'preparing'`,
+     none of all of them, at once (`crates/cmdr-operations/DETAILS.md` § "An id before the checks"), so Cancel works
+     from there, and a check that refuses arrives as `write-error` rather than as a refused start (both open the same
+     error dialog; an MCP confirm has heard "started" by then). Then a local start reads each source once
+     (`crates/cmdr-operations/src/preflight.rs`) and counts up, items checked of all of them: the title says "Checking
+     the selected items…" and the shared readout shows the count bar (`progressCountKind` counts items; no bytes, so no
+     size bar).
    - **Flushing phase.** When a `write-progress` event arrives with `phase: 'flushing'`, the dialog title shows
      **"Writing the last piece..."** (exact copy). This is the backend's closing flush (the syncs and the drive's cache
      barrier) over the freshly written destinations — on slow media (USB sticks, SD cards) it's a real multi-second

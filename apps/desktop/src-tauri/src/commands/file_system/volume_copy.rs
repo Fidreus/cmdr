@@ -12,8 +12,8 @@ use cmdr_fs::name_filter::NameFilter;
 use cmdr_fs::volume::ScanConflict;
 use cmdr_fs::volume::VolumeId;
 use cmdr_operations::{
-    CONFLICT_CHECK_BUDGET, CompressEncryption, OperationEventSink, Operations, SourceItemInput, VolumeCopyConfig,
-    VolumeScanError, WriteOperationError, WriteOperationStartResult,
+    CONFLICT_CHECK_BUDGET, CompressEncryption, EarlyTransfer, OperationEventSink, Operations, PreparedAs,
+    SourceItemInput, VolumeCopyConfig, VolumeScanError, WholeTransfer, WriteOperationError, WriteOperationStartResult,
 };
 use std::sync::Arc;
 use tokio::time::Duration;
@@ -67,28 +67,93 @@ async fn copy_between_volumes_on(
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
     // Before `install` there is no engine to start on: refuse, never write.
     let engine = engine.map_err(refuse_not_installed)?;
-    // Read at the edge as app paths, like every start's rows: a `..` refuses.
-    let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
+    engine
+        .begin_volume_copy(
+            early_transfer(
+                events,
+                source_volume_id,
+                source_paths,
+                dest_volume_id,
+                dest_path,
+                config,
+                initiator,
+                false,
+            )
+            .await?,
+        )
+        .await
+}
+
+/// A copy or move as the engine gives it an id: the first few sources read here, all of them once it
+/// has it (reading 200,000 takes longer than the id may, #1975). Read at the edge as app paths, like
+/// every start's rows: a `..` refuses, before the id among the first few and as the operation's own
+/// ending further on.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the command's own arguments plus its sink and which one it is"
+)]
+async fn early_transfer(
+    events: Arc<dyn OperationEventSink>,
+    source_volume_id: VolumeId,
+    source_paths: Vec<String>,
+    dest_volume_id: VolumeId,
+    dest_path: String,
+    config: Option<VolumeCopyConfig>,
+    initiator: Initiator,
+    is_move: bool,
+) -> Result<EarlyTransfer, WriteOperationError> {
+    let ahead = source_paths.iter().take(EarlyTransfer::SOURCES_AHEAD);
+    let first_sources = wire_path::start_paths(ahead.map(String::as_str))?;
     // A typed `..` resolves here, where the probes resolve it, so the engine gets none.
     let dest_path = wire_path::transfer_destination(&dest_volume_id, dest_path).await?;
-    let started = engine
-        .start_volume_copy(
-            events,
-            source_volume_id,
-            sources.clone(),
-            dest_volume_id,
-            dest_path,
-            config.unwrap_or_default(),
-            initiator,
-            // No source binding: the user picked these in the pane they are looking at.
-            None,
-        )
-        .await?;
-    let operation_id = OperationId::from_wire(started.operation_id.as_str());
-    // A copy out of a promised drop's folder (a browser image) holds that folder until
-    // it ends: `drop_in/folders.rs`. A no-op for every other copy.
-    let _ = crate::drop_in::folders::claim_for_operation(&operation_id, &sources);
-    Ok(started)
+    Ok(EarlyTransfer {
+        events,
+        source_volume_id,
+        item_count: source_paths.len(),
+        first_sources,
+        dest_volume_id,
+        dest_path,
+        config: config.unwrap_or_default(),
+        initiator,
+        read: Box::new(move |mut config| {
+            let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
+            drop(source_paths);
+            if is_move && config.pastes_cut {
+                // The same cut again after a stop goes on from there, as "Move the rest" does.
+                let last = crate::clipboard::cut_paste::last_paste(&sources);
+                config.landed_before.go_on_from(last);
+            }
+            Ok(WholeTransfer {
+                source_paths: sources.clone(),
+                config,
+                once_prepared: Box::new(move |operation_id, prepared| {
+                    claim_what_it_takes(operation_id, prepared, &sources, is_move);
+                }),
+            })
+        }),
+    })
+}
+
+/// Ties what else the person's files hang on to the operation that takes them, once it goes on. One that
+/// was refused takes nothing.
+pub(crate) fn claim_what_it_takes(
+    operation_id: &OperationId,
+    prepared: PreparedAs,
+    sources: &[cmdr_fs::app_path::AppPathBuf],
+    is_move: bool,
+) {
+    if prepared == PreparedAs::Refused {
+        return;
+    }
+    // A copy or move out of a promised drop's folder (a browser image) holds that folder until
+    // it ends: `drop_in/folders.rs`. A no-op for every other one. ❗ A canceled one claims it too: its
+    // end came first, so the claim lets the folder go.
+    let _ = crate::drop_in::folders::claim_for_operation(operation_id, sources);
+    if is_move && prepared == PreparedAs::Started {
+        // A paste of a cut: its end leaves the rest on the clipboard (`clipboard/cut_paste.rs`). ❗ Not for
+        // one canceled before it started: that cut was never pasted.
+        let _ = crate::clipboard::cut_paste::claim_for_operation(operation_id, sources);
+    }
 }
 
 /// Unified move across volume types, and the window's ONE move door: the engine picks the
@@ -142,35 +207,19 @@ pub(crate) async fn move_between_volumes_on(
     log::debug!("move command: received, paths: {count}");
     // Before `install` there is no engine to start on: refuse, never write.
     let engine = engine.map_err(refuse_not_installed)?;
-    // Read at the edge as app paths, like every start's rows: a `..` refuses.
-    let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
-    let dest_path = wire_path::transfer_destination(&dest_volume_id, dest_path).await?;
-    log::debug!("move command: paths read in {:.1?}", received.elapsed());
-    let mut config = config.unwrap_or_default();
-    if config.pastes_cut {
-        // The same cut again after a stop goes on from there, as "Move the rest" does.
-        let last = crate::clipboard::cut_paste::last_paste(&sources);
-        config.landed_before.go_on_from(last);
-    }
-    let started = engine
-        .start_volume_move(
-            events,
-            source_volume_id,
-            sources.clone(),
-            dest_volume_id,
-            dest_path,
-            config,
-            initiator,
-            // No source binding: the user picked these in the pane they are looking at.
-            None,
-        )
-        .await?;
-    log::debug!("move command: started {:.1?} after receipt", received.elapsed());
-    let operation_id = OperationId::from_wire(started.operation_id.as_str());
-    // The dialog's Move on a promised drop (`drop_in/folders.rs`), same as a copy.
-    let _ = crate::drop_in::folders::claim_for_operation(&operation_id, &sources);
-    // A paste of a cut: its end leaves the rest on the clipboard (`clipboard/cut_paste.rs`).
-    let _ = crate::clipboard::cut_paste::claim_for_operation(&operation_id, &sources);
+    let transfer = early_transfer(
+        events,
+        source_volume_id,
+        source_paths,
+        dest_volume_id,
+        dest_path,
+        config,
+        initiator,
+        true,
+    )
+    .await?;
+    let started = engine.begin_volume_move(transfer).await?;
+    log::debug!("move command: has its id {:.1?} after receipt", received.elapsed());
     Ok(started)
 }
 

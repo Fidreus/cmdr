@@ -157,8 +157,12 @@ async fn move_with(
         !events.settled.lock_ignore_poison().is_empty()
     })
     .await;
+    // The claim follows the move's checks, off the start's path, so a quick move can end first.
+    wait_until_async(SETTLE_BUDGET, "the move takes the cut over", || {
+        clipboard::get_cut_state().is_none()
+    })
+    .await;
     meanwhile();
-    assert_eq!(clipboard::get_cut_state(), None, "the running move took the cut over");
     for item in events.source_items_done.lock_ignore_poison().iter() {
         if item.source_removed {
             clipboard::cut_paste::note_gone(&operation_id, &item.source_path);
@@ -288,6 +292,35 @@ async fn a_respelled_move_leaves_no_cut_state() {
         &[composed]
     ));
     assert_eq!(clipboard::get_cut_state(), None);
+}
+
+/// A paste canceled or refused while it was still being checked never pasted the cut: it's as it was,
+/// and the next ⌘V takes it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_that_never_started_leaves_the_cut_unused() {
+    use crate::commands::file_system::volume_copy::claim_what_it_takes;
+    use cmdr_operations::PreparedAs;
+    let _turn = TURN.lock().await;
+    let dir = AppTestDir::new("clipboard_local_never_started");
+    let (cut, to) = files(&dir, &["a.txt"]);
+    let board = Pasteboard::default();
+    board.cut(&cut);
+    let read = board.paste_read().await;
+    let sources = crate::commands::wire_path::start_paths(read.paths.iter().map(String::as_str)).expect("paths");
+    for (id, prepared) in [
+        ("op-canceled", PreparedAs::Canceled),
+        ("op-refused", PreparedAs::Refused),
+    ] {
+        let id = OperationId::from_wire(id);
+        // Its end reaches the ledger first, as the app's terminal effects tell it.
+        clipboard::cut_paste::settle_for_operation(&id, MoveEnding::LeftSome);
+        claim_what_it_takes(&id, prepared, &sources, true);
+        assert!(clipboard::get_cut_state().is_some(), "{prepared:?}");
+        assert_eq!((board.held(), board.writes()), (cut.clone(), 1), "{prepared:?}");
+    }
+    move_read(&read, &to, || ()).await;
+    board.cut_ended().await;
+    assert!(to.join("a.txt").exists() && board.held().is_empty());
 }
 
 /// A move that took nothing left the cut what it was, so there's no "rest" to speak of.

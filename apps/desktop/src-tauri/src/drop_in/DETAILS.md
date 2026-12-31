@@ -41,7 +41,7 @@ QA plan, live in `apps/desktop/src/lib/file-explorer/drag/DETAILS.md` § "Drops 
 - **Decision**: a failed copy keeps its folder
   - **Why**: the error dialog's Retry starts a new copy from the same sources. The startup sweep takes what's left.
 - **Decision**: a late claim releases at once
-  - **Why**: `claim_for_operation` runs after `start_volume_copy` returns, and a one-image copy can complete first.
+  - **Why**: `claim_for_operation` runs once the copy's checks end, and a one-image copy, or a Cancel, can be there first.
     `DropFolders` remembers the last 64 unclaimed endings, so the claim sees the copy already ended.
 - **Decision**: the source label is chosen on the frontend
   - **Why**: its words are i18n catalog strings. Rust sends facts (`appName`, `pageUrl`), never a sentence.

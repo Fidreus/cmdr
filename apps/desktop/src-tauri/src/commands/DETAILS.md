@@ -692,7 +692,12 @@ The rules at this edge:
 - **A same-root move's destination on macOS and Linux** is the one sent for every absolute path (the root is `/`); a
   relative or empty one anchors on `/` as a copy's does (`foo` is `/foo`, as the dialog's own validation already read
   it). `move_between_volumes` is the one move command: it reads sources with `start_paths` (❌ no `~` expansion: pane
-  rows are absolute) and the box through `transfer_destination`, and `start_volume_move` picks the engine.
+  rows are absolute) and the box through `transfer_destination`, and `begin_volume_move` picks the engine.
+- **A copy and a move answer with their id before their list is read** (#1975): the command reads the first
+  `EarlyTransfer::SOURCES_AHEAD` paths, and the engine reads the rest once the id exists. So a `..` among the first few
+  refuses the command, and one further on ends the operation (`write-error`). What else hangs on the files is claimed
+  once the checks end (`claim_what_it_takes`): the drop folder for one that started or was canceled, the clipboard's cut
+  only for one that started. `crates/cmdr-operations/DETAILS.md` § "An id before the checks".
 - **Which edges read this way**: `delete_files`, `trash_files`, `move_to_trash` (the single trash, its refusal
   `MutationError::Unexpected`), and `move_between_volumes` (sources), `stat_paths_kinds`,
   `share_link`, and the three destination probes (the agent's destination check reads the store's typed
