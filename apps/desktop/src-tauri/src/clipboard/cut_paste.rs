@@ -238,7 +238,17 @@ impl<T> CutPastes<T> {
 
     /// Whether an operation that ended so took nothing of the cut it still held, as one that never ran.
     fn never_took(&self, operation_id: &OperationId, ending: MoveEnding) -> bool {
-        ending == MoveEnding::LeftSome && self.held.contains_key(operation_id) && !self.gone.contains_key(operation_id)
+        // ❗ `SomeArrived` too: a rest canceled in its checks says so for what came before it.
+        let may_have = matches!(ending, MoveEnding::TookEverything | MoveEnding::PutBack);
+        !may_have && self.held.contains_key(operation_id) && !self.gone.contains_key(operation_id)
+    }
+
+    /// Whether the operation was canceled in the queue before its cut was tied to it, which nobody has to hear then: the
+    /// cut was given back in that moment.
+    fn never_began(&mut self, operation_id: &OperationId) -> bool {
+        let mut ended = self.ended_unclaimed.iter();
+        let at = ended.position(|(id, end)| id == operation_id && *end == CutEnd::Untouched);
+        at.is_some_and(|at| self.ended_unclaimed.remove(at).is_some())
     }
 
     /// A move started on `sources`: it claims the noted cut when it moves exactly those paths
@@ -416,10 +426,17 @@ impl HeldCut {
         CUT_PASTES.lock_ignore_poison().held_is_of(&self.operation_id, sources)
     }
 
-    /// The paste runs, and its end settles the cut; one that already ended settles here. `false` when its
-    /// end came first and gave the cut back, having taken nothing.
+    /// The paste is past its checks, and its end settles the cut; one that already ended settles here. `false` when it
+    /// ran, and its end came first and gave the cut back, having taken nothing.
     pub(crate) fn keep(self) -> bool {
-        let claimed = CUT_PASTES.lock_ignore_poison().keep(&self.operation_id);
+        let claimed = {
+            let mut ledger = CUT_PASTES.lock_ignore_poison();
+            // ❗ Before anything claims by the paths: the cut is the next paste's again, which may have read it.
+            if ledger.never_began(&self.operation_id) {
+                return true;
+            }
+            ledger.keep(&self.operation_id)
+        };
         settle_if_ended(&self.operation_id, claimed)
     }
 }
@@ -703,6 +720,25 @@ mod tests {
             Claimed::AlreadyEnded(OWED, stopped(&["/a/x"]))
         );
         assert!(!ledger.give_back(&op("op-1")), "it's nobody's to give back");
+    }
+
+    /// Canceled in the queue before anybody says that its checks ended. ❗ Its cut is the next paste's, which its start
+    /// ❌ mustn't take back.
+    #[test]
+    fn a_cut_whose_paste_never_began_is_the_next_ones() {
+        let mut ledger = noted(&["/a/x"]);
+        assert_eq!(ledger.hold(&op("op-1"), &app(&["/a/x"]), 1), Some(0));
+        assert!(ledger.never_took(&op("op-1"), MoveEnding::NeverBegan));
+        assert_eq!(ledger.settle(&op("op-1"), MoveEnding::NeverBegan), None);
+        assert!(ledger.give_back(&op("op-1")));
+        // The next ⌘V reads it.
+        ledger.note_read(&texts(&["/a/x"]), Some(OWED), None, 0);
+
+        assert!(ledger.never_began(&op("op-1")));
+
+        assert!(!ledger.never_began(&op("op-1")), "once");
+        assert_eq!(ledger.hold(&op("op-2"), &app(&["/a/x"]), 1), Some(0));
+        assert!(!ledger.never_began(&op("op-2")));
     }
 
     #[test]

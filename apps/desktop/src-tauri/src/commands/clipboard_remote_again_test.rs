@@ -1,7 +1,9 @@
 //! A cut on a server, pasted on another, canceled, and pasted again (#2681), over the clipboard in memory of
 //! the parent. The same cut of local files: `clipboard_paste_again_test.rs`.
 
-use super::super::clipboard_local_cut_test::clipboard_paste_again_test::{one_by_one, with_the_apps_effects};
+use super::super::clipboard_local_cut_test::clipboard_paste_again_test::{
+    cancels_a_rest_in_its_checks, cancels_in_the_queue, one_by_one, with_the_apps_effects,
+};
 use super::*;
 
 /// ⌘V, canceled at its first question. The paths it asked about, and whether it went through.
@@ -102,4 +104,53 @@ async fn only_one_paste_goes_on_from_the_last_one() {
         assert!(!runs || held.keep());
     }
     assert_eq!(goes_on_from, [Some(first.clone()), Some(first), None]);
+}
+
+/// ❗ The rest, canceled in its checks, then in the queue before and after the start says that the checks ended, and
+/// pasted again: nothing is in doubt, and the next one goes on from the same job, by its name or by a queued one's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_servers_rest_canceled_before_it_runs_leaves_the_cut_as_it_was() {
+    let _turn = TURN.lock().await;
+    let (_source, _dest, _) = volumes(InMemoryVolume::new("inbox"), "clip-dest-again-before").await;
+    press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
+    let entry = store::read_remote();
+    let mark = EntryMark::of(entry.as_ref().expect("the cut"));
+    let stopped = OperationId::from_wire("op-again-stopped");
+    clipboard::note_last_paste(&mark, &stopped);
+    let queued = OperationId::from_wire("op-again-queue");
+    for (name, comes_from) in [
+        ("op-again-checks", &stopped),
+        ("op-again-queue-early", &stopped),
+        ("op-again-queue", &stopped),
+        ("op-again-checks-later", &queued),
+        ("op-again-last", &queued),
+    ] {
+        let id = OperationId::from_wire(name);
+        let read = paste_read(sftp(true)).await.expect("a read");
+        assert_eq!((read.is_cut, doubt(&read)), (true, None), "❗ {name}");
+        assert_eq!(read.paths, [row("a.jpg"), row("b.jpg")], "❗ {name}");
+        let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
+        let cut = clipboard::cut_paste::HeldCut::take(&id, &sources, sources.len()).expect("its cut");
+        assert_eq!(cut.is_of(&sources).flatten().as_ref(), Some(comes_from), "❗ {name}");
+        let next = || clipboard::last_paste_of_entry(&mark, None);
+        assert_eq!(next(), None, "{name}: the paste has it");
+        match name {
+            "op-again-queue" => {
+                assert!(cut.keep());
+                cancels_in_the_queue(&id);
+            }
+            "op-again-queue-early" => {
+                cancels_in_the_queue(&id);
+                assert_eq!(next().as_ref(), Some(comes_from), "❗ {name}: at once");
+                assert!(cut.keep(), "❗ {name}: its end is dealt with");
+                assert_eq!(next().as_ref(), Some(comes_from), "❗ {name}");
+            }
+            _ => {
+                cancels_a_rest_in_its_checks(&id);
+                assert_eq!(next().as_ref(), Some(comes_from), "❗ {name}: at once");
+                drop(cut);
+            }
+        }
+        assert_eq!(store::read_remote(), entry, "{name}: the clipboard is never written");
+    }
 }

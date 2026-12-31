@@ -129,7 +129,8 @@ paste takes the rest. Nothing left, and it's empty. The same on every OS for an 
    its checks (`HeldCut`, #1975). Cmdr's own cut state goes then: until the move ends, a second ⌘V copies those files
    (Windows' own mark stays). ❗ Only the write the paste read (`state.rs::changes`): the same files cut again during the
    checks are a new cut. A paste that's canceled or refused before it runs gives the cut back at once, its `last_paste`
-   included, and the clipboard is never written. Any other move of exactly those paths (F6) claims it once it runs.
+   included, and the clipboard is never written. ❗ At once means at the Cancel (`CutPastes::never_took`), ❌ not once the
+   checks end; a rest says `SomeArrived` there, for what came before it. Any other move of exactly those paths (F6) claims it once it runs.
 2. **The sink tells which sources left** (`terminal_effects::source_done`, on `source_removed`). ❗ Those are out for
    good. A file that has such a name later is somebody else's, and a cut that named it would move it. A move within a phone
    reports `/DCIM/x` for a cut's `mtp://…/DCIM/x`, so both spellings count (`RemoteCut`).
@@ -137,7 +138,9 @@ paste takes the rest. Nothing left, and it's empty. The same on every OS for an 
    some files at the destination says so (`SomeArrived`): a cut folder that arrived in part is still in its place whole,
    so what left its place can't tell. A cancel whose rollback undid everything clears the list of step 2: the reversal
    puts a file back only where nothing took its place. A move canceled while it waits in the queue has no terminal event:
-   `EngineEvents::queued_operation_canceled` settles it as `NeverBegan`. The cut is then the one it was, so step 4 asks
+   `EngineEvents::queued_operation_canceled` settles it as `NeverBegan`. One that comes
+   before the start says that the checks ended gives the cut back like a Cancel in the checks, and the start then ❌ claims
+   nothing by the paths (`HeldCut::keep`): a newer paste may have read the cut. The cut is then the one it was, so step 4 asks
    nobody and ❌ calls nothing unsure.
 4. **Every other item is asked for at its source** (`commands/clipboard_rest.rs`), off the terminal event: a stop can land
    between the removal and its report. It stays only if it's there, or if its server or phone
