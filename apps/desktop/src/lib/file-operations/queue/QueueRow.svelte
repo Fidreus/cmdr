@@ -143,6 +143,7 @@
     const retry = createStayedRetry({
         operationId: () => snapshot.operationId,
         operationType: () => transferTypeOf(snapshot),
+        canRetry: () => snapshot.canRetry,
     })
     const canRetry = $derived(retry.starting || offersRowRetry(snapshot))
     const retryKey = $derived(retry.starting ? 'fileOperations.transferProgress.titleStarting' : rowRetryKey(snapshot))

@@ -19,6 +19,8 @@ export interface StayedRetryInputs {
   /** The new operation runs under this id; the kept row is gone. ❗ Not called once the caller's view is
    *  gone: another one may be up by then, and the operation shows in the corner and the queue. */
   onStarted?: (operationId: string) => void
+  /** Whether the kept row can start again now, by the backend's word. For a caller that stays up until its row goes. */
+  canRetry?: () => boolean
 }
 
 export function createStayedRetry(inputs: StayedRetryInputs) {
@@ -29,6 +31,19 @@ export function createStayedRetry(inputs: StayedRetryInputs) {
   let gone = false
   $effect(() => () => {
     gone = true
+  })
+
+  // ❗ A start that's canceled while it's checked answers `started` all the same, and the kept row stays. The backend
+  // holds the row's Retry back from the press on, so once it's offered again, that start is over.
+  let heldBack = false
+  $effect(() => {
+    if (!starting || inputs.canRetry === undefined) {
+      heldBack = false
+    } else if (!inputs.canRetry()) {
+      heldBack = true
+    } else if (heldBack) {
+      starting = false
+    }
   })
 
   async function press(): Promise<void> {

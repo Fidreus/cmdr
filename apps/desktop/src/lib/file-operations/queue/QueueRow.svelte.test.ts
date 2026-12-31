@@ -644,6 +644,31 @@ describe('QueueRow', () => {
       named('Starting…')?.click()
       expect(retryFailedOperation).toHaveBeenCalledTimes(1)
     })
+
+    it('offers Retry again when the one it started was canceled before it ran', async () => {
+      vi.mocked(retryFailedOperation).mockClear()
+      // Mounted by hand: `render` spreads its props, which cuts them off from later changes.
+      const props = $state({ row: partlyDone(), selected: false, onToggleSelect: () => {}, onDismiss: () => {} })
+      target = document.createElement('ul')
+      document.body.appendChild(target)
+      instance = mount(QueueRow, { target, props })
+      flushSync()
+      retryButton()?.click()
+      // The new operation is being checked: this row is still here, and the backend holds its Retry back.
+      props.row = partlyDone({ canRetry: false })
+      flushSync()
+      await vi.waitFor(() => {
+        expect(retryFailedOperation).toHaveResolved()
+      })
+      flushSync()
+      expect(named('Starting…')).toBeDefined()
+
+      props.row = partlyDone()
+      flushSync()
+      expect(named('Starting…')).toBeUndefined()
+      retryButton()?.click()
+      expect(retryFailedOperation).toHaveBeenCalledTimes(2)
+    })
   })
 
   it('exposes the lifecycle status as a data attribute for E2E', () => {

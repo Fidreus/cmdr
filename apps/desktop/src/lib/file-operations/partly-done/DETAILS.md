@@ -27,6 +27,8 @@ Must-knows and the map: `CLAUDE.md`. The design is David's, in getcmdr/cmdr#261 
 
 - Offered when the backend's list says one can help (`retryMayHelp`). The button waits until the queue has the job's row
   (it lands a moment after the ending) and hides if the row says `canRetry: false`.
+- A Retry canceled while it's still checked answers `started` too, and the kept row stays. So a queue row leaves
+  "Starting…" once the backend offers its Retry again (`canRetry`, held back from the press on).
 - A started Retry closes the dialog and reopens it on the new operation through the queue's own Show
   (`showStartedRetry`). What to show is kept in this window until then: a Retry of one small file is over before its row
   arrives, and the operation's session replays the ending.
