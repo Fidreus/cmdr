@@ -61,9 +61,7 @@ impl Operations {
     /// ever spawning; a Running/Paused op routes through the intent state
     /// machine. Backs the `cancel_operation(id)` IPC command.
     pub fn cancel_operation(&self, operation_id: &OperationId) {
-        if !self.manager().cancel_if_queued(operation_id) {
-            self.cancel_write_operation(operation_id, false);
-        }
+        self.cancel_write_operation(operation_id, false);
     }
 
     /// Pauses one Running operation: parks it at its next boundary (between

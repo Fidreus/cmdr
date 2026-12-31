@@ -147,6 +147,8 @@ struct OpRecord {
     preparing: Option<preparing::Preparing>,
     /// It was paused while it was still being checked, so it starts paused.
     starts_paused: bool,
+    /// It was on the list before its checks, as Running (`preparing.rs`).
+    was_reserved: bool,
     /// How to start this operation again if it fails, attached by the routing
     /// that started it (`retry::attach_retry`). Carried onto the retained
     /// failure; `None` for an operation kind without Retry.
@@ -370,7 +372,8 @@ impl OperationManager {
             if starts_paused {
                 state.pause_gate.pause();
             }
-            if reserved.is_none() {
+            let was_reserved = reserved.is_some();
+            if !was_reserved {
                 inner.order.push(operation_id.clone());
             }
             inner.records.insert(
@@ -384,6 +387,7 @@ impl OperationManager {
                     in_scan_wait,
                     preparing: None,
                     starts_paused,
+                    was_reserved,
                     retry: None,
                     retry_of: None,
                     before_the_rest: None,
@@ -485,6 +489,7 @@ impl OperationManager {
                     in_scan_wait: false,
                     preparing: None,
                     starts_paused: false,
+                    was_reserved: false,
                     retry: None,
                     retry_of: None,
                     before_the_rest: None,
@@ -575,7 +580,18 @@ impl OperationManager {
     /// frees its (unreserved) state. Returns `true` if it removed a Queued op,
     /// `false` if the op was Running/Paused/absent (the caller then routes
     /// through the existing `cancel_write_operation` intent path).
+    ///
+    /// ❗ One that was on the list as Running while it was checked is shown waiting before it goes, since a
+    /// Cancel can land before that ever was: a view tells by its last row that no ending is on its way.
     pub(crate) fn cancel_if_queued(&self, operation_id: &OperationId) -> bool {
+        let shows_it_waiting = {
+            let inner = self.inner.lock_ignore_poison();
+            let record = inner.records.get(operation_id);
+            record.is_some_and(|rec| rec.was_reserved && rec.status == LifecycleStatus::Queued)
+        };
+        if shows_it_waiting {
+            self.emit_changed();
+        }
         let removed = {
             let mut inner = self.inner.lock_ignore_poison();
             match inner.records.get(operation_id) {
@@ -628,7 +644,8 @@ impl OperationManager {
     ///
     /// Only the `Running`↔`Paused` pair flips; any other status (Queued, Done,
     /// terminal) is left untouched and reports `NotApplicable`. A Queued op
-    /// can't be "paused" in v1 — it simply isn't admitted yet.
+    /// can't be "paused" in v1 — it simply isn't admitted yet. One paused before
+    /// its checks ended (`preparing.rs`) can be resumed there.
     ///
     /// **A scan-waiting op is not a special case.** It is `Running`, it flips
     /// like any other, and the walk it is waiting on parks with it
@@ -653,6 +670,11 @@ impl OperationManager {
                 }
                 Some(rec) if !paused && rec.status == LifecycleStatus::Paused => {
                     rec.status = LifecycleStatus::Running;
+                    PauseOutcome::Applied
+                }
+                // Paused while it was still being checked, and waiting by now: it starts running.
+                Some(rec) if !paused && rec.status == LifecycleStatus::Queued && rec.starts_paused => {
+                    rec.starts_paused = false;
                     PauseOutcome::Applied
                 }
                 // Asked for what it already is. Separate from `NotApplicable`

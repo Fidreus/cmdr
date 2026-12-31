@@ -28,8 +28,8 @@ impl Operations {
     /// * `operation_id` - The operation ID to cancel
     /// * `rollback` - If true, roll back (delete created files). If false, stop and keep partial files.
     pub fn cancel_write_operation(&self, operation_id: &OperationId, rollback: bool) {
-        // Still being checked: it ends here, with nothing written to keep or take back.
-        if self.manager().cancel_if_preparing(operation_id) {
+        // Still being checked, or waiting: it ends here, with nothing written to keep or take back.
+        if self.manager().cancel_before_it_runs(operation_id) {
             return;
         }
         // Every exit from here logs. When Rollback appeared to do nothing in the

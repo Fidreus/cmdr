@@ -2496,7 +2496,12 @@ the checks still read the selection (#1975; at 200,000 files they take about hal
   it on the spot, whichever Cancel it was: `write-cancelled` with nothing done, off the list, `write-settled`. The route
   may still be running; `spawn_managed` finds its id in `canceled_starts` and drops the start. No history row, and a cut
   stays a cut.
-- **A Pause in between** holds: it starts `Paused`, with its lanes.
+- **A Cancel right as the checks end** (`cancel_before_it_runs`) asks "being checked?" before "waiting?", the order an
+  operation goes through them, so it always finds one that hasn't run and takes it off the list. ❌ The other way
+  around, the row would wait for its lane only to stop. One dropped while it waits is broadcast as `Queued` first: the
+  progress dialog closes on a row that left the list only if it had seen it wait, since no `write-cancelled` comes then.
+- **A Pause in between** holds: it starts `Paused`, with its lanes. Resume works while it's being checked and while it
+  waits.
 
 Two doors:
 

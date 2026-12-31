@@ -115,6 +115,80 @@ async fn one_paused_while_it_was_checked_starts_paused() {
     let _ = release.send(());
 }
 
+/// Its checks end behind a busy lane right as the person presses Resume: it waits, and starts running.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_paused_while_it_was_checked_resumes_while_it_waits() {
+    let engine = TestOperations::new();
+    let (running, _) = line(&engine, 0).await;
+    let (id, _) = reserve(&engine, "reserved");
+    assert_eq!(engine.pause_operation(&id), PauseOutcome::Applied);
+    let state = engine.new_state();
+    let (started, mut starts) = oneshot::channel();
+    let (release, held) = oneshot::channel();
+    engine.manager().spawn_managed(
+        descriptor(&id, vec!["lane"]),
+        Arc::clone(&state),
+        gated_deferred(id.clone(), started, held),
+    );
+    assert_eq!(status(&engine, &id), Some(LifecycleStatus::Queued));
+
+    assert_eq!(engine.resume_operation(&id), PauseOutcome::Applied);
+
+    assert!(!state.is_stopping_or_paused());
+    let _ = running.release.send(());
+    tokio::time::timeout(WAIT, &mut starts)
+        .await
+        .expect("it's next in line")
+        .expect("started");
+    assert_eq!(status(&engine, &id), Some(LifecycleStatus::Running));
+    let _ = release.send(());
+}
+
+/// Whichever Cancel it was, one that lands as the checks end behind a busy lane takes the row off the
+/// list: never one that waits for its turn only to stop.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_cancel_as_the_checks_end_never_leaves_a_waiting_row() {
+    let engine = TestOperations::new();
+    let (running, _) = line(&engine, 0).await;
+    for round in 0..2_000 {
+        let label = format!("reserved-{round}");
+        let (id, heard) = reserve(&engine, &label);
+        let together = std::sync::Barrier::new(2);
+        std::thread::scope(|threads| {
+            threads.spawn(|| {
+                together.wait();
+                match round % 3 {
+                    0 => engine.cancel_write_operation(&id, true),
+                    _ => engine.cancel_operation(&id),
+                }
+            });
+            together.wait();
+            hold(&engine, &label, vec!["lane"]);
+        });
+        assert_eq!(status(&engine, &id), None, "round {round}");
+        assert!(engine.registry().get(&id).is_none(), "round {round}");
+        assert!(heard.settled.lock_ignore_poison().len() <= 1);
+        // allowed-discarded-outcome: which of the two won is the race's
+        let _ = engine.manager().preparation_ended(&id);
+    }
+    finish(&engine, running, vec![]);
+}
+
+/// A view closes on a waiting operation that left the list, so it has to have seen it wait first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dropped_start_is_shown_waiting_before_it_goes() {
+    let engine = TestOperations::new();
+    let (running, _) = line(&engine, 0).await;
+    let (id, _) = reserve(&engine, "reserved");
+    hold(&engine, "reserved", vec!["lane"]);
+    let before = engine.manager().emit_count();
+
+    engine.cancel_operation(&id);
+
+    assert_eq!(engine.manager().emit_count(), before + 2, "waiting, then gone");
+    finish(&engine, running, vec![]);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_reservation_nothing_came_of_is_the_callers_to_free() {
     let engine = TestOperations::new();

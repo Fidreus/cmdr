@@ -60,6 +60,7 @@ impl OperationManager {
                         source_volume_id,
                     }),
                     starts_paused: false,
+                    was_reserved: true,
                     retry: None,
                     retry_of: None,
                 },
@@ -145,6 +146,15 @@ impl OperationManager {
             preparing.source_volume_id,
         );
         true
+    }
+
+    /// Ends an operation that hasn't run yet, whether it's being checked or waits for its turn. `false`
+    /// when it runs, or isn't there.
+    ///
+    /// ❗ Asked in the order an operation goes through them, so one whose checks end meanwhile is still
+    /// caught: asked the other way around, it would wait for its lane only to stop.
+    pub(crate) fn cancel_before_it_runs(&self, operation_id: &OperationId) -> bool {
+        self.cancel_if_preparing(operation_id) || self.cancel_if_queued(operation_id)
     }
 
     /// [`Self::cancel_if_preparing`] for every operation still being checked: a quit's stop.
