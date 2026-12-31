@@ -153,8 +153,8 @@ fn verb_json(entry: &Entry, verb: &Verb, words: &Words) -> Value {
             "type": "string",
             "required": true,
             "holds": "path",
-            // ❌ Not the name field's own, which asks for a name and no path.
-            "help": "The new item's path: its last part is the new name.",
+            // The verb's words, since the name field's own ask for a name and no path.
+            "help": words.in_text(field(item.name).help.as_deref().unwrap_or_default()),
         }));
     }
     for at in verb.args {

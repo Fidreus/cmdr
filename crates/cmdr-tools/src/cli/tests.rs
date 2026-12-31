@@ -349,7 +349,7 @@ fn a_verb_that_splits_a_path_asks_for_one() {
     assert_eq!(split.len(), 2);
     for arg in split {
         assert!(
-            arg["help"].as_str().unwrap().starts_with("The new item's path"),
+            arg["help"].as_str().unwrap().contains("Its last part is the name"),
             "{arg}"
         );
     }
