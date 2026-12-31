@@ -700,7 +700,7 @@ const cases: Case[] = [
       title: 'Couldn’t access this location',
       message: 'Your macOS user can’t change /Applications/PixInsight/src/scripts/Toolbox.',
       suggestion:
-        'Changing it needs administrator rights. To give your own account access, select the folder in Finder, choose Get Info, and look under Sharing & Permissions.',
+        'You may need administrator rights to change it. To give your own account access, select the folder in Finder, choose Get Info, and look under Sharing & Permissions.',
     },
   },
   {
@@ -720,7 +720,7 @@ const cases: Case[] = [
       title: 'Couldn’t access this location',
       message: 'Your user account can’t change /srv/locked.',
       suggestion:
-        'Changing it needs administrator rights. To give your own account access, adjust the folder’s permissions (for example with chmod) and try again.',
+        'You may need administrator rights to change it. To give your own account access, adjust the folder’s permissions (for example with chmod) and try again.',
     },
   },
   // `EPERM`: the OS itself. Administrator rights change nothing, so the advice must

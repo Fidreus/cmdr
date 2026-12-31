@@ -230,7 +230,8 @@ export type UnwritableReason = 'readOnlyFilesystem' | 'noPermission' | 'unexplai
  * What a permission refusal's errno says about whether administrator rights could
  * change the answer, for `permission_denied`.
  *
- * `folderPermissions` (`EACCES`) is a folder an administrator could write to;
+ * `folderPermissions` (`EACCES`) is a folder an administrator could write to, and
+ * `ownFolderReadOnly` one of the person's own that only has its write access off;
  * `systemProtected` (`EPERM`) is the OS itself refusing, where administrator
  * rights change nothing, so the advice has to be different. `unclassified` is a
  * backend that words its own refusals (MTP, SMB) or an errno outside the two.
@@ -242,6 +243,7 @@ export type UnwritableReason = 'readOnlyFilesystem' | 'noPermission' | 'unexplai
  */
 export type PermissionRefusal =
   | 'folderPermissions'
+  | 'ownFolderReadOnly'
   | 'systemProtected'
   | 'unclassified'
   | 'objectStoreAccount'

@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Para cambiarlo hacen falta permisos de administrador. Para dar acceso a tu propia cuenta, selecciona la carpeta en el Finder, elige Obtener información y consulta la sección “Compartir y permisos”.} windows {Para cambiarlo hacen falta permisos de administrador. Para dar acceso a tu propia cuenta, abre las Propiedades de la carpeta en el Explorador de archivos y mira en “Seguridad”.} other {Para cambiarlo hacen falta permisos de administrador. Para dar acceso a tu propia cuenta, ajusta los permisos de la carpeta (por ejemplo, con chmod) y vuelve a intentarlo.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Para cambiarlo pueden hacer falta permisos de administrador. Para dar acceso a tu propia cuenta, selecciona la carpeta en el Finder, elige Obtener información y consulta la sección “Compartir y permisos”.} windows {Para cambiarlo pueden hacer falta permisos de administrador. Para dar acceso a tu propia cuenta, abre las Propiedades de la carpeta en el Explorador de archivos y mira en “Seguridad”.} other {Para cambiarlo pueden hacer falta permisos de administrador. Para dar acceso a tu propia cuenta, ajusta los permisos de la carpeta (por ejemplo, con chmod) y vuelve a intentarlo.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {La carpeta es tuya, pero es de solo lectura. Activa el acceso de escritura en Obtener información, en el Finder, e inténtalo de nuevo.} windows {La carpeta es tuya, pero es de solo lectura. Activa el acceso de escritura en las Propiedades de la carpeta e inténtalo de nuevo.} other {La carpeta es tuya, pero es de solo lectura. Activa el acceso de escritura e inténtalo de nuevo.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS protege este elemento por sí mismo, así que los permisos de administrador no cambiarán nada. Puede que esté bloqueado: selecciónalo en el Finder, elige Obtener información y desmarca Bloqueado.} windows {Windows protege este elemento por sí mismo, así que los permisos de administrador por sí solos no cambiarán nada. Los archivos del sistema suelen pertenecer a Windows y es mejor dejarlos como están.} other {El sistema protege este elemento por sí mismo, así que los permisos de administrador no cambiarán nada. Puede que tenga una marca de protección que haya que quitar primero.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

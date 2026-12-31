@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Việc này cần quyền quản trị. Để cấp quyền cho chính tài khoản của bạn, hãy chọn thư mục trong Finder, chọn Lấy thông tin, rồi xem phần Chia sẻ & quyền.} windows {Việc này cần quyền quản trị. Để cấp quyền cho chính tài khoản của bạn, hãy mở Thuộc tính của thư mục trong File Explorer rồi xem tab “Bảo mật”.} other {Việc này cần quyền quản trị. Để cấp quyền cho chính tài khoản của bạn, hãy đổi quyền của thư mục (ví dụ qua chmod) rồi thử lại.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Việc này có thể cần quyền quản trị. Để cấp quyền cho chính tài khoản của bạn, hãy chọn thư mục trong Finder, chọn Lấy thông tin, rồi xem phần Chia sẻ & quyền.} windows {Việc này có thể cần quyền quản trị. Để cấp quyền cho chính tài khoản của bạn, hãy mở Thuộc tính của thư mục trong File Explorer rồi xem tab “Bảo mật”.} other {Việc này có thể cần quyền quản trị. Để cấp quyền cho chính tài khoản của bạn, hãy đổi quyền của thư mục (ví dụ qua chmod) rồi thử lại.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {Thư mục này là của bạn nhưng chỉ đọc. Hãy bật quyền ghi trong cửa sổ Lấy thông tin của Finder rồi thử lại.} windows {Thư mục này là của bạn nhưng chỉ đọc. Hãy bật quyền ghi trong cửa sổ Thuộc tính của thư mục rồi thử lại.} other {Thư mục này là của bạn nhưng chỉ đọc. Hãy bật quyền ghi rồi thử lại.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {Chính macOS bảo vệ mục này, nên quyền quản trị cũng không thay đổi được. Mục này có thể đang bị khóa: chọn nó trong Finder, chọn Lấy thông tin, rồi bỏ chọn “Đã khóa”.} windows {Chính Windows bảo vệ mục này, nên chỉ quyền quản trị thôi cũng không thay đổi được. Tệp hệ thống thường thuộc về Windows và tốt nhất là để yên.} other {Chính hệ thống bảo vệ mục này, nên quyền quản trị cũng không thay đổi được. Mục này có thể mang một cờ bảo vệ cần được gỡ trước.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

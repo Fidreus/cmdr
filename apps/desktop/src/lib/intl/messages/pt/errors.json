@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Para isso são necessárias permissões de administrador. Para dar acesso à sua própria conta, selecione a pasta no Finder, escolha Obter Informações e veja a seção Compartilhamento e Permissões.} windows {Para isso são necessárias permissões de administrador. Para dar acesso à sua própria conta, abra as Propriedades da pasta no Explorador de Arquivos e veja na guia “Segurança”.} other {Para isso são necessárias permissões de administrador. Para dar acesso à sua própria conta, altere as permissões da pasta (por exemplo, via chmod) e tente de novo.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Para isso podem ser necessárias permissões de administrador. Para dar acesso à sua própria conta, selecione a pasta no Finder, escolha Obter Informações e veja a seção Compartilhamento e Permissões.} windows {Para isso podem ser necessárias permissões de administrador. Para dar acesso à sua própria conta, abra as Propriedades da pasta no Explorador de Arquivos e veja na guia “Segurança”.} other {Para isso podem ser necessárias permissões de administrador. Para dar acesso à sua própria conta, altere as permissões da pasta (por exemplo, via chmod) e tente de novo.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {A pasta é sua, mas é somente leitura. Ative o acesso de gravação em Obter Informações, no Finder, e tente de novo.} windows {A pasta é sua, mas é somente leitura. Ative o acesso de gravação nas Propriedades da pasta e tente de novo.} other {A pasta é sua, mas é somente leitura. Ative o acesso de gravação e tente de novo.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {O próprio macOS protege este item, então permissões de administrador não mudam nada. Ele pode estar bloqueado: selecione-o no Finder, escolha Obter Informações e desmarque Bloqueado.} windows {O próprio Windows protege este item, então só permissões de administrador não mudam nada. Arquivos do sistema costumam pertencer ao Windows, e é melhor deixá-los como estão.} other {O próprio sistema protege este item, então permissões de administrador não mudam nada. Ele pode ter uma marca de proteção que precisa ser removida primeiro.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

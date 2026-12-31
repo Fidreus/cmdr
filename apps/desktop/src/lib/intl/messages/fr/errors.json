@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Cela demande des droits d’administrateur. Pour donner l’accès à votre propre compte, sélectionnez le dossier dans le Finder, choisissez Lire les informations, puis vérifiez la section Partage et permissions.} windows {Cela demande des droits d’administrateur. Pour donner l’accès à votre propre compte, ouvrez les Propriétés du dossier dans l’Explorateur de fichiers et regardez sous « Sécurité ».} other {Cela demande des droits d’administrateur. Pour donner l’accès à votre propre compte, modifiez les permissions du dossier (par exemple via chmod) et réessayez.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Cela peut demander des droits d’administrateur. Pour donner l’accès à votre propre compte, sélectionnez le dossier dans le Finder, choisissez Lire les informations, puis vérifiez la section Partage et permissions.} windows {Cela peut demander des droits d’administrateur. Pour donner l’accès à votre propre compte, ouvrez les Propriétés du dossier dans l’Explorateur de fichiers et regardez sous « Sécurité ».} other {Cela peut demander des droits d’administrateur. Pour donner l’accès à votre propre compte, modifiez les permissions du dossier (par exemple via chmod) et réessayez.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {Ce dossier est à vous, mais il est en lecture seule. Activez l’accès en écriture dans la fenêtre Lire les informations du Finder, puis réessayez.} windows {Ce dossier est à vous, mais il est en lecture seule. Activez l’accès en écriture dans les Propriétés du dossier, puis réessayez.} other {Ce dossier est à vous, mais il est en lecture seule. Activez l’accès en écriture, puis réessayez.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS protège lui-même cet élément, les droits d’administrateur n’y changeront rien. Il est peut-être verrouillé : sélectionnez-le dans le Finder, choisissez Lire les informations et décochez Verrouillé.} windows {Windows protège lui-même cet élément, les droits d’administrateur seuls n’y changeront rien. Les fichiers système appartiennent généralement à Windows, et il vaut mieux ne pas y toucher.} other {Le système protège lui-même cet élément, les droits d’administrateur n’y changeront rien. Il porte peut-être un indicateur de protection qu’il faut d’abord retirer.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

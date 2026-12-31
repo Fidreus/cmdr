@@ -1868,6 +1868,11 @@ copy told them to check the destination, which was fine. They finished the job w
 source, with `PermissionSide::Source` and no folder. A folder the scan can't list is the source's as well
 (`refused_by_the_source`). A copy's and a move's message then name the item it stopped at, as `ReadError`'s does.
 
+**A folder of the person's own needs no administrator.** An `EACCES` from a proved folder that this account owns is
+`OwnFolderReadOnly` ("The folder is yours, but it's read-only", and where to turn write access on), as a delete says it
+(`delete/unwritable_folders.rs`). A folder behind a link, one on Windows, or a refusal with no folder proved stays
+`FolderPermissions`, whose text says "may": there nobody knows whose it is.
+
 The probe runs on the REFUSAL path only, so the happy path pays nothing: at most two `access(2)` calls plus the walk's
 stats, on a path the failing syscall just answered for. Backends that word their own refusals (MTP, SMB) carry no errno
 and no folder, since nothing there proved one.

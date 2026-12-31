@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Dafür brauchst du Administratorrechte. Um deinem eigenen Benutzerkonto Zugriff zu geben, wähle den Ordner im Finder aus, öffne „Informationen“ und sieh unter „Teilen & Zugriffsrechte“ nach.} windows {Dafür brauchst du Administratorrechte. Um deinem eigenen Benutzerkonto Zugriff zu geben, öffne im Datei-Explorer die Eigenschaften des Ordners und sieh unter „Sicherheit“ nach.} other {Dafür brauchst du Administratorrechte. Um deinem eigenen Benutzerkonto Zugriff zu geben, ändere die Zugriffsrechte des Ordners (z. B. per chmod) und versuche es erneut.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Dafür brauchst du möglicherweise Administratorrechte. Um deinem eigenen Benutzerkonto Zugriff zu geben, wähle den Ordner im Finder aus, öffne „Informationen“ und sieh unter „Teilen & Zugriffsrechte“ nach.} windows {Dafür brauchst du möglicherweise Administratorrechte. Um deinem eigenen Benutzerkonto Zugriff zu geben, öffne im Datei-Explorer die Eigenschaften des Ordners und sieh unter „Sicherheit“ nach.} other {Dafür brauchst du möglicherweise Administratorrechte. Um deinem eigenen Benutzerkonto Zugriff zu geben, ändere die Zugriffsrechte des Ordners (z. B. per chmod) und versuche es erneut.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {Der Ordner gehört dir, ist aber schreibgeschützt. Schalte im Finder unter „Informationen“ den Schreibzugriff ein und versuche es noch einmal.} windows {Der Ordner gehört dir, ist aber schreibgeschützt. Schalte in den „Eigenschaften“ des Ordners den Schreibzugriff ein und versuche es noch einmal.} other {Der Ordner gehört dir, ist aber schreibgeschützt. Schalte den Schreibzugriff ein und versuche es noch einmal.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS selbst schützt dieses Objekt, daran ändern auch Administratorrechte nichts. Vielleicht ist es geschützt: Wähle es im Finder aus, öffne „Informationen“ und entferne das Häkchen bei „Geschützt“.} windows {Windows selbst schützt dieses Objekt, daran ändern Administratorrechte allein nichts. Systemdateien gehören meist zu Windows und bleiben am besten unangetastet.} other {Das System selbst schützt dieses Objekt, daran ändern auch Administratorrechte nichts. Vielleicht trägt es ein Schutz-Flag, das zuerst entfernt werden muss.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

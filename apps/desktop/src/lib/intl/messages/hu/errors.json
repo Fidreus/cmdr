@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Ehhez rendszergazdai jogosultság kell. Ha a saját fiókodnak akarsz hozzáférést adni, jelöld ki a mappát a Finderben, válaszd az Infó megjelenítése parancsot, és nézd meg a Megosztás és jogok részt.} windows {Ehhez rendszergazdai jogosultság kell. Ha a saját fiókodnak akarsz hozzáférést adni, nyisd meg a mappa Tulajdonságok ablakát a Fájlkezelőben, és nézd meg a „Biztonság” lapot.} other {Ehhez rendszergazdai jogosultság kell. Ha a saját fiókodnak akarsz hozzáférést adni, módosítsd a mappa engedélyeit (például chmod paranccsal), majd próbáld újra.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Ehhez rendszergazdai jogosultságra lehet szükség. Ha a saját fiókodnak akarsz hozzáférést adni, jelöld ki a mappát a Finderben, válaszd az Infó megjelenítése parancsot, és nézd meg a Megosztás és jogok részt.} windows {Ehhez rendszergazdai jogosultságra lehet szükség. Ha a saját fiókodnak akarsz hozzáférést adni, nyisd meg a mappa Tulajdonságok ablakát a Fájlkezelőben, és nézd meg a „Biztonság” lapot.} other {Ehhez rendszergazdai jogosultságra lehet szükség. Ha a saját fiókodnak akarsz hozzáférést adni, módosítsd a mappa engedélyeit (például chmod paranccsal), majd próbáld újra.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést a Finderben, az Infó megjelenítése ablakban, majd próbáld újra.} windows {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést a mappa Tulajdonságok ablakában, majd próbáld újra.} other {A mappa a tiéd, de csak olvasható. Engedélyezd az írási hozzáférést, majd próbáld újra.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {Ezt maga a macOS védi, úgyhogy a rendszergazdai jogosultság sem segít. Lehet, hogy zárolva van: jelöld ki a Finderben, válaszd az Infó megjelenítése parancsot, és vedd ki a „Zárolt” pipát.} windows {Ezt maga a Windows védi, úgyhogy a rendszergazdai jogosultság önmagában nem segít. A rendszerfájlok általában a Windowshoz tartoznak, és jobb békén hagyni őket.} other {Ezt maga a rendszer védi, úgyhogy a rendszergazdai jogosultság sem segít. Lehet, hogy védelmi jelölés van rajta, amit előbb el kell távolítani.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

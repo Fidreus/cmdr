@@ -3,7 +3,7 @@
 //! to a `PermissionDenied`.
 
 use super::super::StagedLeftovers;
-use super::{PermissionRefusal, PermissionSide, WriteOperationError};
+use super::{PermissionRefusal, PermissionSide, RefusingFolder, WriteOperationError};
 
 /// The path of the item an in-flight failure happened on, from the variants
 /// that carry one: `&String` from a shared borrow, `&mut String` from a unique
@@ -118,8 +118,8 @@ impl WriteOperationError {
 
     /// The one way to build [`PermissionDenied`](Self::PermissionDenied).
     ///
-    /// It derives `refusal` from `errno`, so no caller can ship a variant whose
-    /// advice contradicts the errno it was built from. ❗ Except on a mounted network
+    /// It derives `refusal` from `errno` and the folder that refused, so no caller can ship a
+    /// variant whose advice contradicts what it was built from. ❗ Except on a mounted network
     /// share, which has no scheme for [`refused_by`](Self::refused_by) to read: there
     /// the file server said no, whatever the errno, and Finder's Locked box or this
     /// Mac's folder permissions are the wrong advice. Costs a `statfs` (and a directory
@@ -128,7 +128,7 @@ impl WriteOperationError {
         path: String,
         message: impl Into<cmdr_fs::error_detail::ErrorDetail>,
         errno: Option<i32>,
-        refused_folder: Option<String>,
+        refused_folder: Option<RefusingFolder>,
         side: Option<PermissionSide>,
     ) -> Self {
         let native = cmdr_fs::app_path::AppPathBuf::from_text(&path).map(|app| app.native_if_any());
@@ -142,7 +142,7 @@ impl WriteOperationError {
         path: String,
         message: impl Into<cmdr_fs::error_detail::ErrorDetail>,
         errno: Option<i32>,
-        refused_folder: Option<String>,
+        refused_folder: Option<RefusingFolder>,
         side: Option<PermissionSide>,
         server_refused: bool,
     ) -> Self {
@@ -150,7 +150,13 @@ impl WriteOperationError {
             // No folder: `access(W_OK)` only speaks for this Mac's view of a share.
             (PermissionRefusal::Server, None)
         } else {
-            (PermissionRefusal::from_errno(errno), refused_folder)
+            let refusal = match PermissionRefusal::from_errno(errno) {
+                PermissionRefusal::FolderPermissions if refused_folder.as_ref().is_some_and(|folder| folder.ours) => {
+                    PermissionRefusal::OwnFolderReadOnly
+                }
+                by_errno => by_errno,
+            };
+            (refusal, refused_folder.map(|folder| folder.path))
         };
         Self::PermissionDenied {
             path,
@@ -160,6 +166,15 @@ impl WriteOperationError {
             refused_folder,
             side,
         }
+    }
+
+    /// The same refusal, with the half of the transfer that gave it. Any other error passes through.
+    #[must_use]
+    pub(crate) fn refused_by_side(mut self, by: PermissionSide) -> Self {
+        if let Self::PermissionDenied { side, .. } = &mut self {
+            *side = Some(by);
+        }
+        self
     }
 
     /// [`PermissionDenied`](Self::PermissionDenied) from a backend whose own scheme

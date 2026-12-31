@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Daarvoor heb je beheerdersrechten nodig. Om je eigen account toegang te geven, selecteer je de map in Finder, kies je ‘Toon info’ en kijk je bij ‘Delen en bevoegdheden’.} windows {Daarvoor heb je beheerdersrechten nodig. Om je eigen account toegang te geven, open je in Verkenner de ‘Eigenschappen’ van de map en kijk je bij ‘Beveiliging’.} other {Daarvoor heb je beheerdersrechten nodig. Om je eigen account toegang te geven, pas je de bevoegdheden van de map aan (bijvoorbeeld via chmod) en probeer je het opnieuw.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Daarvoor heb je misschien beheerdersrechten nodig. Om je eigen account toegang te geven, selecteer je de map in Finder, kies je ‘Toon info’ en kijk je bij ‘Delen en bevoegdheden’.} windows {Daarvoor heb je misschien beheerdersrechten nodig. Om je eigen account toegang te geven, open je in Verkenner de ‘Eigenschappen’ van de map en kijk je bij ‘Beveiliging’.} other {Daarvoor heb je misschien beheerdersrechten nodig. Om je eigen account toegang te geven, pas je de bevoegdheden van de map aan (bijvoorbeeld via chmod) en probeer je het opnieuw.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {De map is van jou, maar is alleen-lezen. Zet schrijftoegang aan in ‘Toon info’ in Finder en probeer het opnieuw.} windows {De map is van jou, maar is alleen-lezen. Zet schrijftoegang aan in ‘Eigenschappen’ van de map en probeer het opnieuw.} other {De map is van jou, maar is alleen-lezen. Zet schrijftoegang aan en probeer het opnieuw.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS beschermt dit onderdeel zelf, dus beheerdersrechten veranderen daar niets aan. Het is misschien beveiligd: selecteer het in Finder, kies ‘Toon info’ en deselecteer ‘Beveiligd’.} windows {Windows beschermt dit onderdeel zelf, dus beheerdersrechten alleen veranderen daar niets aan. Systeembestanden horen meestal bij Windows en laat je het best met rust.} other {Het systeem beschermt dit onderdeel zelf, dus beheerdersrechten veranderen daar niets aan. Er staat misschien een beschermingsvlag op die er eerst af moet.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {這需要管理者權限。要讓你自己的帳號有權限，請在 Finder 裡選取這個資料夾，選擇「取得資訊」，然後查看「共享與權限」部分。} windows {這需要管理者權限。要讓你自己的帳號有權限，請在檔案總管裡開啟這個資料夾的「內容」，然後查看「安全性」。} other {這需要管理者權限。要讓你自己的帳號有權限，請更改資料夾的權限（例如用 chmod），然後再試一次。}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {這可能需要管理者權限。要讓你自己的帳號有權限，請在 Finder 裡選取這個資料夾，選擇「取得資訊」，然後查看「共享與權限」部分。} windows {這可能需要管理者權限。要讓你自己的帳號有權限，請在檔案總管裡開啟這個資料夾的「內容」，然後查看「安全性」。} other {這可能需要管理者權限。要讓你自己的帳號有權限，請更改資料夾的權限（例如用 chmod），然後再試一次。}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {這個資料夾是你的，但它是唯讀的。在 Finder 的「取得資訊」裡開啟寫入權限，然後再試一次。} windows {這個資料夾是你的，但它是唯讀的。在資料夾的「內容」裡開啟寫入權限，然後再試一次。} other {這個資料夾是你的，但它是唯讀的。開啟寫入權限，然後再試一次。}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {這是 macOS 自己保護的，管理者權限也改不了。它可能被鎖定了：在 Finder 裡選取它，選擇「取得資訊」，然後取消勾選「已鎖定」。} windows {這是 Windows 自己保護的，光有管理者權限也改不了。系統檔案通常屬於 Windows，最好別動它們。} other {這是系統自己保護的，管理者權限也改不了。它可能帶著一個必須先清除的保護標記。}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Det kräver administratörsbehörighet. Om du vill ge ditt eget konto åtkomst markerar du mappen i Finder, går till Visa info och tittar under Delning och behörigheter.} windows {Det kräver administratörsbehörighet. Om du vill ge ditt eget konto åtkomst öppnar du mappens Egenskaper i Utforskaren och tittar under ”Säkerhet”.} other {Det kräver administratörsbehörighet. Om du vill ge ditt eget konto åtkomst ändrar du mappens behörigheter (t.ex. via chmod) och försöker igen.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {Det kan kräva administratörsbehörighet. Om du vill ge ditt eget konto åtkomst markerar du mappen i Finder, går till Visa info och tittar under Delning och behörigheter.} windows {Det kan kräva administratörsbehörighet. Om du vill ge ditt eget konto åtkomst öppnar du mappens Egenskaper i Utforskaren och tittar under ”Säkerhet”.} other {Det kan kräva administratörsbehörighet. Om du vill ge ditt eget konto åtkomst ändrar du mappens behörigheter (t.ex. via chmod) och försöker igen.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {Mappen är din, men den är skrivskyddad. Slå på skrivåtkomst i Visa info i Finder och försök igen.} windows {Mappen är din, men den är skrivskyddad. Slå på skrivåtkomst i mappens Egenskaper och försök igen.} other {Mappen är din, men den är skrivskyddad. Slå på skrivåtkomst och försök igen.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS skyddar det här objektet självt, så administratörsbehörighet ändrar ingenting. Det kan vara låst: markera det i Finder, gå till Visa info och avmarkera Låst.} windows {Windows skyddar det här objektet självt, så administratörsbehörighet räcker inte för att ändra det. Systemfiler tillhör oftast Windows och får helst vara i fred.} other {Systemet skyddar det här objektet självt, så administratörsbehörighet ändrar ingenting. Det kan ha en skyddsflagga som måste tas bort först.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

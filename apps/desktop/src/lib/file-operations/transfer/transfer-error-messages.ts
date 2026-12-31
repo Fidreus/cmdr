@@ -254,7 +254,7 @@ function readOnlyMessage(error: Extract<WriteOperationError, { type: 'read_only_
  * folder it asked the OS about with `access(W_OK)` at the moment of the refusal;
  * when it's absent nothing could be proved, and the message falls back to the
  * per-operation sentence. `refusal` comes from the errno: `folderPermissions` is a
- * folder an administrator could write to, `systemProtected` is macOS itself saying
+ * folder an administrator could write to (`ownFolderReadOnly`: the person can too), `systemProtected` is macOS itself saying
  * no, where administrator rights change nothing, and sending someone chasing
  * permissions for that is a wrong answer they'd act on.
  *
@@ -300,6 +300,7 @@ function permissionSuggestionKey(refusal: PermissionRefusal, op: TransferOperati
   // or a server's account. None of it can mention this Mac.
   if (refusal === 'objectStoreAccount' || refusal === 'phone' || refusal === 'server') return refusal
   if (refusal === 'folderPermissions') return 'needsAdmin'
+  if (refusal === 'ownFolderReadOnly') return 'ownFolder'
   if (refusal === 'systemProtected') return 'systemProtected'
   if (op === 'delete' || op === 'trash' || (sourceSide && op === 'move')) return 'delete'
   return sourceSide ? 'sourceRead' : 'default'

@@ -24539,6 +24539,11 @@ export type PermissionRefusal =
   // `EACCES`: the folder's own permissions say no. An administrator could.
   | 'folderPermissions'
   /**
+   *  `EACCES` too, by a folder that belongs to this account and has its write access turned off.
+   *  The person can turn it on, so nobody needs an administrator.
+   */
+  | 'ownFolderReadOnly'
+  /**
    *  `EPERM`: the OS itself says no (System Integrity Protection, an immutable
    *  flag, a privacy protection). Administrator rights change nothing.
    */

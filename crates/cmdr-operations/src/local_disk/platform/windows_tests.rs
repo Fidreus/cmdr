@@ -96,7 +96,10 @@ fn a_folder_whose_dacl_denies_new_files_is_refused() {
         ),
         "{preflight:?}"
     );
-    assert_eq!(named, Some(crate::wire_paths::engine_text(&folder)));
+    assert_eq!(
+        named.map(|refusing| refusing.path),
+        Some(crate::wire_paths::engine_text(&folder))
+    );
     assert_eq!(after, WriteProbe::Allowed, "the refusal was the DACL's");
 }
 

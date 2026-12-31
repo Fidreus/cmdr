@@ -18,7 +18,7 @@ fn a_refusal_on_a_mounted_share_is_the_servers_whatever_the_errno() {
             "/Volumes/testshare/a.txt".to_string(),
             "denied".to_string(),
             errno,
-            Some("/Volumes/testshare".to_string()),
+            Some(folder("/Volumes/testshare", true)),
             None,
             true,
         )
@@ -31,23 +31,38 @@ fn a_refusal_on_a_mounted_share_is_the_servers_whatever_the_errno() {
     }
 }
 
+fn folder(path: &str, ours: bool) -> RefusingFolder {
+    RefusingFolder {
+        path: path.to_string(),
+        ours,
+    }
+}
+
+/// ❗ "You may need administrator rights" is untrue over a folder of the person's own that's only
+/// read-only. A lock (`EPERM`) keeps its own advice whoever owns the folder.
 #[test]
-fn a_refusal_off_a_share_still_reads_its_errno_and_keeps_its_folder() {
-    let WriteOperationError::PermissionDenied {
-        refusal,
-        refused_folder,
-        ..
-    } = WriteOperationError::permission_denied_on(
-        "/Users/test_user_1/a.txt".to_string(),
-        "denied".to_string(),
-        Some(libc::EACCES),
-        Some("/Users/test_user_1".to_string()),
-        None,
-        false,
-    )
-    else {
-        panic!("expected PermissionDenied");
-    };
-    assert_eq!(refusal, PermissionRefusal::FolderPermissions);
-    assert_eq!(refused_folder.as_deref(), Some("/Users/test_user_1"));
+fn a_refusal_off_a_share_reads_its_errno_and_whose_the_folder_is() {
+    for (errno, ours, expected) in [
+        (libc::EACCES, false, PermissionRefusal::FolderPermissions),
+        (libc::EACCES, true, PermissionRefusal::OwnFolderReadOnly),
+        (libc::EPERM, true, PermissionRefusal::SystemProtected),
+    ] {
+        let WriteOperationError::PermissionDenied {
+            refusal,
+            refused_folder,
+            ..
+        } = WriteOperationError::permission_denied_on(
+            "/Users/test_user_1/a.txt".to_string(),
+            "denied".to_string(),
+            Some(errno),
+            Some(folder("/Users/test_user_1", ours)),
+            None,
+            false,
+        )
+        else {
+            panic!("expected PermissionDenied");
+        };
+        assert_eq!(refusal, expected, "{errno} {ours}");
+        assert_eq!(refused_folder.as_deref(), Some("/Users/test_user_1"));
+    }
 }

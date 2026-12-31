@@ -2658,6 +2658,7 @@ export type MessageKey =
   | 'errors.write.permissionDenied.suggestion.delete'
   | 'errors.write.permissionDenied.suggestion.needsAdmin'
   | 'errors.write.permissionDenied.suggestion.objectStoreAccount'
+  | 'errors.write.permissionDenied.suggestion.ownFolder'
   | 'errors.write.permissionDenied.suggestion.phone'
   | 'errors.write.permissionDenied.suggestion.server'
   | 'errors.write.permissionDenied.suggestion.sourceRead'

@@ -20,10 +20,10 @@ spike before M2 starts.
   operation with no fallback. The pre-flight in `crates/cmdr-operations/src/validation.rs` checks only that the
   DESTINATION is writable.
 - **The errno already travels, typed**: `WriteOperationError::PermissionDenied` carries `errno`, a `PermissionRefusal`
-  derived from it (`FolderPermissions` for `EACCES`, where root helps; `SystemProtected` for `EPERM`, where it doesn't),
-  and a `refused_folder` proved with `access(W_OK)` at the refusal. Built only through
-  `WriteOperationError::permission_denied`. See `crates/cmdr-operations/DETAILS.md` § "Naming the folder that refused a
-  write"; decision 12 below is what branches on it.
+  derived from it (`FolderPermissions` for `EACCES`, where root helps, or `OwnFolderReadOnly`, where the owner can;
+  `SystemProtected` for `EPERM`, where it doesn't), and a `refused_folder` proved with `access(W_OK)` at the refusal.
+  Built only through `WriteOperationError::permission_denied`. See `crates/cmdr-operations/DETAILS.md` § "Naming the
+  folder that refused a write"; decision 12 below is what branches on it.
 - **Elevation today**: only the updater, which runs `rsync` through `do shell script ... with administrator privileges`
   (`apps/desktop/src-tauri/src/updater/platform/macos/installer.rs`).
 - **An out-of-process native alert**: `apps/desktop/src-tauri/src/instance_lock/platform/macos.rs` (`show_alert`) uses

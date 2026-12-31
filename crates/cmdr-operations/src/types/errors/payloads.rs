@@ -95,6 +95,9 @@ pub struct DisconnectedSide {
 pub enum PermissionRefusal {
     /// `EACCES`: the folder's own permissions say no. An administrator could.
     FolderPermissions,
+    /// `EACCES` too, by a folder that belongs to this account and has its write access turned off.
+    /// The person can turn it on, so nobody needs an administrator.
+    OwnFolderReadOnly,
     /// `EPERM`: the OS itself says no (System Integrity Protection, an immutable
     /// flag, a privacy protection). Administrator rights change nothing.
     SystemProtected,
@@ -112,6 +115,15 @@ pub enum PermissionRefusal {
     /// the account or identity it was connected with. ❌ Never macOS or Finder advice,
     /// even when the backend carries an errno (NFS's `NFS3ERR_ACCES` is `EACCES`).
     Server,
+}
+
+/// The folder the OS said takes no writes, for [`super::WriteOperationError::permission_denied`].
+/// Never on the wire: `refused_folder` and `refusal` carry what it says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusingFolder {
+    pub path: String,
+    /// It's a folder of this account's. `false` where nobody can tell (Windows, a link).
+    pub ours: bool,
 }
 
 impl From<cmdr_fs::volume::RemoteRefuser> for PermissionRefusal {

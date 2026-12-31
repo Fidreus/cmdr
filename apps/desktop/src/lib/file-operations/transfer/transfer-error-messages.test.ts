@@ -1046,7 +1046,9 @@ describe('new_files_kept', () => {
 })
 
 describe('advice that names an OS feature reads in that OS’s words', () => {
-  const denied = (refusal: 'unclassified' | 'folderPermissions' | 'systemProtected'): WriteOperationError => ({
+  const denied = (
+    refusal: 'unclassified' | 'folderPermissions' | 'ownFolderReadOnly' | 'systemProtected',
+  ): WriteOperationError => ({
     type: 'permission_denied',
     path: '/protected',
     message: 'denied',
@@ -1087,19 +1089,28 @@ describe('advice that names an OS feature reads in that OS’s words', () => {
   it.each([
     [
       'macos',
-      'Changing it needs administrator rights. To give your own account access, select the folder in Finder, choose Get Info, and look under Sharing & Permissions.',
+      'You may need administrator rights to change it. To give your own account access, select the folder in Finder, choose Get Info, and look under Sharing & Permissions.',
     ],
     [
       'windows',
-      'Changing it needs administrator rights. To give your own account access, open the folder’s Properties in File Explorer and look under “Security”.',
+      'You may need administrator rights to change it. To give your own account access, open the folder’s Properties in File Explorer and look under “Security”.',
     ],
     [
       'linux',
-      'Changing it needs administrator rights. To give your own account access, adjust the folder’s permissions (for example with chmod) and try again.',
+      'You may need administrator rights to change it. To give your own account access, adjust the folder’s permissions (for example with chmod) and try again.',
     ],
   ] as const)('a folder that needs an administrator on %s', (platform, suggestion) => {
     onTestFinished(withPlatform(platform))
     expect(suggestionOf(denied('folderPermissions'))).toBe(suggestion)
+  })
+
+  it.each([
+    ['macos', 'Turn on write access in Finder’s Get Info, then try again.'],
+    ['windows', 'Turn on write access in the folder’s Properties, then try again.'],
+    ['linux', 'Turn on write access, then try again.'],
+  ] as const)('a read-only folder of the person’s own on %s, which needs no administrator', (platform, wayOut) => {
+    onTestFinished(withPlatform(platform))
+    expect(suggestionOf(denied('ownFolderReadOnly'))).toBe(`The folder is yours, but it’s read-only. ${wayOut}`)
   })
 
   it.each([

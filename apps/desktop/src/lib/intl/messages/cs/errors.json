@@ -2197,9 +2197,13 @@
   "@errors.write.permissionDenied.suggestion.objectStoreAccount": {
     "sourceHash": "31deca5"
   },
-  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {K této změně jsou potřeba oprávnění správce. Pokud chcete svému účtu udělit přístup, vyberte složku ve Finderu, zvolte Informace a podívejte se do sekce Sdílení a oprávnění.} windows {K této změně jsou potřeba oprávnění správce. Pokud chcete svému účtu udělit přístup, otevřete v Průzkumníku souborů Vlastnosti složky a podívejte se na kartu „Zabezpečení“.} other {K této změně jsou potřeba oprávnění správce. Pokud chcete svému účtu udělit přístup, upravte oprávnění složky (například příkazem chmod) a zkuste to znovu.}}",
+  "errors.write.permissionDenied.suggestion.needsAdmin": "{platform, select, macos {K této změně můžou být potřeba oprávnění správce. Pokud chcete svému účtu udělit přístup, vyberte složku ve Finderu, zvolte Informace a podívejte se do sekce Sdílení a oprávnění.} windows {K této změně můžou být potřeba oprávnění správce. Pokud chcete svému účtu udělit přístup, otevřete v Průzkumníku souborů Vlastnosti složky a podívejte se na kartu „Zabezpečení“.} other {K této změně můžou být potřeba oprávnění správce. Pokud chcete svému účtu udělit přístup, upravte oprávnění složky (například příkazem chmod) a zkuste to znovu.}}",
   "@errors.write.permissionDenied.suggestion.needsAdmin": {
-    "sourceHash": "3425cc6"
+    "sourceHash": "6b2290c"
+  },
+  "errors.write.permissionDenied.suggestion.ownFolder": "{platform, select, macos {Složka je vaše, ale je jen pro čtení. Ve Finderu v Informacích zapněte přístup pro zápis a zkuste to znovu.} windows {Složka je vaše, ale je jen pro čtení. Ve Vlastnostech složky zapněte přístup pro zápis a zkuste to znovu.} other {Složka je vaše, ale je jen pro čtení. Zapněte přístup pro zápis a zkuste to znovu.}}",
+  "@errors.write.permissionDenied.suggestion.ownFolder": {
+    "sourceHash": "29e7824"
   },
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {Tuto položku chrání sám macOS, takže na ní nic nezmění ani oprávnění správce. Položka může být zamčená: vyberte ji ve Finderu, zvolte Informace a zrušte zaškrtnutí políčka Zamčeno.} windows {Tuto položku chrání sám systém Windows, takže na ní samotná oprávnění správce nic nezmění. Systémové soubory obvykle patří systému Windows a je nejlepší je nechat být.} other {Tuto položku chrání sám systém, takže na ní nic nezmění ani oprávnění správce. Položka může mít příznak ochrany, který je potřeba nejdřív zrušit.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {

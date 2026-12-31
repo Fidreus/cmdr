@@ -106,19 +106,7 @@ pub(crate) fn classify_refused_write(e: &std::io::Error, path: String, doing: &s
         )
     );
     if named || e.kind() == std::io::ErrorKind::PermissionDenied {
-        return match classify_io_error(e, path) {
-            WriteOperationError::PermissionDenied {
-                path,
-                message,
-                errno,
-                refused_folder,
-                ..
-            } => {
-                let side = Some(PermissionSide::Destination);
-                WriteOperationError::permission_denied(path, message, errno, refused_folder, side)
-            }
-            other => other,
-        };
+        return classify_io_error(e, path).refused_by_side(PermissionSide::Destination);
     }
     let message = format!("Failed to {doing}: {e}").into();
     WriteOperationError::WriteError { path, message }
@@ -260,15 +248,8 @@ impl WriteOperationError {
     /// untouched.
     pub(crate) fn sided_by_locked_source(self, source: &Path) -> Self {
         match self {
-            Self::PermissionDenied {
-                path,
-                message,
-                errno,
-                refused_folder,
-                side: None,
-                ..
-            } if is_locked_item(source) => {
-                Self::permission_denied(path, message, errno, refused_folder, Some(PermissionSide::Source))
+            Self::PermissionDenied { side: None, .. } if is_locked_item(source) => {
+                self.refused_by_side(PermissionSide::Source)
             }
             other => other,
         }

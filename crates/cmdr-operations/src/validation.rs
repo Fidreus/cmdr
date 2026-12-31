@@ -12,7 +12,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use super::source_entry::SourceEntry;
-use super::types::{PermissionSide, TransferLeaves, WriteOperationError};
+use super::types::{PermissionSide, RefusingFolder, TransferLeaves, WriteOperationError};
 
 /// Refuses a transfer two of whose top-level items would land under one name:
 /// each one's leaf ([`TransferLeaves::leaf_of`]), the chosen name where there is
@@ -338,7 +338,7 @@ pub(crate) fn folder_write_refusal(folder: &Path) -> Option<i32> {
 ///
 /// On the REFUSAL path only, so the happy path pays nothing: at most two `access(2)`
 /// calls plus the walk's stats, on a path the failing syscall just answered for.
-pub(crate) fn refusing_folder(path: &Path) -> Option<String> {
+pub(crate) fn refusing_folder(path: &Path) -> Option<RefusingFolder> {
     let mut candidate = path.parent();
     while let Some(dir) = candidate {
         if dir.as_os_str().is_empty() {
@@ -346,16 +346,26 @@ pub(crate) fn refusing_folder(path: &Path) -> Option<String> {
         }
         if fs::exists(dir) {
             if folder_write_refusal(dir).is_some() {
-                return Some(crate::wire_paths::engine_text(dir));
+                return Some(refusing(dir));
             }
             break;
         }
         candidate = dir.parent();
     }
     if fs::is_dir(path) && folder_write_refusal(path).is_some() {
-        return Some(crate::wire_paths::engine_text(path));
+        return Some(refusing(path));
     }
     None
+}
+
+/// `folder`, which refused a write, and whether it's one of our own.
+fn refusing(folder: &Path) -> RefusingFolder {
+    // ❗ A link's owner says nothing of the folder it leads to.
+    let is_a_link = cmdr_fs::disk::symlink_metadata(folder).is_ok_and(|meta| meta.is_symlink());
+    RefusingFolder {
+        path: crate::wire_paths::engine_text(folder),
+        ours: !is_a_link && crate::local_disk::is_ours(folder) == Some(true),
+    }
 }
 
 /// Checks whether the destination directory is writable, by the OS's write probe
@@ -374,7 +384,7 @@ pub(crate) fn validate_destination_writable(destination: &Path) -> Result<(), Wr
             std::io::Error::from_raw_os_error(errno)
         ),
         Some(errno),
-        Some(crate::wire_paths::engine_text(destination)),
+        Some(refusing(destination)),
         Some(PermissionSide::Destination),
     ))
 }
@@ -595,7 +605,13 @@ mod refusing_folder_tests {
 
         let named = refusing_folder(&file);
 
-        assert_eq!(named.as_deref(), Some(folder.display().to_string().as_str()));
+        assert_eq!(
+            named,
+            Some(RefusingFolder {
+                path: folder.display().to_string(),
+                ours: true
+            })
+        );
     }
 
     /// A folder that takes writes is never named, so a refusal we can't explain keeps
@@ -621,7 +637,13 @@ mod refusing_folder_tests {
 
         let named = refusing_folder(&folder);
 
-        assert_eq!(named.as_deref(), Some(folder.display().to_string().as_str()));
+        assert_eq!(
+            named,
+            Some(RefusingFolder {
+                path: folder.display().to_string(),
+                ours: true
+            })
+        );
     }
 
     /// A refused `create_dir_all` is about the deepest ancestor that EXISTS, never the
@@ -637,7 +659,13 @@ mod refusing_folder_tests {
 
         let named = refusing_folder(&wanted);
 
-        assert_eq!(named.as_deref(), Some(folder.display().to_string().as_str()));
+        assert_eq!(
+            named,
+            Some(RefusingFolder {
+                path: folder.display().to_string(),
+                ours: true
+            })
+        );
     }
 
     /// `classify_io_error` is where the probe has to fire: every local-FS refusal
@@ -665,7 +693,8 @@ mod refusing_folder_tests {
             panic!("expected a permission refusal, got {err:?}");
         };
         assert_eq!(errno, Some(libc::EACCES));
-        assert_eq!(refusal, PermissionRefusal::FolderPermissions);
+        // The test made it, so the person can change it.
+        assert_eq!(refusal, PermissionRefusal::OwnFolderReadOnly);
         assert_eq!(refused_folder.as_deref(), Some(folder.display().to_string().as_str()));
     }
 
