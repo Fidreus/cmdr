@@ -169,14 +169,16 @@ impl<R: Runtime> ServerHandler for CmdrMcpHandler<R> {
         tests::saw(&ctx);
         // `rmcp` runs this in a task of its own, so nothing else stops an `await` or a `search`
         // once the client that asked has gone.
-        let outcome = tokio::select! {
-            outcome = execute_and_tell(&self.app, &ctx, &name, &arguments, &context.peer, watching) => outcome,
-            () = client_left.cancelled() => {
+        let call = execute_and_tell(&self.app, &ctx, &name, &arguments, &context.peer, watching);
+        let input_ended = leaves_with_its_input.then_some(&self.input_ended);
+        let outcome = match while_asked_for(call, &client_left, input_ended).await {
+            Ok(outcome) => outcome,
+            Err(Unasked::ClientLeft) => {
                 // allowed-log-private: a name from the tool table
                 log::debug!("MCP: tool {logged_name} stopped, the client went away");
                 Err(ToolError::internal("The client went away before this finished."))
             }
-            () = self.input_ended.cancelled(), if leaves_with_its_input => {
+            Err(Unasked::InputEnded) => {
                 // allowed-log-private: a name from the tool table
                 log::debug!("MCP: tool {logged_name} stopped, its `cmdr` command has ended");
                 client_left.cancel();
@@ -361,6 +363,34 @@ fn show_strings(value: &mut Value) {
     }
 }
 
+/// Why nobody wants a call's answer any more.
+#[derive(Debug, PartialEq)]
+enum Unasked {
+    ClientLeft,
+    InputEnded,
+}
+
+/// Runs `call` for as long as somebody wants its answer. ❗ `biased`, with the ends first: a person's yes that
+/// comes together with one of them would otherwise still start its job, now and then.
+async fn while_asked_for<T>(
+    call: impl Future<Output = T>,
+    client_left: &CancellationToken,
+    input_ended: Option<&CancellationToken>,
+) -> Result<T, Unasked> {
+    let input_ended = async {
+        match input_ended {
+            Some(ended) => ended.cancelled().await,
+            None => std::future::pending().await,
+        }
+    };
+    tokio::select! {
+        biased;
+        () = client_left.cancelled() => Err(Unasked::ClientLeft),
+        () = input_ended => Err(Unasked::InputEnded),
+        outcome = call => Ok(outcome),
+    }
+}
+
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
@@ -405,6 +435,28 @@ pub(super) mod tests {
         fn drop(&mut self) {
             TOOL_CALLS_RUNNING.fetch_sub(1, Ordering::SeqCst);
         }
+    }
+
+    /// ❗ A yes can come together with the end of the command that asked: that call has to take no further step,
+    /// or it starts a job that nobody waits for.
+    #[tokio::test]
+    async fn a_call_nobody_asks_for_anymore_takes_no_further_step() {
+        let (over, open) = (CancellationToken::new(), CancellationToken::new());
+        over.cancel();
+        // Many times, since a race would pass now and then.
+        for _ in 0..100 {
+            let call = || async { panic!("it went on") };
+            assert_eq!(
+                while_asked_for(call(), &over, None).await,
+                Err::<(), _>(Unasked::ClientLeft)
+            );
+            assert_eq!(
+                while_asked_for(call(), &open, Some(&over)).await,
+                Err::<(), _>(Unasked::InputEnded)
+            );
+        }
+        assert_eq!(while_asked_for(async { 1 }, &open, Some(&open)).await, Ok(1));
+        assert_eq!(while_asked_for(async { 1 }, &open, None).await, Ok(1));
     }
 
     #[test]

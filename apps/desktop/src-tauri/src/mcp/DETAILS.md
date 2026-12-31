@@ -63,7 +63,8 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
 - **A verb's call ends with its connection.** `rmcp` lets a call go on for five seconds after the client's side ended,
   for one that only closed its half (`cmdr mcp` does, and still wants what's in flight). A verb never does that, and
   says so in its own `initialize` (`answer_code::LEAVES_WITH_ITS_INPUT`): once `PinnedReader` sees the end, its calls
-  are cancelled at once, so a question whose command was killed comes down before anyone can say yes to it. The kernel
+  are cancelled at once, so a question whose command was killed comes down before anyone can say yes to it. A yes that
+  comes together with the end loses to it (`while_asked_for`, a `biased` select). The kernel
   closes the socket however the process ended, so this covers what no signal handler can (`kill -9`, a crash).
 - **Progress** (`progress.rs`): a client that sends a progress token with an `operation_status` that waits gets
   `notifications/progress` for each step, and the one answer at the end. It asks the tool with `untilProgress` over and
