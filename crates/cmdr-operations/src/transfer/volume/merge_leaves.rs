@@ -10,13 +10,14 @@
 use super::super::super::endings::NotLanded;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::future::Future;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
 
+use super::super::super::removal::Stamp;
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer_tree::NodeId;
 use super::super::super::types::SkipCause;
@@ -586,6 +587,30 @@ pub(super) async fn copy_link_leaf<'a>(
     let bytes = listed_size.unwrap_or(0);
     leaf.complete(bytes);
     Ok(LeafEnd::Landed(bytes))
+}
+
+/// A link that a stopped move made at `landed`, met by the move that takes its rest.
+pub(super) struct LandedLink<'a> {
+    pub(super) source: &'a AppPath,
+    pub(super) landed: &'a AppPath,
+    pub(super) target: &'a Path,
+    pub(super) listed_size: Option<u64>,
+}
+
+/// Counts `link` as moved without making it again: the sweep takes its original, by `stamp` and all its
+/// other rules, and the history has it, so an undo brings it back.
+pub(super) fn take_landed_link(
+    link: LandedLink<'_>,
+    stamp: Stamp,
+    created: &CreatedPaths,
+    progress: &Arc<SourceProgress>,
+    node: Option<NodeId>,
+) {
+    created.record_carried_source(link.source, stamp);
+    let leaf = progress.begin_leaf(node);
+    created.record_landing(link.source, link.landed);
+    created.record_link(link.landed.to_owned(), link.target.to_path_buf());
+    leaf.complete(link.listed_size.unwrap_or(0));
 }
 
 /// A listed child whose name the destination refuses, before anything is written for it.

@@ -2842,6 +2842,10 @@ is a file the first run never landed.
   (`cross_fs.rs`, `note_landings`), at its end place, also when that phase stops halfway.
 - **"Unchanged"**: both are files of one size, and the landed one has the original's date as near as its disk keeps it.
   Links on the local disk compare where they lead. Without a size or a date nobody can tell, so the policy decides.
+- **A link that a volume copy or move carries** is unchanged when the one that landed still leads to the same place. A
+  copy leaves it "already there". A move has nothing to compare byte by byte, so its walk counts the link as moved
+  (`merge_leaves.rs::take_landed_link`): the sweep takes the original by its usual rules, and the history has it, so an
+  undo brings it back.
 - **❗ Not after a drive was pulled out or didn't confirm a write** (`landed_whole`): the name, the size, and the date
   can be there with the bytes lost, so the policy decides there too.
 - **❗ It only ever leaves both files alone**: a size and a date are no proof that an original may go. A move goes on to

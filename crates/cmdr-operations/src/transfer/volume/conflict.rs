@@ -282,7 +282,10 @@ async fn decide_volume_conflict(
     }
 
     let (from, to) = ((source_volume, source_app), (dest_volume, dest_app));
-    if !source_is_directory && !destination_is_directory && was_brought_before(state, from, to).await? {
+    if !source_is_directory
+        && !destination_is_directory
+        && was_brought_before(state, from, to, lands_with_target).await?
+    {
         return Ok(ClashOutcome::Leave(LeftOut::BroughtBefore));
     }
 

@@ -47,7 +47,8 @@ impl LinkCarry {
     }
 
     /// What a move does with a link that its server lists as no folder (SFTP, NFS). One to a file is
-    /// followed, as ever. One to a folder, or to where the server won't go, has no stream to read: it moves as the link, or it stays.
+    /// followed, as ever. One to a folder, or to where the server won't go, has no stream to read: it
+    /// moves as the link, or it stays.
     async fn listed_as_no_folder(
         &self,
         state: &Arc<WriteOperationState>,

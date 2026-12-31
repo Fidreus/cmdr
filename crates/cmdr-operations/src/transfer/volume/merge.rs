@@ -39,6 +39,7 @@ use super::super::transfer_driver::SourceProgress;
 use super::super::transfer_probe::{TaskPhase, set_task_phase};
 use super::super::volume_outage::through_outages;
 use super::conflict::{ClashOutcome, ResolvedConflict, resolve_volume_conflict};
+use super::conflict_conditional::landed_before;
 use super::failed_item::Ends;
 use super::folder_metadata::SourceFolderDates;
 use super::landing::{DestFolder, NewName, destination_refuses_name, where_it_lands};
@@ -47,8 +48,8 @@ use super::link_cycle::{Descending, RootLinks, WalkPath, descend_into, skip_link
 use super::listed_name::{ListedName, listed_path, shown_under};
 use super::merge_ctx::{CreatedPaths, FileWindow, MergeCtx, WaitingLink};
 use super::merge_leaves::{
-    FailedChild, LeafPool, LeafRow, RefusedChild, RefusedFolder, copy_leaf, copy_link_leaf, leave_failed_child,
-    leave_link_listed, leave_out_link, refuse_child, skip_if_folder_refused,
+    FailedChild, LandedLink, LeafPool, LeafRow, RefusedChild, RefusedFolder, copy_leaf, copy_link_leaf,
+    leave_failed_child, leave_link_listed, leave_out_link, refuse_child, skip_if_folder_refused, take_landed_link,
 };
 use super::merge_left_by_agent::{AgentsChild, LeftByAgent, leave_out};
 use super::preflight::SourceFileFacts;
@@ -1022,6 +1023,24 @@ impl<'a> Walk<'a, '_> {
                     ))
                     .await?
                 {
+                    // The stopped move this one finishes made this very link: only the original is left.
+                    MergeChildDecision::Skip(LeftOut::BroughtBefore)
+                        if created.records_sources()
+                            && let Some(target) = &link_target
+                            && let Some(landed) = landed_before(ctx.state, &child_source, &child_dest) =>
+                    {
+                        let stamp = pool
+                            .drive(stamp_listed(state, &**source_volume, &child_source, entry))
+                            .await;
+                        let link = LandedLink {
+                            source: &child_source,
+                            landed,
+                            target,
+                            listed_size: entry.size,
+                        };
+                        take_landed_link(link, stamp, created, progress, child_row);
+                        continue;
+                    }
                     MergeChildDecision::Skip(why) => {
                         // A DEEP skip: record it so the caller knows this subtree did
                         // not extract in full (the move-out op must keep the source in

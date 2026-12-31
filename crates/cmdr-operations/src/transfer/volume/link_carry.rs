@@ -60,7 +60,7 @@ pub(super) struct LinkCarry {
     /// Where the destination proves itself, once a link turns up. `None` for the default
     /// carry, which never asks.
     dest_root: Option<AppPathBuf>,
-    /// Whether this is a move, which goes by [`Self::listed_as_no_folder`].
+    /// Whether this is a move, which goes by [`Self::met_in_a_folder`].
     moves: bool,
     /// The destination's answer, asked at most once per operation.
     holds_links: OnceCell<HoldsLinks>,

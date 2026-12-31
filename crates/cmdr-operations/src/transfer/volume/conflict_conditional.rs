@@ -2,6 +2,7 @@
 //! comparison that turns each into an Overwrite or a Skip. Who asks, and what the answer does, is
 //! `conflict.rs`'s.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
@@ -112,18 +113,40 @@ pub(super) async fn reduce_volume_conditional_resolution(
     })
 }
 
+/// Where the stopped job this one takes the rest of put `source`, headed for `dest`.
+pub(super) fn landed_before<'a>(
+    state: &'a WriteOperationState,
+    source: &AppPath,
+    dest: &'a AppPath,
+) -> Option<&'a AppPath> {
+    state.placed.before.get()?.app_place_of(source, dest)
+}
+
 /// Whether the stopped job this one takes the rest of brought `source`, headed for the taken `dest`, over
-/// already, and neither side changed since (`../../brought_before.rs`). A move finishes it at its end
-/// (`both_places.rs`).
+/// already, and neither side changed since (`../../brought_before.rs`). A move finishes a file at its end
+/// (`both_places.rs`), and a link, whose target is `link_target`, on its walk (`merge_leaves.rs::take_landed_link`).
 pub(super) async fn was_brought_before(
     state: &Arc<WriteOperationState>,
     source: (&Arc<dyn Volume>, &AppPath),
     dest: (&Arc<dyn Volume>, &AppPath),
+    link_target: Option<&Path>,
 ) -> Result<bool, PathedVolumeError> {
-    let before = state.placed.before.get();
-    let Some(landed) = before.and_then(|before| before.app_place_of(source.1, dest.1)) else {
+    let Some(landed) = landed_before(state, source.1, dest.1) else {
         return Ok(false);
     };
+    if let Some(target) = link_target {
+        let there = through_outages(state, &[dest.0], || async {
+            let there = dest.0.read_link_target(landed).await;
+            there.map_err(|e| PathedVolumeError::new(PathRole::Destination, landed, e))
+        })
+        .await;
+        return match there {
+            Ok(there) => Ok(there.as_deref() == Some(target)),
+            Err(e) if state.work_stopped() || e.error.transport_fault().is_some() => Err(e),
+            // No link there any more, or one it won't read: a clash like any other.
+            Err(_) => Ok(false),
+        };
+    }
     let side = |volume, path, role| Side { volume, path, role };
     let from = side(source.0, source.1, PathRole::Source).stat(state).await?;
     let to = side(dest.0, landed, PathRole::Destination).stat(state).await?;
