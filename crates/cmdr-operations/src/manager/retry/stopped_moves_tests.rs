@@ -90,7 +90,11 @@ struct Rig {
     whole_folder: bool,
     is_move: bool,
     initiator: Initiator,
+    /// Runs whenever the source server is asked for anything, while it's there.
+    on_server_call: Arc<Mutex<Option<OnCall>>>,
 }
+
+type OnCall = Box<dyn Fn() + Send>;
 
 /// What the person does when a paste asks. ❗ After the start returned, as a person's press is.
 enum OnAsk {
@@ -156,6 +160,7 @@ impl Rig {
             whole_folder: false,
             is_move: true,
             initiator: Initiator::User,
+            on_server_call: Arc::new(Mutex::new(None)),
         };
         for name in ["a", "b", "c"] {
             rig.write(&format!("cut/{name}.txt"), "mine", BEFORE).await;
@@ -170,7 +175,14 @@ impl Rig {
     fn serve(&self) {
         let volumes = self.journaled.engine.volumes();
         // One at a time, so `a` is there before `b` asks.
-        let one_by_one = FaultyVolume::wrapping(Arc::clone(&self.src)).with_max_concurrent_ops(1);
+        let on_call = Arc::clone(&self.on_server_call);
+        let one_by_one = FaultyVolume::wrapping(Arc::clone(&self.src))
+            .with_max_concurrent_ops(1)
+            .telling_of_calls(move || {
+                if let Some(run) = on_call.lock_ignore_poison().as_ref() {
+                    run();
+                }
+            });
         volumes.register(&test_volume_id("src"), one_by_one.arc() as Arc<dyn Volume>);
         self.serve_the_destination();
     }

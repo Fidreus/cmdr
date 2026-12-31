@@ -117,6 +117,8 @@ pub struct FaultyVolume<V: Volume> {
     lookups_capped: bool,
     /// How many names the cap refused.
     names_refused: std::sync::atomic::AtomicUsize,
+    /// Runs on each counted call, before it's answered ([`telling_of_calls`](Self::telling_of_calls)).
+    on_call: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl<V: Volume + 'static> FaultyVolume<V> {
@@ -133,7 +135,15 @@ impl<V: Volume + 'static> FaultyVolume<V> {
             name_cap: None,
             lookups_capped: false,
             names_refused: std::sync::atomic::AtomicUsize::new(0),
+            on_call: None,
         }
+    }
+
+    /// Runs `tell` on every counted call before it's answered, so a test can stop an operation at a point it has
+    /// surely reached: before it read anything.
+    pub fn telling_of_calls(mut self, tell: impl Fn() + Send + Sync + 'static) -> Self {
+        self.on_call = Some(Box::new(tell));
+        self
     }
 
     /// Refuses every name longer than `max_bytes` UTF-8 bytes at a `rename`'s
@@ -265,6 +275,9 @@ impl<V: Volume + 'static> FaultyVolume<V> {
     /// armed one. A fault armed at another path neither counts nor fires here.
     fn fault_for(&self, op: FaultyOp, path: &AppPath) -> Option<VolumeError> {
         self.journal.lock_ignore_poison().push((op, path.to_owned()));
+        if let Some(tell) = &self.on_call {
+            tell();
+        }
         let Some(armed) = self.faults.get(&op) else {
             *self.calls.lock_ignore_poison().entry(op).or_insert(0) += 1;
             return None;

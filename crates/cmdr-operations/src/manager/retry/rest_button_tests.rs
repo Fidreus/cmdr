@@ -493,8 +493,21 @@ async fn a_rest_that_is_starting_stays_taken_once_its_row_is_dismissed() {
     assert!(rig.a_paste_goes_on_from(&run).0, "it was refused, so it's there again");
 }
 
-/// Presses the button of `run`, and cancels the rest before it got to anything. Its id.
+/// Presses the button of `run`, and cancels the rest before it got to anything. Its id. ❗ The rest pauses itself at
+/// the first thing it does (a disk's tells its progress, a server's asks the server), and the Cancel comes once the
+/// press returned, as a person's does: on a busy machine, every file could be there by then, with no rest left.
 async fn stopped_at_once(rig: &Rig, run: &Pasted, id: &OperationId, runs: usize) -> OperationId {
+    let pause_what_runs = || {
+        let engine = rig.journaled.engine.clone();
+        move || {
+            for running in engine.live_operation_ids() {
+                engine.pause_operation(&running);
+            }
+        }
+    };
+    let on_progress = pause_what_runs();
+    run.events.on_progress(move |_| on_progress());
+    *rig.on_server_call.lock_ignore_poison() = Some(Box::new(pause_what_runs()));
     let RetryOutcome::Started { operation_id } = rig.press(id).await else {
         panic!(
             "❗ {:?}: nothing started, move: {}, folder: {}, asked: {:?}",
@@ -507,6 +520,8 @@ async fn stopped_at_once(rig: &Rig, run: &Pasted, id: &OperationId, runs: usize)
     let rest = OperationId::from_wire(operation_id);
     rig.journaled.engine.cancel_write_operation(&rest, false);
     rig.ends(run, runs).await;
+    run.events.on_progress(|_| ());
+    *rig.on_server_call.lock_ignore_poison() = None;
     rest
 }
 
