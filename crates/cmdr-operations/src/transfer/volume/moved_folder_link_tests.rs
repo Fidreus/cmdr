@@ -296,7 +296,7 @@ async fn a_broken_link_and_one_to_itself_stay() {
     files_arrived(&dest).await;
     assert!(!exists(&rig.dir, "src/album/a.txt"), "the rest moved");
     for name in ["broken", "circle"] {
-        assert!(is_link(&rig.dir, &format!("src/album/{name}")), "{name} stays");
+        assert!(is_link(&rig.dir, &format!("src/album/{name}")), "{name}");
         let at = app_path_buf(&format!("/album/{name}"));
         assert!(!dest.exists(&at).await, "{name}");
     }
