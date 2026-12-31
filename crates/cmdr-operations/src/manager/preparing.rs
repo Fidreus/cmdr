@@ -63,6 +63,7 @@ impl OperationManager {
                     was_reserved: true,
                     retry: None,
                     retry_of: None,
+                    before_the_rest: None,
                 },
             );
             inner.order.push(operation_id);

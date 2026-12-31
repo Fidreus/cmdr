@@ -697,32 +697,36 @@ async fn a_remote_paste_canceled_in_the_queue_is_the_one_the_next_goes_on_from()
     press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
     let mark = EntryMark::of(&store::read_remote().expect("the cut"));
     clipboard::note_last_paste(&mark, &OperationId::from_wire("op-stopped-first"));
+    let mut goes_on_from = OperationId::from_wire("op-stopped-first");
     // However often.
     for id in ["op-queued-rest-1", "op-queued-rest-2"] {
-        let read = paste_read(sftp(true)).await.expect("a read");
-        let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
-        assert!(
-            clipboard::cut_paste::last_paste(&sources).is_some(),
-            "{id}: it's a rest"
-        );
         let paste = OperationId::from_wire(id);
-        assert!(clipboard::cut_paste::claim_for_operation(&paste, &sources));
+        assert_eq!(paste_runs(&paste).await, Some(goes_on_from), "❗ {id}");
         crate::host_wiring::operations::events::TauriEngineEvents::new(None).queued_operation_canceled(&paste);
-
-        paste_read(sftp(true)).await.expect("a read");
-        assert_eq!(clipboard::cut_paste::last_paste(&sources), Some(paste), "❗ {id}");
+        goes_on_from = paste;
     }
 
     // Another paste of it that ended meanwhile knows more.
-    let read = paste_read(sftp(true)).await.expect("a read");
-    let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
     let waiting = OperationId::from_wire("op-queued-beside");
-    assert!(clipboard::cut_paste::claim_for_operation(&waiting, &sources));
+    assert_eq!(paste_runs(&waiting).await, Some(goes_on_from));
     let beside = OperationId::from_wire("op-ended-beside");
     clipboard::note_last_paste(&mark, &beside);
     crate::host_wiring::operations::events::TauriEngineEvents::new(None).queued_operation_canceled(&waiting);
-    paste_read(sftp(true)).await.expect("a read");
-    assert_eq!(clipboard::cut_paste::last_paste(&sources), Some(beside), "❗");
+    assert_eq!(
+        paste_runs(&OperationId::from_wire("op-after-both")).await,
+        Some(beside),
+        "❗"
+    );
+}
+
+/// ⌘V whose move `id` got through its checks. Which paste it goes on from.
+async fn paste_runs(id: &OperationId) -> Option<OperationId> {
+    let read = paste_read(sftp(true)).await.expect("a read");
+    let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
+    let held = clipboard::cut_paste::HeldCut::take(id, &sources, sources.len()).expect("its cut");
+    let goes_on_from = held.is_of(&sources).expect("exactly its files");
+    assert!(held.keep());
+    goes_on_from
 }
 
 /// While it asks a phone what's still there, the paste says so, ❌ never for a server or for this
