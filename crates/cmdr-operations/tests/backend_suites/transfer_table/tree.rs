@@ -141,6 +141,14 @@ pub(super) fn assert_nothing_lost(tree: Tree, left: &[String], arrived: &[String
     assert!(lost.is_empty(), "on neither side after it: {lost:?}");
 }
 
+/// [`whole`]'s lines, without a folder around them, for the picked item `name` and all in it.
+pub(super) fn lines_of(tree: Tree, name: &str) -> Vec<String> {
+    let (itself, inside) = (format!("{name}\t"), format!("{name}/"));
+    let mut lines = whole(tree, "");
+    lines.retain(|line| line.starts_with(&itself) || line.starts_with(&inside));
+    lines
+}
+
 /// How many files `lines` holds.
 pub(super) fn files_in(lines: &[String]) -> usize {
     lines.iter().filter(|line| !line.ends_with("\tdir")).count()

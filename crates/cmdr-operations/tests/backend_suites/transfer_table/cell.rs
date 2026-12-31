@@ -187,7 +187,7 @@ async fn pair(run: Run, op: PairOp, from: DriveType, to: DriveType, progress: Pr
     // Files on this computer are read past any drive: by the local engine within it, and by a compress.
     let reads_the_disk_itself = from == DriveType::Local && (to == DriveType::Local || op == PairOp::Compress);
     let heard = door.as_ref().filter(|_| reads_the_disk_itself);
-    let started = start(engine, op, &source, dest, heard).await;
+    let started = start(run, engine, op, &source, dest, heard).await;
     let stop = match (run, &door) {
         (Run::Paused, Some(door)) => {
             started.pause_and_go_on(engine, door, op, &progress).await;
@@ -199,6 +199,7 @@ async fn pair(run: Run, op: PairOp, from: DriveType, to: DriveType, progress: Pr
                 op,
                 roll_back: run == Run::RolledBack,
                 support: rollback_of(op, from, to).0,
+                lands_a_file_first: op != PairOp::Compress && !reads_the_disk_itself,
             };
             Some(started.stop_at(engine, door, stop, &progress).await)
         }
@@ -342,7 +343,14 @@ impl Started {
 
 /// Starts `op` the way the app does: by the drives' ids. With a `door`, what the engine tells its
 /// listener is where the operation is held.
-async fn start(engine: &Operations, op: PairOp, source: &Drive, dest: &Drive, door: Option<&Door>) -> Started {
+async fn start(
+    run: Run,
+    engine: &Operations,
+    op: PairOp,
+    source: &Drive,
+    dest: &Drive,
+    door: Option<&Door>,
+) -> Started {
     let events = Arc::new(CollectorEventSink::new());
     let sink = match door {
         Some(door) => door.before_the_listener(Arc::clone(&events)),
@@ -352,8 +360,9 @@ async fn start(engine: &Operations, op: PairOp, source: &Drive, dest: &Drive, do
     let place = |path: PathBuf| dest.place(&path).wire().into_owned();
     let folder = place(dest.folder.join(TO));
     let config = VolumeCopyConfig {
-        // Every part of a file is told to a listener that holds it there.
-        progress_interval_ms: if door.is_some() {
+        // Every part of a file is told: to a listener that holds it there, and to a stop that asks what
+        // had landed before it.
+        progress_interval_ms: if run.stops_on_the_way() {
             0
         } else {
             VolumeCopyConfig::default().progress_interval_ms

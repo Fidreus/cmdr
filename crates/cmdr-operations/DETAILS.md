@@ -5250,7 +5250,10 @@ path names it: `transfer_table::nightly::moves::from::smb::to::mtp`.
 - **Something happens on the way, or after** (`stopped.rs`), for all 192 pairs and operations in each of four modules:
   - `paused`: the operation stands still, goes on, and ends as a plain one does.
   - `canceled`: what arrived stays, whole, and nothing else is there. A copy's source is whole, and after a move every
-    item is whole on at least one side.
+    item is whole on at least one side. A small file has landed before the stop comes, or a stop that takes back what
+    had landed would pass. The engine's own word has to hold too: an item it called done is there, an original it called
+    gone is gone, and at least as many originals are gone as files it says it moved (a folder the drive renames whole
+    counts as one).
   - `rolled_back`: the destination is as it was, and the source whole. Where the engine offers no rollback (every move
     but the local disk's own, `rollback_of` has the reasons), the cell checks that it says so, and that one asked for
     all the same ends as a cancel.
@@ -5280,6 +5283,9 @@ path names it: `transfer_table::nightly::moves::from::smb::to::mtp`.
     Cmdr.
   - A pause the byte stream ignores: every `paused` copy and move whose bytes come through Cmdr.
   - A rollback that takes nothing back: the 63 `rolled_back` copies the volume engine does.
+  - A cancel that takes back what had landed, and says so: the 63 `canceled` copies the volume engine does.
+  - An undo that leaves one file and says it's gone: every `undone` copy. A zip without the empty file: every plain
+    compress. (Both tried without the phone over ADB.)
 
 The servers' cells need the fixture stacks up, and on Linux the virtual phone needs `/sys/bus/usb` to exist (a container
 without it finds no device). One pair:

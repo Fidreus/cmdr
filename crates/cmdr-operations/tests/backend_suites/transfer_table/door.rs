@@ -49,6 +49,8 @@ struct Inner {
     big: usize,
     /// Something stands at it, or stood.
     reached: AtomicBool,
+    /// What it holds is a rename, so nothing has landed yet.
+    before_a_rename: AtomicBool,
     open: Mutex<bool>,
     opened: Condvar,
     opened_async: tokio::sync::watch::Sender<bool>,
@@ -64,6 +66,7 @@ impl Door {
             op,
             big: carried.big,
             reached: AtomicBool::new(false),
+            before_a_rename: AtomicBool::new(false),
             open: Mutex::new(false),
             opened: Condvar::new(),
             opened_async: tokio::sync::watch::Sender::new(false),
@@ -116,6 +119,11 @@ impl Door {
     /// Whether the operation has come to it.
     pub(super) fn reached(&self) -> bool {
         self.0.reached.load(Ordering::SeqCst)
+    }
+
+    /// Whether it holds a rename.
+    pub(super) fn is_before_a_rename(&self) -> bool {
+        self.0.before_a_rename.load(Ordering::SeqCst)
     }
 
     /// Lets the operation go on, for good.
@@ -240,6 +248,7 @@ forward_volume_methods!(impl Volume for BehindADoor, inner => every_other_method
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if tree::is_picked(from) {
+                self.door.0.before_a_rename.store(true, Ordering::SeqCst);
                 self.door.hold().await;
             }
             self.inner.rename(from, to, force).await

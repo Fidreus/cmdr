@@ -8,7 +8,7 @@ use cmdr_operation_log::types::{Initiator, RollbackState};
 use cmdr_operations::testing::{
     CancelRollbackOutcome, CollectorEventSink, RollbackSupport, TestOperationLog, times_parked,
 };
-use cmdr_operations::{OperationEventSink, Operations, PauseOutcome};
+use cmdr_operations::{OperationEventSink, Operations, PauseOutcome, SourceItemOutcome, WriteOperationPhase};
 
 use super::super::suite_host::engine_journaling_into;
 use super::DriveType;
@@ -64,6 +64,8 @@ pub(super) struct Stop {
     pub(super) roll_back: bool,
     /// What [`rollback_of`] says of it.
     pub(super) support: RollbackSupport,
+    /// Whether it asks a volume for its bytes, so a small file lands while the big one is held.
+    pub(super) lands_a_file_first: bool,
 }
 
 /// How a stopped operation ended, by its own word.
@@ -71,6 +73,36 @@ pub(super) struct Stopped {
     rolled_back: bool,
     /// Files it says it was done with.
     files: usize,
+    /// Files it had said were done when the stop came.
+    landed_before: usize,
+    /// The picked items it says it was done with.
+    items: Vec<ItemDone>,
+}
+
+/// A picked item, as the operation's last word on it has it.
+struct ItemDone {
+    name: &'static str,
+    /// Whether it says that the original is gone.
+    source_removed: bool,
+}
+
+/// The picked items `events` calls done.
+fn items_done(events: &CollectorEventSink) -> Vec<ItemDone> {
+    let said = events.source_items_done.lock_ignore_poison();
+    let last_word = |name: &str| {
+        let where_it_was = format!("{FROM}/{name}");
+        said.iter().rfind(|item| item.source_path.ends_with(&where_it_was))
+    };
+    tree::PICKED
+        .into_iter()
+        .filter_map(|name| {
+            let item = last_word(name).filter(|item| item.outcome == SourceItemOutcome::Done)?;
+            Some(ItemDone {
+                name,
+                source_removed: item.source_removed,
+            })
+        })
+        .collect()
 }
 
 impl Started {
@@ -116,10 +148,28 @@ impl Started {
         progress.now("running the rest of the operation");
     }
 
+    /// The most files a copy or move has said were done.
+    fn landed_so_far(&self) -> usize {
+        let told = self.events.progress.lock_ignore_poison();
+        let copying = told
+            .iter()
+            .filter(|event| matches!(event.phase, WriteOperationPhase::Copying));
+        copying.map(|event| event.files_done).max().unwrap_or(0)
+    }
+
     /// Stops it where `door` holds it, and waits until it's over.
     pub(super) async fn stop_at(&self, engine: &Operations, door: &Door, stop: Stop, progress: &Progress) -> Stopped {
         progress.now("waiting for the middle of the big file");
         self.is_held(door).await;
+        // Without one there, a stop that takes back what had landed would look like one that keeps it.
+        if stop.lands_a_file_first && !door.is_before_a_rename() {
+            progress.now("waiting for a small file to land beside the big one");
+            cmdr_fs::testing::wait_until_async(CELL_LIMIT, "a small file to land", || {
+                self.landed_so_far() > 0 || self.is_over()
+            })
+            .await;
+        }
+        let landed_before = self.landed_so_far();
 
         progress.now("stopping the operation");
         let id = self.id.to_string();
@@ -157,6 +207,8 @@ impl Started {
         Stopped {
             rolled_back,
             files: cancelled.files_processed,
+            landed_before,
+            items: items_done(&self.events),
         }
     }
 }
@@ -178,7 +230,30 @@ pub(super) fn after_a_stop(stop: &Stopped, op: PairOp, carried: Tree, sides: &Si
     } else {
         assert_eq!(left, &tree::whole(carried, FROM), "the source's side after it");
     }
+    for item in &stop.items {
+        // The app takes an item off the list of what's left to do on this word.
+        let lines = tree::lines_of(carried, item.name);
+        let missing: Vec<_> = lines
+            .iter()
+            .filter(|line| !arrived.contains(&format!("{TO}/{line}")))
+            .collect();
+        assert!(missing.is_empty(), "it says {} arrived, without {missing:?}", item.name);
+        let still_there: Vec<_> = lines
+            .iter()
+            .filter(|line| left.contains(&format!("{FROM}/{line}")))
+            .collect();
+        assert!(
+            !item.source_removed || still_there.is_empty(),
+            "it says the original of {} is gone, and it still has {still_there:?}",
+            item.name
+        );
+    }
     let there = tree::files_in(arrived);
+    assert!(
+        there >= stop.landed_before,
+        "what arrived stays: {} files had landed before the stop, and {there} are there",
+        stop.landed_before
+    );
     // A stopped move keeps an original until its copy is proven, so it can have landed more than it moved.
     let agrees = match op {
         PairOp::Move => there >= stop.files,
@@ -189,6 +264,15 @@ pub(super) fn after_a_stop(stop: &Stopped, op: PairOp, carried: Tree, sides: &Si
         "what arrived stays: it says {} files, and {there} are there",
         stop.files
     );
+    if op == PairOp::Move {
+        let gone = tree::files_in(&tree::whole(carried, FROM)) - tree::files_in(left);
+        // A folder the drive renames whole is one to the engine, so more can be gone than it says.
+        assert!(
+            gone >= stop.files,
+            "it says it moved {} files, and {gone} originals are gone",
+            stop.files
+        );
+    }
 }
 
 /// An engine that writes an operation log, for a cell that undoes what it did.
