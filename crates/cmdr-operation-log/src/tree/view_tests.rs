@@ -143,6 +143,27 @@ fn a_folder_named_like_the_share_it_came_from_names_no_other_folder() {
     assert_eq!(view.other_root, None);
 }
 
+/// Items picked in several folders came from no one place: the route names none, and each row says
+/// where its own came from.
+#[test]
+fn a_copy_from_several_folders_names_no_single_one() {
+    let j = journal();
+    j.open("op", OpKind::Copy);
+    j.record(
+        "op",
+        vec![
+            file(0, ("v", "/one", "a.txt"), ("w", "/dst", "a.txt")),
+            file(1, ("v", "/two", "b.txt"), ("w", "/dst", "b.txt")),
+        ],
+    );
+    finish(&j, "op", RollbackState::Rollbackable, SearchCoverage::Full, None);
+    let view = tree(&j, "op", &request());
+    assert_eq!(view.root_path.as_deref(), Some("/dst"));
+    assert_eq!(view.other_root, None);
+    let ends: Vec<_> = view.rows.iter().map(|row| row.other_end.as_deref()).collect();
+    assert_eq!(ends, [Some("/one/a.txt"), Some("/two/b.txt")]);
+}
+
 #[test]
 fn a_folder_copy_opens_on_the_folder_it_copied() {
     let j = folder_copy();

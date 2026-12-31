@@ -23388,8 +23388,8 @@ export type OperationItems = {
    */
   names: string[]
   /**
-   *  The folder they come from, as a person reads it (`~/Dropbox`,
-   *  `cmdr-s3-test/photos`). `None` when the sources share no parent.
+   *  The deepest folder that holds them all, as a person reads it (`~/Dropbox`,
+   *  `cmdr-s3-test/photos`). `None` when the sources share none.
    */
   from: string | null
   // The folder they go to, in the same form. `None` for a delete or trash.

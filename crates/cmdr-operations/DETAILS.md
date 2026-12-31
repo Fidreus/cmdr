@@ -2700,7 +2700,9 @@ inside the cache lock would close a cycle through data-safety code.
 "Copying 2 folders and 1 file Dropbox → cmdr-s3-test/target/folder": the top-level `count`, its split into files and
 folders (`kinds`), the first 20 names for the row's tooltip, and the `from` / `to` folders as location text. Built once
 at registration by `summary.rs` (`path_summary` for local ops, `transfer_summary` for a local transfer between two
-drives, `volume_items_at` for volume ones), with no I/O.
+drives, `volume_items_at` for volume ones), with no I/O. `from` is the deepest folder that holds every source
+(`folder_holding_all`), ❌ never the first one's when they were picked in several: the row and a stopped move's "still
+in “Photos”" are both said of all of them.
 
 - **Location text**: a path on the Mac's own disk with the home folder as `~`; a path on any other volume as
   `<volume name>/<path inside it>`, stripped of the volume's `root()` by whole names (`location_on`). It's app text, the

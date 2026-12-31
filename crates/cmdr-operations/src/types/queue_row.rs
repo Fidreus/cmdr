@@ -39,8 +39,8 @@ pub struct OperationItems {
     /// The first top-level names, in order, for the row's tooltip. The rest is
     /// `count` minus these.
     pub names: Vec<String>,
-    /// The folder they come from, as a person reads it (`~/Dropbox`,
-    /// `cmdr-s3-test/photos`). `None` when the sources share no parent.
+    /// The deepest folder that holds them all, as a person reads it (`~/Dropbox`,
+    /// `cmdr-s3-test/photos`). `None` when the sources share none.
     pub from: Option<String>,
     /// The folder they go to, in the same form. `None` for a delete or trash.
     pub to: Option<String>,

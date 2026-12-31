@@ -262,7 +262,9 @@ impl Layout {
     }
 
     /// Where the other side's rows sit: read off the first of the op's first rows that
-    /// has both sides, when its relative path below that folder is its other path. ❗ The
+    /// has both sides, when its relative path below that folder is its other path, and only while the
+    /// rows after it sit there too: items from several folders have no one place, and each row then
+    /// names its own ([`Self::other_end`]). ❗ The
     /// folder is found by walking up from the row's, ❌ not by cutting the path's text: what's
     /// left of `C:/a.txt` or `/a.txt` without its `/a.txt` names no folder.
     pub(super) fn find_other_root(&self, reader: &mut OpReader<'_>) -> Result<Option<String>, OperationLogStoreError> {
@@ -270,6 +272,7 @@ impl Layout {
         if self.is_trash || self.root_path.is_none() {
             return Ok(None);
         }
+        let mut found: Option<String> = None;
         for row in reader.first_rows(PROBE)? {
             let facts = &row.facts;
             let Some((mut other_dir, _)) = self.other_side(facts) else {
@@ -277,6 +280,11 @@ impl Layout {
             };
             let (dir, name) = facts.axis_side(self.axis);
             let axis_path = join_path(&reader.path(dir)?, name);
+            let other_path = self.other_path(reader, facts)?;
+            // A folder the op made: both its sides are the folder itself, so it came from nowhere.
+            if other_path.as_deref() == Some(axis_path.as_str()) {
+                continue;
+            }
             let Some(rel) = self.relative(&axis_path) else { continue };
             let folders_between = rel.matches('/').count().saturating_sub(1);
             for _ in 0..folders_between {
@@ -286,10 +294,14 @@ impl Layout {
                 other_dir = parent;
             }
             let root = reader.path(other_dir)?;
-            let expected = below(&root, rel);
-            return Ok((self.other_path(reader, facts)?.as_ref() == Some(&expected)).then_some(root));
+            match &found {
+                Some(first) if *first != root => return Ok(None),
+                Some(_) => {}
+                None if other_path != Some(below(&root, rel)) => return Ok(None),
+                None => found = Some(root),
+            }
         }
-        Ok(None)
+        Ok(found)
     }
 }
 

@@ -2470,10 +2470,11 @@ with `deny_unknown_fields` on its args and on the request). Anything but a built
 - **Rows**: label, level, `pos_in_set` / `set_size`, `role` (`TreeRowRole`, from `unit_role`), outcome and skip reason,
   checkbox (on, off, mixed, none), a file's size, a folder's `TreeTally`, full path, and `other_end` only when the row's
   other side isn't `other_root` + its relative path (a conflict rename), never for a trash. `other_root` is read off the
-  first of the op's first 64 rows with both sides. A `contents` row shows its folder unit's outcome and checkbox, never
-  its own `done`. A folder with nothing listed can't unfold and says why: a folder unit on a `top_level_only` op is
-  `capped` (the op held a folder of over 50,000 files: op-level, never "this folder") or `notRecorded`; anything else
-  was `empty`.
+  first of the op's first 64 rows with both sides, and is `None` once another of them sat elsewhere (items picked in
+  several folders): the route then names only where they went, and every row its own `other_end`. A `contents` row shows
+  its folder unit's outcome and checkbox, never its own `done`. A folder with nothing listed can't unfold and says why:
+  a folder unit on a `top_level_only` op is `capped` (the op held a folder of over 50,000 files: op-level, never "this
+  folder") or `notRecorded`; anything else was `empty`.
 - **Read-only**: an op that isn't `rollbackable` or `partiallyRolledBack` (so also one `rolling_back`) has no
   checkboxes, applied here at query time.
 

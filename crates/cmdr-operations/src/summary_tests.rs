@@ -68,6 +68,38 @@ fn a_windows_location_is_the_app_spelling() {
     assert_eq!(local_location(Path::new(r"D:\Data\photos")), "D:/Data/photos");
 }
 
+/// Items picked in several folders (search results, an agent's) named the first one's alone.
+#[test]
+fn items_from_several_folders_name_the_one_that_holds_them_all() {
+    use cmdr_fs::volume::InMemoryVolume;
+    let share = InMemoryVolume::new("testnas");
+    let at = |raw: &[&str]| raw.iter().map(|text| p(text)).collect::<Vec<AppPathBuf>>();
+    let from = |raw: &[&str]| path_summary_at(&at(raw), None).items.and_then(|items| items.from);
+    assert_eq!(from(&["/photos/a.jpg", "/photos/b.jpg"]).as_deref(), Some("/photos"));
+    assert_eq!(
+        from(&["/photos/2025/a.jpg", "/photos/2026/b.jpg"]).as_deref(),
+        Some("/photos")
+    );
+    assert_eq!(
+        from(&["/photos/2025/a.jpg", "/photos/b.jpg"]).as_deref(),
+        Some("/photos")
+    );
+    // By whole names: `/photos-old` isn't inside `/photos`.
+    assert_eq!(from(&["/photos/a.jpg", "/photos-old/b.jpg"]).as_deref(), Some("/"));
+    assert_eq!(from(&[]), None);
+
+    let on_share = |raw: &[&str]| volume_items_at(&share, &at(raw), None, None).from;
+    assert_eq!(
+        on_share(&["/2025/a.jpg", "/2025/b.jpg"]).as_deref(),
+        Some("testnas/2025")
+    );
+    assert_eq!(on_share(&["/2025/a.jpg", "/2026/b.jpg"]).as_deref(), Some("testnas"));
+
+    let local = paths(&["/photos/2025/a.jpg", "/photos/2026/b.jpg"]);
+    let items = path_summary(&local, None, None).items.expect("items");
+    assert_eq!(items.from, Some(local_location(&paths(&["/photos"])[0])));
+}
+
 #[test]
 fn items_name_the_first_sources_and_count_all_of_them() {
     let sources: Vec<PathBuf> = (0..25).map(|i| PathBuf::from(format!("/a/item-{i}"))).collect();

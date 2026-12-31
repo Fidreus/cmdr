@@ -44,7 +44,7 @@ pub(crate) fn path_summary(
         [one] => Some(shown_name(one)),
         many => Some(format!("{} ({} items)", shown_name(&many[0]), many.len())),
     };
-    let from = sources.first().and_then(|first| first.parent()).map(local_location);
+    let from = folder_holding_all(sources).map(local_location);
     OperationSummaryText {
         source,
         destination: destination.map(shown_name),
@@ -63,11 +63,33 @@ pub(crate) fn transfer_summary(
 ) -> OperationSummaryText {
     let mut summary = path_summary(sources, Some(destination), kinds);
     if let (Some(sides), Some(items)) = (sides, &mut summary.items) {
-        let from = sources.first().and_then(|first| first.parent());
-        items.from = from.map(|from| side_location(&sides.source, from));
+        items.from = folder_holding_all(sources).map(|from| side_location(&sides.source, from));
         items.to = Some(side_location(&sides.destination, destination));
     }
     summary
+}
+
+/// The deepest folder that holds every source, so the row never says that all come from the first
+/// one's folder. `None` when there's none (two drives on Windows).
+fn folder_holding_all(sources: &[PathBuf]) -> Option<&Path> {
+    let mut folder = sources.first()?.parent()?;
+    for source in sources {
+        while !source.starts_with(folder) {
+            folder = folder.parent()?;
+        }
+    }
+    Some(folder)
+}
+
+/// [`folder_holding_all`] for app paths, by whole names.
+fn folder_holding_all_at(sources: &[AppPathBuf]) -> Option<&AppPath> {
+    let mut folder = sources.first()?.parent()?;
+    for source in sources {
+        while source.strip_prefix(folder).is_none() {
+            folder = folder.parent()?;
+        }
+    }
+    Some(folder)
 }
 
 /// `path` on the volume of `side`, by the name it had at the start.
@@ -90,7 +112,7 @@ pub(crate) fn path_summary_at(sources: &[AppPathBuf], kinds: Option<ItemKinds>) 
         [one] => Some(name_at(one)),
         many => Some(format!("{} ({} items)", name_at(&many[0]), many.len())),
     };
-    let from = sources.first().and_then(|first| first.parent()).map(local_location_at);
+    let from = folder_holding_all_at(sources).map(local_location_at);
     OperationSummaryText {
         source,
         destination: None,
@@ -226,10 +248,7 @@ pub(crate) fn volume_items_at(
     kinds: Option<ItemKinds>,
     destination: Option<(&dyn cmdr_fs::volume::Volume, &AppPath)>,
 ) -> OperationItems {
-    let from = sources
-        .first()
-        .and_then(|first| first.parent())
-        .map(|parent| volume_location(source_volume, parent));
+    let from = folder_holding_all_at(sources).map(|folder| volume_location(source_volume, folder));
     let to = destination.map(|(volume, path)| volume_location(volume, path));
     items_named(
         sources.len(),
