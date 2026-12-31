@@ -169,10 +169,11 @@ What a script may rely on is `docs/specs/cli-output-contract.md`; this is how it
   token is 3, an answer with no code 11, and an answer that couldn't be printed never 0.
 - **Without `--json`** a change, and a job, is a sentence with what stayed below it (`sentences.rs`). ❗ Whatever makes
   the code more than 0 is said there, and a kind, reason, or error it doesn't know shows as the words of its token, ❌
-  never as nothing. Its test goes through every verb that changes something, so a new one needs words. A read
-  (`plain.rs`) is a table where the verb has `rows` in `verbs.json` (a column takes the first of its fields that a row
-  has, so a folder with no size says why), else a `field: value` line each. `…Human` stands in for the raw number. An
-  empty table is nothing on stdout and a line on stderr.
+  never as nothing. A 9 whose words name nothing left undone gets a line on stderr (`say_what_is_left`). Its test goes
+  through every verb that changes something, so a new one needs words. A read (`plain.rs`) is a table where the verb has
+  `rows` in `verbs.json` (a column takes the first of its fields that a row has, so a folder with no size says why),
+  else a `field: value` line each. `…Human` stands in for the raw number. An empty table is nothing on stdout and a line
+  on stderr.
 - **Sizes are written as in Cmdr's window** (`sizes.rs`, which mirrors `apps/desktop/src/lib/units/byte-size.ts`): two
   decimals, in the units Cmdr names in its `initialize` (`answer_code::SIZE_UNITS`). An answer's `…Human` size is for a
   model and always in MiB, so plain output writes the raw number beside it anew and keeps the `≥` or `~`. The live

@@ -336,7 +336,7 @@ impl<W: Write> Command<'_, '_, W> {
                 let err = match code {
                     _ if interrupted => Vec::new(),
                     // A person reads it in the answer itself, with what stayed and why.
-                    PARTLY_DONE if plain && sentences::of(verb, &status, units).is_some() => Vec::new(),
+                    PARTLY_DONE if plain && sentences::say_what_is_left(verb, &status, units) => Vec::new(),
                     PARTLY_DONE => vec!["Not all of it was done, or not all of it still is.".to_string()],
                     NOBODY_KNOWS => {
                         vec!["Cmdr can't say whether all of it was done. Look before you delete anything.".to_string()]

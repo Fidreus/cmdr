@@ -47,6 +47,12 @@ pub(crate) fn of(verb: &Verb, answer: &Value, units: Units) -> Option<String> {
     Some(lines.join("\n"))
 }
 
+/// Whether [`of`] says for itself that a job didn't do all of it.
+pub(crate) fn say_what_is_left(verb: &Verb, answer: &Value, units: Units) -> bool {
+    let stopped = matches!(text(&answer["outcome"], "ending"), Some("cancelled" | "failed"));
+    of(verb, answer, units).is_some_and(|said| stopped || said.contains('\n'))
+}
+
 /// How far a job is: "3 of 4 files, 2.9 MB of 12 MB".
 pub(crate) fn how_far(progress: &Value, units: Units) -> Option<String> {
     let files = progress["filesDone"].as_u64()?;
@@ -98,6 +104,8 @@ impl Did {
         // To Cmdr an extract is a copy, and only the verb that started it knows better.
         match (verb.name.as_str(), text(answer, "kind")) {
             ("extract", _) => did("Extracted", "file", "", true),
+            // And many renames at once may be a move.
+            ("rename", _) => did("Renamed", "item", "", false),
             (_, Some("copy")) => did("Copied", "file", "", true),
             (_, Some("move")) => did("Moved", "file", "", true),
             (_, Some("trash")) => did("Moved", "item", " to the trash", false),
@@ -164,25 +172,29 @@ fn left_out(outcome: &Value) -> Vec<String> {
     let mut told = 0;
     let list = &outcome["leftOut"];
     if let Some(total) = list["total"].as_u64().filter(|total| *total > 0) {
-        told += total;
+        let files: u64 = items(list).iter().map(files_of).sum();
+        told += files + total.saturating_sub(items(list).len() as u64);
         lines.push(format!("Left out {}:", count(total, "item")));
-        named(&mut lines, items(list), total, |item| {
-            let inside = match item.get("filesInside") {
-                Some(Value::Number(files)) => format!(", a folder with {}", count(files.as_u64()?, "file")),
-                Some(_) => ", a whole folder".to_string(),
-                None => String::new(),
-            };
-            let why = text(&item["reason"], "kind").map_or_else(|| "nobody knows why".to_string(), stayed_for);
-            Some(format!("{}{inside}: {why}", shown(text(item, "path")?)))
-        });
+        named(
+            &mut lines,
+            items(list),
+            total,
+            |_| 1,
+            |item| {
+                let inside = inside(item);
+                let why = text(&item["reason"], "kind").map_or_else(|| "nobody knows why".to_string(), stayed_for);
+                Some(format!("{}{inside}: {why}", shown(text(item, "path")?)))
+            },
+        );
     }
     let missed = &outcome["notTransferred"];
     if let Some(files) = missed["files"].as_u64().filter(|files| *files > 0) {
         told += files;
         lines.push(format!("Couldn't bring over {}:", count(files, "file")));
-        named(&mut lines, items(missed), files, |item| {
+        named(&mut lines, items(missed), files, files_of, |item| {
+            let inside = inside(item);
             let why = text(item, "reason").map_or_else(|| "nobody knows why".to_string(), stopped_by);
-            Some(format!("{}: {why}", shown(text(item, "path")?)))
+            Some(format!("{}{inside}: {why}", shown(text(item, "path")?)))
         });
     }
     let unsure = missed["notSure"].as_array().map_or(&[][..], Vec::as_slice);
@@ -191,15 +203,24 @@ fn left_out(outcome: &Value) -> Vec<String> {
             "Cmdr can't tell whether {} arrived:",
             count(unsure.len() as u64, "item")
         ));
-        named(&mut lines, unsure, unsure.len() as u64, |item| {
-            let place = shown(text(item, "mayBeAt")?);
-            Some(format!("{}: look at {place}", shown(text(item, "path")?)))
-        });
+        named(
+            &mut lines,
+            unsure,
+            unsure.len() as u64,
+            |_| 1,
+            |item| {
+                let place = shown(text(item, "mayBeAt")?);
+                Some(format!("{}: look at {place}", shown(text(item, "path")?)))
+            },
+        );
     }
     let skipped = outcome["filesSkipped"].as_u64().unwrap_or(0);
+    // All of them, ❌ never how many more: the lists may name a folder whose files nobody counted.
     if skipped > told {
-        let more = if told > 0 { " more" } else { "" };
-        lines.push(format!("Skipped {}{more}.", count(skipped - told, "item")));
+        lines.push(match told {
+            0 => format!("Skipped {}.", count(skipped, "item")),
+            _ => format!("In all, {} left undone.", were(skipped)),
+        });
     }
     for (key, noun, one, many) in [
         (
@@ -240,20 +261,58 @@ fn left_out(outcome: &Value) -> Vec<String> {
     }
     if outcome["notConfirmed"] == Value::Bool(true) {
         lines.push(
-            "The drive didn't confirm that all of it is safely stored, so keep the originals for now.".to_string(),
+            "The destination didn't confirm that all of it is safely stored, so keep the originals for now."
+                .to_string(),
         );
     }
     if outcome.get("leftOut").is_some_and(Value::is_null) {
         lines.push("Cmdr doesn't know whether it left anything out.".to_string());
     }
+    // The exit code goes by this number too, so it's said when nothing above has it.
+    let stopped = matches!(text(outcome, "ending"), Some("cancelled" | "failed"));
+    if let Some(left) = outcome["filesNotDone"].as_u64().filter(|left| *left > 0)
+        && lines.is_empty()
+        && !stopped
+    {
+        lines.push(format!("{} left undone.", were(left)));
+    }
     lines
 }
 
-/// The first of `items`, each as `line` puts it, and how many of `total` that leaves.
-fn named(lines: &mut Vec<String>, items: &[Value], total: u64, line: impl Fn(&Value) -> Option<String>) {
-    let said: Vec<String> = items.iter().filter_map(line).take(NAMED).collect();
-    let more = total.saturating_sub(said.len() as u64);
-    lines.extend(said.into_iter().map(|line| format!("  {line}")));
+/// "1 item was", "2 items were".
+fn were(items: u64) -> String {
+    format!("{} {}", count(items, "item"), if items == 1 { "was" } else { "were" })
+}
+
+/// How many files a line of a list stands for: a folder's, and 1 for anything else, or when nobody counted them.
+fn files_of(item: &Value) -> u64 {
+    item["filesInside"].as_u64().unwrap_or(1).max(1)
+}
+
+/// ", a folder with 2 files", for a whole folder.
+fn inside(item: &Value) -> String {
+    match item.get("filesInside") {
+        Some(Value::Number(files)) => format!(", a folder with {}", count(files.as_u64().unwrap_or(0), "file")),
+        Some(_) => ", a whole folder".to_string(),
+        None => String::new(),
+    }
+}
+
+/// The first of `items`, each as `line` puts it, and how many of `total` that leaves, where an item stands for
+/// `weight` of them.
+fn named(
+    lines: &mut Vec<String>,
+    items: &[Value],
+    total: u64,
+    weight: impl Fn(&Value) -> u64,
+    line: impl Fn(&Value) -> Option<String>,
+) {
+    let said: Vec<(u64, String)> = (items.iter())
+        .filter_map(|item| Some((weight(item), line(item)?)))
+        .take(NAMED)
+        .collect();
+    let more = total.saturating_sub(said.iter().map(|(weight, _)| weight).sum());
+    lines.extend(said.into_iter().map(|(_, line)| format!("  {line}")));
     if more > 0 {
         lines.push(format!("  and {} more", grouped(more)));
     }
@@ -331,6 +390,7 @@ fn about_tags(verb: &Verb, answer: &Value) -> Vec<String> {
     };
     let mut lines = vec![match (tagged, already) {
         (0, 0) => "No tags changed.".to_string(),
+        (0, already) if verb.name == "untag" => format!("{} had no tags already.", count(already, "file")),
         (0, already) => format!("{} had those tags already.", count(already, "file")),
         (tagged, _) => format!("{did} {}.", count(tagged, "file")),
     }];
@@ -338,14 +398,20 @@ fn about_tags(verb: &Verb, answer: &Value) -> Vec<String> {
     if skipped > 0 {
         lines.push(format!("Left out {}:", count(skipped, "file")));
         let list = answer["skipped"].as_array().map_or(&[][..], Vec::as_slice);
-        named(&mut lines, list, skipped, |item| {
-            let why = match text(item, "reason") {
-                Some("unreadable") => "its tags can't be read".to_string(),
-                Some("undecodable") => "it has tags that Cmdr couldn't write back whole".to_string(),
-                other => other.map_or_else(|| "nobody knows why".to_string(), in_words),
-            };
-            Some(format!("{}: {why}", shown(text(item, "path")?)))
-        });
+        named(
+            &mut lines,
+            list,
+            skipped,
+            |_| 1,
+            |item| {
+                let why = match text(item, "reason") {
+                    Some("unreadable") => "its tags can't be read".to_string(),
+                    Some("undecodable") => "it has tags that Cmdr couldn't write back whole".to_string(),
+                    other => other.map_or_else(|| "nobody knows why".to_string(), in_words),
+                };
+                Some(format!("{}: {why}", shown(text(item, "path")?)))
+            },
+        );
     }
     if let Some(at) = text(answer, "stoppedAt") {
         lines.push(format!(
@@ -383,9 +449,15 @@ fn about_the_queue(verb: &Verb, answer: &Value) -> String {
     let missing: Vec<String> = (asked.iter().filter(|id| verb.name == "cancel" && !changed.contains(id)))
         .filter_map(|id| id.as_str().map(shown))
         .collect();
-    match missing.is_empty() {
-        true => first,
-        false => format!("{first} Cmdr has none going with the id {}.", missing.join(", ")),
+    let ids = format!(
+        "{} {}",
+        if missing.len() == 1 { "id" } else { "ids" },
+        missing.join(", ")
+    );
+    match (missing.is_empty(), changed.is_empty()) {
+        (true, _) => first,
+        (false, true) => format!("Cmdr has no job going with the {ids}."),
+        (false, false) => format!("{first} Cmdr has none going with the {ids}."),
     }
 }
 

@@ -28,6 +28,8 @@ fn a_job_that_did_all_of_it_is_one_sentence() {
         ("move", "move", "Moved 3 files, 2.93 MB."),
         ("trash", "trash", "Moved 3 items to the trash."),
         ("rename", "rename", "Renamed 3 items."),
+        // Names swapped around go by way of a move.
+        ("rename", "move", "Renamed 3 items."),
         ("compress", "compress", "Compressed 3 files, 2.93 MB."),
         ("job", "copy", "Copied 3 files, 2.93 MB."),
         ("job", "somethingNew", "Finished 3 items."),
@@ -95,9 +97,52 @@ fn what_stayed_follows_with_why() {
          Couldn't bring over 1 file:\n  \
            /a/d: no permission\n\
          Cmdr can't tell whether 1 item arrived:\n  \
-           /a/c: look at /b/c\n\
-         Skipped 1 item more."
+           /a/c: look at /b/c"
     );
+}
+
+/// `filesSkipped` counts every file, and a list names a folder once, so the two add up only by files.
+#[test]
+fn a_count_beside_the_lists_is_true_whatever_the_lists_hold() {
+    let folder = |inside: Value| json!({ "path": "/a/keys", "reason": { "kind": "protected" }, "wholeFolder": true, "filesInside": inside });
+    let lines = |key: &str, value: Value, skipped: u64| {
+        let mut outcome = all_of_it(1, 0);
+        outcome[key] = value;
+        outcome["filesSkipped"] = json!(skipped);
+        said("copy", &settled("copy", outcome))
+    };
+    let kept = |inside: Value| json!({ "total": 1, "items": [folder(inside)] });
+    assert!(!lines("leftOut", kept(json!(3)), 3).contains("In all"));
+    let more = lines("leftOut", kept(json!(3)), 5);
+    assert!(more.ends_with("\nIn all, 5 items were left undone."), "{more}");
+    // Nobody counted that folder, so the number may be of its files.
+    assert!(lines("leftOut", kept(Value::Null), 5).ends_with("\nIn all, 5 items were left undone."));
+
+    let missed = json!({ "files": 7, "truncated": true, "notSure": [], "items": [
+        { "path": "/a/one", "reason": "permissionDenied", "wholeFolder": true, "filesInside": 4 },
+        { "path": "/a/two", "reason": "readError" },
+    ]});
+    let missed = lines("notTransferred", missed, 7);
+    assert!(
+        missed.ends_with(
+            "Couldn't bring over 7 files:\n  /a/one, a folder with 4 files: no permission\n  /a/two: it can't be read\n  and 2 more"
+        ),
+        "{missed}"
+    );
+}
+
+/// A count that a job's exit code goes by, with nothing else to show for it.
+#[test]
+fn items_that_only_the_number_of_undone_ones_tells_of_are_said() {
+    let mut outcome = all_of_it(1, 0);
+    outcome["filesNotDone"] = json!(2);
+    assert_eq!(
+        said("copy", &settled("copy", outcome.clone())),
+        "Copied 1 file.\n2 items were left undone."
+    );
+    // The originals have a line of their own.
+    outcome["originalsKept"] = json!(2);
+    assert_eq!(said("move", &settled("move", outcome)).lines().count(), 2);
 }
 
 /// ❗ Everything that makes the exit code more than 0 is in the words too, a count this alone has included.
@@ -210,6 +255,21 @@ fn what_is_done_at_once_says_so_too() {
         ),
         ("tag", json!({ "tagged": 1, "alreadyAsAsked": 2 }), "Tagged 1 file."),
         ("untag", json!({ "tagged": 2 }), "Took the tags off 2 files."),
+        (
+            "untag",
+            json!({ "tagged": 0, "alreadyAsAsked": 2 }),
+            "2 files had no tags already.",
+        ),
+        (
+            "cancel",
+            json!({ "action": "cancel", "operationIds": ["op-1", "op-2"], "changed": [] }),
+            "Cmdr has no job going with the ids op-1, op-2.",
+        ),
+        (
+            "cancel",
+            json!({ "action": "cancel", "operationIds": ["typo"], "changed": [] }),
+            "Cmdr has no job going with the id typo.",
+        ),
         (
             "cancel",
             json!({ "action": "cancel", "operationIds": ["op-1", "typo"], "changed": ["op-1"] }),

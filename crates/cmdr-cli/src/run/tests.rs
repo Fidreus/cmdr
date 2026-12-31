@@ -837,6 +837,15 @@ fn progress_is_one_live_line_on_a_terminal_and_nothing_elsewhere() {
     assert!(!plain.err.contains("Not all"), "{:?}", plain.err);
 }
 
+/// ❗ A 9 that the answer's words don't explain, from a newer Cmdr or a field this copy doesn't know: the person
+/// still hears that something is left.
+#[test]
+fn a_9_never_comes_with_words_that_say_all_is_well() {
+    let ran = ran(&COPY[..3], false, copying(vec![vec![settled("completed", 9)]]));
+    assert_eq!(ran.end.plain.as_deref(), Some("Done."));
+    assert!(ran.err.contains("Not all"), "{:?}", ran.err);
+}
+
 /// A create asks nobody and answers at once; one outside a grant may take a person five minutes.
 #[test]
 fn stderr_says_that_a_person_may_be_deciding_only_while_no_answer_is_in() {
