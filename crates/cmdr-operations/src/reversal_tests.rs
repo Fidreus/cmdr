@@ -196,6 +196,27 @@ fn a_volume_file_saved_again_at_its_size_is_left_alone() {
     }
 }
 
+/// ❗ A FAT drive behind a server keeps even seconds alone, and its OS can show the odd one it was given
+/// until it reads the drive again. That's the copy all the same, and only a second DOWN to an even one is.
+#[test]
+fn a_date_the_drive_rounded_after_the_landing_is_still_the_copys() {
+    let landed =
+        |at| WrittenFile::volume(PathBuf::from("/share/report.pdf"), 10).landed_at(LandedModified::Known(Some(at)));
+    let drift = PresentRecheck::Skip(SkipReason::Drift);
+    for (landed_at, now, expected) in [
+        (1_700_000_001, 1_700_000_000, PresentRecheck::Act),
+        (1_700_000_001, 1_700_000_002, drift),
+        (1_700_000_002, 1_700_000_001, drift),
+        (1_700_000_002, 1_700_000_000, drift),
+    ] {
+        assert_eq!(
+            recheck_volume(&landed(landed_at), &stat_of(Some(10), Some(now), None)),
+            expected,
+            "landed at {landed_at}, now {now}"
+        );
+    }
+}
+
 /// The three outcomes a cancel can report, and the boundary between them.
 #[test]
 fn the_reported_outcome_follows_what_the_reversal_managed() {

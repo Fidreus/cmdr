@@ -165,8 +165,9 @@ failure keys on what the destination filesystem STORES. Snapshots are whole seco
 granularity and network mounts round too, so copy to a USB stick, cancel, roll back, and every preserved mtime reads
 back truncated: every file "drifted", the whole copy left on the stick. Symlinks are worse, and unconditionally: the
 snapshot is the link's, but `copy_symlink` creates a fresh link with no mtime preservation, so every copied link would
-be left behind. A volume's date is free of this because it's read back from the destination after the write, rounding
-included.
+be left behind. A volume's date is read back from the destination after the write, so it has the rounding in it, but for
+one case: a FAT drive behind a server, whose OS can show the odd second it was given until it reads the drive again. So
+a date one second down, on an even second, is the copy's too (`reversal.rs::as_dated_at_landing`).
 
 **Where each snapshot comes from.**
 

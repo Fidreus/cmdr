@@ -4,8 +4,9 @@
 //! **Data-safety-critical.** The ledger knows a volume's file by its size, and by the date and
 //! the version it landed with where the backend told them (`WrittenFile`). A retry comes after a
 //! wait, and whoever held the file is who would save over it, so a retry also needs everything
-//! an earlier try saw to hold still: the file's own stamp, and the links on the way to it. A server's stat follows those, so once the copy's folder is a
-//! link to the originals, "the copy" is an original.
+//! an earlier try saw to hold still: the file's own stamp, and the links on the way to it. A
+//! server's stat follows those, so once the copy's folder is a link to the originals, "the copy"
+//! is an original.
 
 use std::borrow::Cow;
 use std::collections::HashMap;

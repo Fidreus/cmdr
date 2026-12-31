@@ -177,7 +177,7 @@ pub(crate) fn recheck_volume<P: cmdr_fs::log_private::LogText>(
                 Some(*size as i64),
                 landed_at,
                 live.size,
-                live.modified_at,
+                as_dated_at_landing(landed_at, live.modified_at),
             ))
         }
         // No volume backend reports a node id, so a local identity can't be
@@ -191,6 +191,17 @@ pub(crate) fn recheck_volume<P: cmdr_fs::log_private::LogText>(
             PresentRecheck::Skip(SkipReason::UnverifiablePrecondition)
         }
         WrittenIdentity::Unverifiable => PresentRecheck::Skip(SkipReason::UnverifiablePrecondition),
+    }
+}
+
+/// A live date, read as the landed one where only a FAT drive's storage is between them: it keeps even
+/// seconds alone, and the server's OS can show the odd one it was given until it reads the drive again.
+/// ❗ Rounding only ever goes down by one, so any later date still says somebody saved.
+fn as_dated_at_landing(landed_at: Option<i64>, live: Option<u64>) -> Option<u64> {
+    let landed = landed_at.and_then(|secs| u64::try_from(secs).ok());
+    match (landed, live) {
+        (Some(landed), Some(now)) if now % 2 == 0 && now + 1 == landed => Some(landed),
+        _ => live,
     }
 }
 
