@@ -801,9 +801,9 @@
   "@fileOperations.transferProgress.canceledCopyMessage": {
     "sourceHash": "08160ed"
   },
-  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {A Cmdr leállt, mielőtt további fájlokat másolt volna.} one {A Cmdr még {countText} fájlt másolt át, aztán leállt.} other {A Cmdr még {countText} fájlt másolt át, aztán leállt.}} Ami már a célhelyen van, az ott marad.",
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Több semmi sem lett átmásolva.} one {A Cmdr még {countText} fájlt másolt át, aztán leállt.} other {A Cmdr még {countText} fájlt másolt át, aztán leállt.}} Ami már a célhelyen van, az ott marad.",
   "@fileOperations.transferProgress.canceledCopyRestMessage": {
-    "sourceHash": "e31d14e"
+    "sourceHash": "956a7ed"
   },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {Megszakítottad ezt a Lomtárba helyezést. Semmi sem került át.} one {Megszakítottad ezt a Lomtárba helyezést. {countText} elem már a Lomtárban van, a többi ott maradt, ahol volt.} other {Megszakítottad ezt a Lomtárba helyezést. {countText} elem már a Lomtárban van, a többi ott maradt, ahol volt.}}} other {{count, plural, =0 {Megszakítottad ezt a Kukába helyezést. Semmi sem került át.} one {Megszakítottad ezt a Kukába helyezést. {countText} elem már a Kukában van, a többi ott maradt, ahol volt.} other {Megszakítottad ezt a Kukába helyezést. {countText} elem már a Kukában van, a többi ott maradt, ahol volt.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
@@ -816,6 +816,10 @@
   "fileOperations.transferProgress.canceledMoveRest": "„{button}”: a Cmdr innen folytatja. Ha egy fájl mindkét helyen megvan, a Cmdr összehasonlítja a kettőt, és csak akkor távolítja el az eredetit, ha egyeznek.",
   "@fileOperations.transferProgress.canceledMoveRest": {
     "sourceHash": "b5af6ae"
+  },
+  "fileOperations.transferProgress.canceledMoveRestMessage": "{count, plural, =0 {Több semmi sem került át.} one {A Cmdr még {countText} elemet helyezett át, aztán leállt.} other {A Cmdr még {countText} elemet helyezett át, aztán leállt.}} Ami korábban átkerült, az az új helyén marad.",
+  "@fileOperations.transferProgress.canceledMoveRestMessage": {
+    "sourceHash": "71a208d"
   },
   "fileOperations.transferProgress.canceledMoveMessage": "{count, plural, =0 {Megszakítottad ezt az áthelyezést. Semmi sem került át.} one {Megszakítottad ezt az áthelyezést. {countText} elem már az új helyén van, a többi ott maradt, ahol volt.} other {Megszakítottad ezt az áthelyezést. {countText} elem már az új helyén van, a többi ott maradt, ahol volt.}}",
   "@fileOperations.transferProgress.canceledMoveMessage": {
@@ -1622,13 +1626,13 @@
   "@fileOperations.cancelRollback.moveStopped": {
     "sourceHash": "4d58773"
   },
-  "fileOperations.cancelRollback.moveRestStoppedUncounted": "A Cmdr leállt, mielőtt további fájlokat helyezett volna át. Ami még nem került át, az a régi helyén van. A célhelyre már megérkezett másolatok ott maradnak.",
+  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Több semmi sem került át. Ami még nem került át, az a régi helyén van. A célhelyre már megérkezett másolatok ott maradnak.",
   "@fileOperations.cancelRollback.moveRestStoppedUncounted": {
-    "sourceHash": "1f04a38"
+    "sourceHash": "cadbc76"
   },
-  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {A Cmdr leállt, mielőtt további fájlokat helyezett volna át.} one {A Cmdr még {movedText} fájlt helyezett át, aztán leállt.} other {A Cmdr még {movedText} fájlt helyezett át, aztán leállt.}} {staying, plural, one {{stayingText} fájl még a régi helyén van.} other {{stayingText} fájl még a régi helyén van.}} A célhelyre már megérkezett másolatok ott maradnak.",
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Több semmi sem került át.} one {A Cmdr még {movedText} fájlt helyezett át, aztán leállt.} other {A Cmdr még {movedText} fájlt helyezett át, aztán leállt.}} {staying, plural, one {{stayingText} fájl még a régi helyén van.} other {{stayingText} fájl még a régi helyén van.}} A célhelyre már megérkezett másolatok ott maradnak.",
   "@fileOperations.cancelRollback.moveRestStopped": {
-    "sourceHash": "f30811a"
+    "sourceHash": "ac3c298"
   },
   "fileOperations.cancelRollback.leftBehind": "Amiben a Cmdr nem biztos, azt kihagyja, ezért ezek a helyükön maradtak:",
   "@fileOperations.cancelRollback.leftBehind": {

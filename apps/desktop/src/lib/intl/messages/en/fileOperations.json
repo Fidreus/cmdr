@@ -1247,7 +1247,7 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
-  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Cmdr stopped before any more files were copied.} one {Cmdr copied {countText} more file, then stopped.} other {Cmdr copied {countText} more files, then stopped.}} What’s already at the destination stays there.",
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Nothing more was copied.} one {Cmdr copied {countText} more file, then stopped.} other {Cmdr copied {countText} more files, then stopped.}} What’s already at the destination stays there.",
   "@fileOperations.transferProgress.canceledCopyRestMessage": {
     "description": "Like fileOperations.transferProgress.canceledCopyMessage, but for a copy that was itself the second part of one: an earlier copy stopped partway, the person pressed “Copy the rest” (fileOperations.partlyDone.copyRest), and then canceled that too. The files from the first time are at the destination, and the number counts only what came after them, so “more” is the word that matters. The last sentence is about all of them. Worded like fileOperations.cancelRollback.moveRestStopped, which says the same for a move.",
     "placeholders": {
@@ -1280,6 +1280,14 @@
     "description": "Second paragraph of the alert after the user canceled a move between two drives, shown when the alert has a button that does the rest. The paragraph before it (fileOperations.cancelRollback.moveStopped) says how many files moved and how many are still in their old place. This one says what a press does before the press, since it deletes originals: Cmdr reads both files whole, and takes the original away only when they’re identical. Otherwise both stay. “Original” means the file in the folder the move started from.",
     "placeholders": {
       "button": "the button’s own label (fileOperations.partlyDone.moveRest)"
+    }
+  },
+  "fileOperations.transferProgress.canceledMoveRestMessage": "{count, plural, =0 {Nothing more was moved.} one {Cmdr moved {countText} more item, then stopped.} other {Cmdr moved {countText} more items, then stopped.}} What moved before stays in its new place.",
+  "@fileOperations.transferProgress.canceledMoveRestMessage": {
+    "description": "Like fileOperations.transferProgress.canceledMoveMessage, but for a move that was itself the second part of one: an earlier move stopped partway, the person pressed “Move the rest” (fileOperations.partlyDone.moveRest), and then canceled that too. The items from the first time are in their new place, and the number counts only what came after them, so “more” is the word that matters. The last sentence is about the first time. Worded like fileOperations.transferProgress.canceledCopyRestMessage, which says the same for a copy.",
+    "placeholders": {
+      "count": "how many files or folders this second part moved, used only to pick the plural form",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
     }
   },
   "fileOperations.transferProgress.canceledMoveMessage": "{count, plural, =0 {You’ve canceled this move. Nothing was moved.} one {You’ve canceled this move. {countText} item is already in its new place, and the rest are where they were.} other {You’ve canceled this move. {countText} items are already in their new place, and the rest are where they were.}}",
@@ -2556,11 +2564,11 @@
       "stayingText": "the same number, already formatted for display (e.g. 1,234)"
     }
   },
-  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Cmdr stopped before any more files were moved. What wasn’t moved yet is still in its old place. Copies that already reached the destination stay there.",
+  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Nothing more was moved. What wasn’t moved yet is still in its old place. Copies that already reached the destination stay there.",
   "@fileOperations.cancelRollback.moveRestStoppedUncounted": {
     "description": "Like fileOperations.cancelRollback.moveRestStopped, for one that was stopped while Cmdr was still counting the files, or while it waited in the queue, so there are no numbers. The person picked anything from one file to a folder of thousands, so ❌ don’t say how many originals are left. The first and the third sentence are word for word those of moveRestStopped with nothing moved."
   },
-  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Cmdr stopped before any more files were moved.} one {Cmdr moved {movedText} more file, then stopped.} other {Cmdr moved {movedText} more files, then stopped.}} {staying, plural, one {{stayingText} file is still in its old place.} other {{stayingText} files are still in their old place.}} Copies that already reached the destination stay there.",
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Nothing more was moved.} one {Cmdr moved {movedText} more file, then stopped.} other {Cmdr moved {movedText} more files, then stopped.}} {staying, plural, one {{stayingText} file is still in its old place.} other {{stayingText} files are still in their old place.}} Copies that already reached the destination stay there.",
   "@fileOperations.cancelRollback.moveRestStopped": {
     "description": "Like fileOperations.cancelRollback.moveStopped, but for a move that was itself the second part of one: an earlier move stopped partway, the person pressed “Move the rest” (fileOperations.partlyDone.moveRest), and then stopped that too. The first number counts only what moved since that press, so “more” is the word that matters. Word the second and the third sentence exactly like that one’s.",
     "placeholders": {

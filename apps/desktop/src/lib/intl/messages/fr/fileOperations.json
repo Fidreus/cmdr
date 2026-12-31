@@ -804,9 +804,9 @@
   "@fileOperations.transferProgress.canceledCopyMessage": {
     "sourceHash": "08160ed"
   },
-  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Cmdr s’est arrêté avant de copier d’autres fichiers.} one {Cmdr a copié {countText} fichier de plus, puis s’est arrêté.} many {Cmdr a copié {countText} fichiers de plus, puis s’est arrêté.} other {Cmdr a copié {countText} fichiers de plus, puis s’est arrêté.}} Ce qui est déjà à destination y reste.",
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Rien de plus n’a été copié.} one {Cmdr a copié {countText} fichier de plus, puis s’est arrêté.} many {Cmdr a copié {countText} fichiers de plus, puis s’est arrêté.} other {Cmdr a copié {countText} fichiers de plus, puis s’est arrêté.}} Ce qui est déjà à destination y reste.",
   "@fileOperations.transferProgress.canceledCopyRestMessage": {
-    "sourceHash": "e31d14e"
+    "sourceHash": "956a7ed"
   },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {Vous avez annulé ce déplacement vers la Corbeille. Rien n’a été déplacé.} one {Vous avez annulé ce déplacement vers la Corbeille. {countText} élément est déjà dans la Corbeille et les autres n’ont pas bougé.} many {Vous avez annulé ce déplacement vers la Corbeille. {countText} éléments sont déjà dans la Corbeille et les autres n’ont pas bougé.} other {Vous avez annulé ce déplacement vers la Corbeille. {countText} éléments sont déjà dans la Corbeille et les autres n’ont pas bougé.}}} other {{count, plural, =0 {Vous avez annulé ce placement dans la corbeille. Rien n’a été déplacé.} one {Vous avez annulé ce placement dans la corbeille. {countText} élément est déjà dans la corbeille et les autres n’ont pas bougé.} many {Vous avez annulé ce placement dans la corbeille. {countText} éléments sont déjà dans la corbeille et les autres n’ont pas bougé.} other {Vous avez annulé ce placement dans la corbeille. {countText} éléments sont déjà dans la corbeille et les autres n’ont pas bougé.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
@@ -819,6 +819,10 @@
   "fileOperations.transferProgress.canceledMoveRest": "« {button} » reprend à partir d’ici. Si un fichier se trouve aux deux endroits, Cmdr compare les deux et supprime l’original uniquement s’ils sont identiques.",
   "@fileOperations.transferProgress.canceledMoveRest": {
     "sourceHash": "b5af6ae"
+  },
+  "fileOperations.transferProgress.canceledMoveRestMessage": "{count, plural, =0 {Rien de plus n’a été déplacé.} one {Cmdr a déplacé {countText} élément de plus, puis s’est arrêté.} many {Cmdr a déplacé {countText} éléments de plus, puis s’est arrêté.} other {Cmdr a déplacé {countText} éléments de plus, puis s’est arrêté.}} Ce qui a été déplacé avant reste à son nouvel emplacement.",
+  "@fileOperations.transferProgress.canceledMoveRestMessage": {
+    "sourceHash": "71a208d"
   },
   "fileOperations.transferProgress.canceledMoveMessage": "{count, plural, =0 {Vous avez annulé ce déplacement. Rien n’a été déplacé.} one {Vous avez annulé ce déplacement. {countText} élément est déjà à son nouvel emplacement et les autres sont restés où ils étaient.} many {Vous avez annulé ce déplacement. {countText} éléments sont déjà à leur nouvel emplacement et les autres sont restés où ils étaient.} other {Vous avez annulé ce déplacement. {countText} éléments sont déjà à leur nouvel emplacement et les autres sont restés où ils étaient.}}",
   "@fileOperations.transferProgress.canceledMoveMessage": {
@@ -1626,13 +1630,13 @@
   "@fileOperations.cancelRollback.moveStopped": {
     "sourceHash": "4d58773"
   },
-  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Cmdr s’est arrêté avant de déplacer d’autres fichiers. Ce qui n’a pas encore été déplacé est toujours à sa place d’origine. Les copies déjà arrivées à destination y restent.",
+  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Rien de plus n’a été déplacé. Ce qui n’a pas encore été déplacé est toujours à sa place d’origine. Les copies déjà arrivées à destination y restent.",
   "@fileOperations.cancelRollback.moveRestStoppedUncounted": {
-    "sourceHash": "1f04a38"
+    "sourceHash": "cadbc76"
   },
-  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Cmdr s’est arrêté avant de déplacer d’autres fichiers.} one {Cmdr a déplacé {movedText} fichier de plus, puis s’est arrêté.} many {Cmdr a déplacé {movedText} fichiers de plus, puis s’est arrêté.} other {Cmdr a déplacé {movedText} fichiers de plus, puis s’est arrêté.}} {staying, plural, one {{stayingText} fichier est toujours à sa place d’origine.} many {{stayingText} fichiers sont toujours à leur place d’origine.} other {{stayingText} fichiers sont toujours à leur place d’origine.}} Les copies déjà arrivées à destination y restent.",
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Rien de plus n’a été déplacé.} one {Cmdr a déplacé {movedText} fichier de plus, puis s’est arrêté.} many {Cmdr a déplacé {movedText} fichiers de plus, puis s’est arrêté.} other {Cmdr a déplacé {movedText} fichiers de plus, puis s’est arrêté.}} {staying, plural, one {{stayingText} fichier est toujours à sa place d’origine.} many {{stayingText} fichiers sont toujours à leur place d’origine.} other {{stayingText} fichiers sont toujours à leur place d’origine.}} Les copies déjà arrivées à destination y restent.",
   "@fileOperations.cancelRollback.moveRestStopped": {
-    "sourceHash": "f30811a"
+    "sourceHash": "ac3c298"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr laisse de côté tout ce dont il n’est pas sûr, donc voici ce qui n’a pas bougé :",
   "@fileOperations.cancelRollback.leftBehind": {

@@ -4099,6 +4099,7 @@ export type MessageKey =
   | 'fileOperations.transferProgress.canceledDeleteMessage'
   | 'fileOperations.transferProgress.canceledMoveMessage'
   | 'fileOperations.transferProgress.canceledMoveRest'
+  | 'fileOperations.transferProgress.canceledMoveRestMessage'
   | 'fileOperations.transferProgress.canceledTrashMessage'
   | 'fileOperations.transferProgress.close'
   | 'fileOperations.transferProgress.compareDiffers'

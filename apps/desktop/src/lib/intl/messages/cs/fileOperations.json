@@ -801,9 +801,9 @@
   "@fileOperations.transferProgress.canceledCopyMessage": {
     "sourceHash": "08160ed"
   },
-  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Cmdr se zastavil dřív, než zkopíroval další soubory.} one {Cmdr zkopíroval ještě {countText} soubor a pak se zastavil.} few {Cmdr zkopíroval ještě {countText} soubory a pak se zastavil.} many {Cmdr zkopíroval ještě {countText} souboru a pak se zastavil.} other {Cmdr zkopíroval ještě {countText} souborů a pak se zastavil.}} Co už je v cíli, tam zůstane.",
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Nic dalšího se nezkopírovalo.} one {Cmdr zkopíroval ještě {countText} soubor a pak se zastavil.} few {Cmdr zkopíroval ještě {countText} soubory a pak se zastavil.} many {Cmdr zkopíroval ještě {countText} souboru a pak se zastavil.} other {Cmdr zkopíroval ještě {countText} souborů a pak se zastavil.}} Co už je v cíli, tam zůstane.",
   "@fileOperations.transferProgress.canceledCopyRestMessage": {
-    "sourceHash": "e31d14e"
+    "sourceHash": "956a7ed"
   },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {Přesun do koše je zrušený. Nic se nepřesunulo.} one {Přesun do koše je zrušený. {countText} položka už je v koši a zbytek zůstal, kde byl.} few {Přesun do koše je zrušený. {countText} položky už jsou v koši a zbytek zůstal, kde byl.} many {Přesun do koše je zrušený. {countText} položky už je v koši a zbytek zůstal, kde byl.} other {Přesun do koše je zrušený. {countText} položek už je v koši a zbytek zůstal, kde byl.}}} other {{count, plural, =0 {Přesun do koše je zrušený. Nic se nepřesunulo.} one {Přesun do koše je zrušený. {countText} položka už je v koši a zbytek zůstal, kde byl.} few {Přesun do koše je zrušený. {countText} položky už jsou v koši a zbytek zůstal, kde byl.} many {Přesun do koše je zrušený. {countText} položky už je v koši a zbytek zůstal, kde byl.} other {Přesun do koše je zrušený. {countText} položek už je v koši a zbytek zůstal, kde byl.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
@@ -816,6 +816,10 @@
   "fileOperations.transferProgress.canceledMoveRest": "„{button}“ bude pokračovat odsud. Když je soubor na obou místech, Cmdr je porovná a originál odstraní, jen pokud jsou stejné.",
   "@fileOperations.transferProgress.canceledMoveRest": {
     "sourceHash": "b5af6ae"
+  },
+  "fileOperations.transferProgress.canceledMoveRestMessage": "{count, plural, =0 {Nic dalšího se nepřesunulo.} one {Cmdr přesunul ještě {countText} položku a pak se zastavil.} few {Cmdr přesunul ještě {countText} položky a pak se zastavil.} many {Cmdr přesunul ještě {countText} položky a pak se zastavil.} other {Cmdr přesunul ještě {countText} položek a pak se zastavil.}} Co se přesunulo dřív, zůstane na novém místě.",
+  "@fileOperations.transferProgress.canceledMoveRestMessage": {
+    "sourceHash": "71a208d"
   },
   "fileOperations.transferProgress.canceledMoveMessage": "{count, plural, =0 {Přesun je zrušený. Nic se nepřesunulo.} one {Přesun je zrušený. {countText} položka už je na novém místě a zbytek zůstal, kde byl.} few {Přesun je zrušený. {countText} položky už jsou na novém místě a zbytek zůstal, kde byl.} many {Přesun je zrušený. {countText} položky už je na novém místě a zbytek zůstal, kde byl.} other {Přesun je zrušený. {countText} položek už je na novém místě a zbytek zůstal, kde byl.}}",
   "@fileOperations.transferProgress.canceledMoveMessage": {
@@ -1622,13 +1626,13 @@
   "@fileOperations.cancelRollback.moveStopped": {
     "sourceHash": "4d58773"
   },
-  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Cmdr se zastavil dřív, než přesunul další soubory. Co ještě není přesunuté, je pořád na svém původním místě. Kopie, které už dorazily do cíle, tam zůstanou.",
+  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Nic dalšího se nepřesunulo. Co ještě není přesunuté, je pořád na svém původním místě. Kopie, které už dorazily do cíle, tam zůstanou.",
   "@fileOperations.cancelRollback.moveRestStoppedUncounted": {
-    "sourceHash": "1f04a38"
+    "sourceHash": "cadbc76"
   },
-  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Cmdr se zastavil dřív, než přesunul další soubory.} one {Cmdr přesunul ještě {movedText} soubor a pak se zastavil.} few {Cmdr přesunul ještě {movedText} soubory a pak se zastavil.} many {Cmdr přesunul ještě {movedText} souboru a pak se zastavil.} other {Cmdr přesunul ještě {movedText} souborů a pak se zastavil.}} {staying, plural, one {{stayingText} soubor je pořád na svém původním místě.} few {{stayingText} soubory jsou pořád na svém původním místě.} many {{stayingText} souboru je pořád na svém původním místě.} other {{stayingText} souborů je pořád na svém původním místě.}} Kopie, které už dorazily do cíle, tam zůstanou.",
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Nic dalšího se nepřesunulo.} one {Cmdr přesunul ještě {movedText} soubor a pak se zastavil.} few {Cmdr přesunul ještě {movedText} soubory a pak se zastavil.} many {Cmdr přesunul ještě {movedText} souboru a pak se zastavil.} other {Cmdr přesunul ještě {movedText} souborů a pak se zastavil.}} {staying, plural, one {{stayingText} soubor je pořád na svém původním místě.} few {{stayingText} soubory jsou pořád na svém původním místě.} many {{stayingText} souboru je pořád na svém původním místě.} other {{stayingText} souborů je pořád na svém původním místě.}} Kopie, které už dorazily do cíle, tam zůstanou.",
   "@fileOperations.cancelRollback.moveRestStopped": {
-    "sourceHash": "f30811a"
+    "sourceHash": "ac3c298"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr přeskočí vše, čím si není jistý, takže tyto položky zůstaly tam, kde jsou:",
   "@fileOperations.cancelRollback.leftBehind": {

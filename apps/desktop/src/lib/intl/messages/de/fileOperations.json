@@ -802,9 +802,9 @@
   "@fileOperations.transferProgress.canceledCopyMessage": {
     "sourceHash": "08160ed"
   },
-  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Cmdr hat gestoppt, bevor weitere Dateien kopiert wurden.} one {Cmdr hat {countText} weitere Datei kopiert und dann gestoppt.} other {Cmdr hat {countText} weitere Dateien kopiert und dann gestoppt.}} Was schon am Ziel ist, bleibt dort.",
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Es wurde nichts weiter kopiert.} one {Cmdr hat {countText} weitere Datei kopiert und dann gestoppt.} other {Cmdr hat {countText} weitere Dateien kopiert und dann gestoppt.}} Was schon am Ziel ist, bleibt dort.",
   "@fileOperations.transferProgress.canceledCopyRestMessage": {
-    "sourceHash": "e31d14e"
+    "sourceHash": "956a7ed"
   },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {Du hast das Bewegen in den Papierkorb abgebrochen. Es wurde nichts bewegt.} one {Du hast das Bewegen in den Papierkorb abgebrochen. {countText} Objekt ist schon im Papierkorb, die übrigen sind noch da, wo sie waren.} other {Du hast das Bewegen in den Papierkorb abgebrochen. {countText} Objekte sind schon im Papierkorb, die übrigen sind noch da, wo sie waren.}}} other {{count, plural, =0 {Du hast das Bewegen in den Papierkorb abgebrochen. Es wurde nichts bewegt.} one {Du hast das Bewegen in den Papierkorb abgebrochen. {countText} Objekt ist schon im Papierkorb, die übrigen sind noch da, wo sie waren.} other {Du hast das Bewegen in den Papierkorb abgebrochen. {countText} Objekte sind schon im Papierkorb, die übrigen sind noch da, wo sie waren.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
@@ -817,6 +817,10 @@
   "fileOperations.transferProgress.canceledMoveRest": "„{button}“ macht von hier aus weiter. Liegt eine Datei an beiden Orten, vergleicht Cmdr die beiden und entfernt das Original nur, wenn sie gleich sind.",
   "@fileOperations.transferProgress.canceledMoveRest": {
     "sourceHash": "b5af6ae"
+  },
+  "fileOperations.transferProgress.canceledMoveRestMessage": "{count, plural, =0 {Es wurde nichts weiter bewegt.} one {Cmdr hat {countText} weiteres Objekt bewegt und dann gestoppt.} other {Cmdr hat {countText} weitere Objekte bewegt und dann gestoppt.}} Was vorher bewegt wurde, bleibt am neuen Ort.",
+  "@fileOperations.transferProgress.canceledMoveRestMessage": {
+    "sourceHash": "71a208d"
   },
   "fileOperations.transferProgress.canceledMoveMessage": "{count, plural, =0 {Du hast das Bewegen abgebrochen. Es wurde nichts bewegt.} one {Du hast das Bewegen abgebrochen. {countText} Objekt ist schon am neuen Ort, die übrigen sind noch da, wo sie waren.} other {Du hast das Bewegen abgebrochen. {countText} Objekte sind schon am neuen Ort, die übrigen sind noch da, wo sie waren.}}",
   "@fileOperations.transferProgress.canceledMoveMessage": {
@@ -1626,13 +1630,13 @@
   "@fileOperations.cancelRollback.moveStopped": {
     "sourceHash": "4d58773"
   },
-  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Cmdr hat gestoppt, bevor weitere Dateien bewegt wurden. Was noch nicht bewegt wurde, liegt noch am alten Ort. Kopien, die schon am Ziel angekommen sind, bleiben dort.",
+  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Es wurde nichts weiter bewegt. Was noch nicht bewegt wurde, liegt noch am alten Ort. Kopien, die schon am Ziel angekommen sind, bleiben dort.",
   "@fileOperations.cancelRollback.moveRestStoppedUncounted": {
-    "sourceHash": "1f04a38"
+    "sourceHash": "cadbc76"
   },
-  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Cmdr hat gestoppt, bevor weitere Dateien bewegt wurden.} one {Cmdr hat {movedText} weitere Datei bewegt und dann gestoppt.} other {Cmdr hat {movedText} weitere Dateien bewegt und dann gestoppt.}} {staying, plural, one {{stayingText} Datei liegt noch am alten Ort.} other {{stayingText} Dateien liegen noch am alten Ort.}} Kopien, die schon am Ziel angekommen sind, bleiben dort.",
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Es wurde nichts weiter bewegt.} one {Cmdr hat {movedText} weitere Datei bewegt und dann gestoppt.} other {Cmdr hat {movedText} weitere Dateien bewegt und dann gestoppt.}} {staying, plural, one {{stayingText} Datei liegt noch am alten Ort.} other {{stayingText} Dateien liegen noch am alten Ort.}} Kopien, die schon am Ziel angekommen sind, bleiben dort.",
   "@fileOperations.cancelRollback.moveRestStopped": {
-    "sourceHash": "f30811a"
+    "sourceHash": "ac3c298"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr überspringt alles, bei dem es sich nicht sicher ist. Das hier ist deshalb geblieben, wo es ist:",
   "@fileOperations.cancelRollback.leftBehind": {

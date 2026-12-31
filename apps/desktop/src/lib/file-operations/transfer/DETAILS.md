@@ -1853,7 +1853,7 @@ press that the originals go only after a comparison. The press closes both dialo
   the button is still there a minute later. Cancel asks nothing new: OK, Return, and Escape do what they did. A row in
   the queue would light the corner chip for something the person chose, and the toast is gone in seconds.
 - A rest that's canceled in turn counts what it did itself, and says "more" (`rollback.goesOn`): "No files were copied"
-  would hide what the first run brought.
+  or "Nothing was moved" would hide what the first run brought. With nothing on top it's "Nothing more was moved".
 - A rest that's canceled from its own dialog while it still waits in the queue never began, and the backend sends no
   event for it. So the dialog asks what the job before it still offers and brings the alert back with the button
   (`transfer-progress-state.svelte.ts::closeDropped`, `rest-never-began.ts`).

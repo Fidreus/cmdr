@@ -100,9 +100,7 @@ describe('canceledMessage', () => {
 
   it('counts only what came on top when the rest of a stopped copy was canceled, since files are there already', () => {
     const said = (filesProcessed: number) => canceledMessage({ operationType: 'copy', filesProcessed, goesOn: true })
-    expect(said(0)).toBe(
-      'Cmdr stopped before any more files were copied. What’s already at the destination stays there.',
-    )
+    expect(said(0)).toBe('Nothing more was copied. What’s already at the destination stays there.')
     expect(said(1)).toBe('Cmdr copied 1 more file, then stopped. What’s already at the destination stays there.')
     expect(said(1_234)).toBe(
       'Cmdr copied 1,234 more files, then stopped. What’s already at the destination stays there.',
@@ -118,11 +116,19 @@ describe('canceledMessage', () => {
         goesOn: true,
       })
     expect(said(0)).toBe(
-      'Cmdr stopped before any more files were moved. 827 files are still in their old place. Copies that already reached the destination stay there.',
+      'Nothing more was moved. 827 files are still in their old place. Copies that already reached the destination stay there.',
     )
     expect(said(12)).toBe(
       'Cmdr moved 12 more files, then stopped. 827 files are still in their old place. Copies that already reached the destination stay there.',
     )
+  })
+
+  it('says the same for one whose originals went with their files, as on one disk', () => {
+    const said = (filesProcessed: number) => canceledMessage({ operationType: 'move', filesProcessed, goesOn: true })
+    expect(said(0)).toBe('Nothing more was moved. What moved before stays in its new place.')
+    expect(said(1)).toBe('Cmdr moved 1 more item, then stopped. What moved before stays in its new place.')
+    expect(said(1_234)).toBe('Cmdr moved 1,234 more items, then stopped. What moved before stays in its new place.')
+    expect(canceledMessage({ operationType: 'move', filesProcessed: 0 })).toContain('Nothing was moved.')
   })
 
   it('calls a stopped extract an extract, though the backend ran it as a copy', () => {

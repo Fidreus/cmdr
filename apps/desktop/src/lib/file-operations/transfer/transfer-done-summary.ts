@@ -71,6 +71,12 @@ const COUNTED_CANCEL_KEYS: Partial<Record<CancelAcknowledgement['operationType']
   delete: 'fileOperations.transferProgress.canceledDeleteMessage',
 }
 
+/** The same for "Copy the rest" and "Move the rest". */
+const COUNTED_REST_CANCEL_KEYS: typeof COUNTED_CANCEL_KEYS = {
+  copy: 'fileOperations.transferProgress.canceledCopyRestMessage',
+  move: 'fileOperations.transferProgress.canceledMoveRestMessage',
+}
+
 /** The title of the alert after a cancel. `extracted`: a copy that was extracting an archive, which only
  *  the dialog that started it knows. */
 export function canceledTitle(event: CancelAcknowledgement, { extracted = false } = {}): string {
@@ -108,14 +114,13 @@ function canceledOutcome(event: CancelAcknowledgement, extracted: boolean): stri
   return tString('fileOperations.transferProgress.canceledAlertMessage', { type: event.operationType })
 }
 
-/** ❗ The rest of a stopped copy counts its own files alone, so its text says that there are others. */
+/** ❗ The rest of a stopped copy or move counts its own files alone, so its text says that there are others. */
 function countedCancelKey(
   { operationType, goesOn }: CancelAcknowledgement,
   extracted: boolean,
 ): MessageKey | undefined {
   if (extracted) return 'fileOperations.extract.canceledMessage'
-  if (operationType === 'copy' && goesOn) return 'fileOperations.transferProgress.canceledCopyRestMessage'
-  return COUNTED_CANCEL_KEYS[operationType]
+  return (goesOn ? COUNTED_REST_CANCEL_KEYS[operationType] : undefined) ?? COUNTED_CANCEL_KEYS[operationType]
 }
 
 /** What was left out, a line each: "Skipped 12 files that already existed", then a counted sentence

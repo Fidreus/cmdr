@@ -800,9 +800,9 @@
   "@fileOperations.transferProgress.canceledCopyMessage": {
     "sourceHash": "08160ed"
   },
-  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Cmdr đã dừng trước khi sao chép thêm tệp nào.} other {Cmdr đã sao chép thêm {countText} tệp rồi dừng.}} Những gì đã có ở đích sẽ ở lại đó.",
+  "fileOperations.transferProgress.canceledCopyRestMessage": "{count, plural, =0 {Không có thêm mục nào được sao chép.} other {Cmdr đã sao chép thêm {countText} tệp rồi dừng.}} Những gì đã có ở đích sẽ ở lại đó.",
   "@fileOperations.transferProgress.canceledCopyRestMessage": {
-    "sourceHash": "e31d14e"
+    "sourceHash": "956a7ed"
   },
   "fileOperations.transferProgress.canceledTrashMessage": "{platform, select, windows {{count, plural, =0 {Bạn đã hủy thao tác chuyển vào Thùng rác này. Chưa có mục nào được chuyển.} other {Bạn đã hủy thao tác chuyển vào Thùng rác này. {countText} mục đã ở trong Thùng rác và các mục còn lại vẫn ở chỗ cũ.}}} other {{count, plural, =0 {Bạn đã hủy thao tác chuyển vào thùng rác này. Chưa có mục nào được chuyển.} other {Bạn đã hủy thao tác chuyển vào thùng rác này. {countText} mục đã ở trong thùng rác và các mục còn lại vẫn ở chỗ cũ.}}}}",
   "@fileOperations.transferProgress.canceledTrashMessage": {
@@ -815,6 +815,10 @@
   "fileOperations.transferProgress.canceledMoveRest": "“{button}” sẽ tiếp tục từ đây. Nếu một tệp có ở cả hai nơi, Cmdr sẽ so sánh hai bản và chỉ xóa bản gốc nếu chúng giống nhau.",
   "@fileOperations.transferProgress.canceledMoveRest": {
     "sourceHash": "b5af6ae"
+  },
+  "fileOperations.transferProgress.canceledMoveRestMessage": "{count, plural, =0 {Không có thêm mục nào được di chuyển.} other {Cmdr đã di chuyển thêm {countText} mục rồi dừng.}} Những gì đã di chuyển trước đó sẽ ở lại vị trí mới.",
+  "@fileOperations.transferProgress.canceledMoveRestMessage": {
+    "sourceHash": "71a208d"
   },
   "fileOperations.transferProgress.canceledMoveMessage": "{count, plural, =0 {Bạn đã hủy thao tác di chuyển này. Chưa có mục nào được di chuyển.} other {Bạn đã hủy thao tác di chuyển này. {countText} mục đã ở vị trí mới và các mục còn lại vẫn ở chỗ cũ.}}",
   "@fileOperations.transferProgress.canceledMoveMessage": {
@@ -1621,13 +1625,13 @@
   "@fileOperations.cancelRollback.moveStopped": {
     "sourceHash": "4d58773"
   },
-  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Cmdr đã dừng trước khi di chuyển thêm tệp nào. Những gì chưa được di chuyển vẫn nằm ở chỗ cũ. Các bản sao đã đến đích sẽ ở lại đó.",
+  "fileOperations.cancelRollback.moveRestStoppedUncounted": "Không có thêm mục nào được di chuyển. Những gì chưa được di chuyển vẫn nằm ở chỗ cũ. Các bản sao đã đến đích sẽ ở lại đó.",
   "@fileOperations.cancelRollback.moveRestStoppedUncounted": {
-    "sourceHash": "1f04a38"
+    "sourceHash": "cadbc76"
   },
-  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Cmdr đã dừng trước khi di chuyển thêm tệp nào.} other {Cmdr đã di chuyển thêm {movedText} tệp rồi dừng.}} {staying, plural, other {{stayingText} tệp vẫn nằm ở chỗ cũ.}} Các bản sao đã đến đích sẽ ở lại đó.",
+  "fileOperations.cancelRollback.moveRestStopped": "{moved, plural, =0 {Không có thêm mục nào được di chuyển.} other {Cmdr đã di chuyển thêm {movedText} tệp rồi dừng.}} {staying, plural, other {{stayingText} tệp vẫn nằm ở chỗ cũ.}} Các bản sao đã đến đích sẽ ở lại đó.",
   "@fileOperations.cancelRollback.moveRestStopped": {
-    "sourceHash": "f30811a"
+    "sourceHash": "ac3c298"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr bỏ qua những gì nó không chắc chắn, nên những mục sau vẫn ở nguyên chỗ:",
   "@fileOperations.cancelRollback.leftBehind": {

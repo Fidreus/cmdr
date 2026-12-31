@@ -541,7 +541,7 @@ describe('readCancelRollback', () => {
       // One picked folder can hold a thousand files, and nobody knows how many there are.
       const uncounted = rollback({ originalsStillInPlace: { count: 1, files: null }, goesOn: true })
       expect(readCancelRollback(uncounted, 'move')?.headline).toBe(
-        'Cmdr stopped before any more files were moved. What wasn’t moved yet is still in its old place. ' +
+        'Nothing more was moved. What wasn’t moved yet is still in its old place. ' +
           'Copies that already reached the destination stay there.',
       )
     })
