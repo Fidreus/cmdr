@@ -33433,6 +33433,11 @@ export type TransferTreeRow = {
    *  Always `false` for a folder.
    */
   sizeUnknown: boolean
+  /**
+   *  A rename takes this row in one call, so nobody read its size or counted what's in it: every total is
+   *  `0` for that reason, ❌ never because it's empty.
+   */
+  takenWhole: boolean
 }
 
 // One window of rows.

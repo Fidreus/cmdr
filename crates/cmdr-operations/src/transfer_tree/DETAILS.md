@@ -35,8 +35,10 @@ Every transfer's scan builds one, and the operation installs it on `WriteOperati
 in one call and walks nothing, so the item is the unit of work, the same unit the operation's own counts use (a same-FS
 move's status counts items). A scanned tree would show a folder's 312 files at 0/312 and then all at once, which claims
 a per-file progress that never happened, and scanning only to draw rows would cost the walk a rename exists to skip.
-Each row flips done (or skipped) as its rename lands, and a folder row has no children to expand. A same-volume move's
-items already moved into their destination (`already_in_place`) are no rows: they never reach the driver.
+Each row flips done (or skipped) as its rename lands, and a folder row has no children to expand. Nobody read a size or
+counted a folder either, so every row says so (`taken_whole`) and shows neither: "0 bytes" beside a 4 GB file would be a
+lie. A same-volume move's items already moved into their destination (`already_in_place`) are no rows: they never reach
+the driver.
 
 ## The arena
 

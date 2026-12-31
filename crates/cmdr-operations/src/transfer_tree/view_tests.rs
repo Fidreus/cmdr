@@ -4,13 +4,13 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
-use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::testing::app_path_of_wire;
 use cmdr_fs::volume::ScanRecorder;
 
 use super::super::model::{NodeKind, TreeModel, TreeRowState};
 use super::super::test_support::{english, node_at};
-use super::super::{TransferTree, TreeRecorder};
+use super::super::{TransferTree, TreeRecorder, from_sources};
 use super::{TransferTreeViewRequest, TreeRowKind, TreeWindow, flatten};
 use crate::types::{ProgressAxis, WriteOperationError};
 
@@ -65,6 +65,24 @@ fn labels(model: &TreeModel, request: &TransferTreeViewRequest) -> Vec<String> {
 
 fn live(bytes: u64) -> Arc<AtomicU64> {
     Arc::new(AtomicU64::new(bytes))
+}
+
+/// ❗ A rename reads no size and counts no folder, so its rows say so: "0 bytes" beside a 4 GB file would be a lie.
+#[test]
+fn a_rename_moves_rows_say_that_nobody_looked_at_their_size() {
+    let items = sources(1, 1);
+    let is_folder = |item: &AppPath| *item == *items[0];
+    let model = from_sources::<AppPath>(&items, is_folder, &english()).expect("the tree builds");
+
+    let whole = flatten(&model, &at(0, 10)).rows;
+    assert_eq!(whole.len(), 2);
+    assert!(whole.iter().all(|row| row.taken_whole), "❗ {whole:?}");
+
+    let scanned = flatten(&grid(1, 1, 1), &at(0, 10)).rows;
+    assert!(
+        scanned.iter().all(|row| !row.taken_whole),
+        "a scan read every size: {scanned:?}"
+    );
 }
 
 #[test]

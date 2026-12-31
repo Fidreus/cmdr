@@ -348,5 +348,6 @@ function base() {
     failed: 0,
     failure: null,
     sizeUnknown: false,
+    takenWhole: false,
   }
 }

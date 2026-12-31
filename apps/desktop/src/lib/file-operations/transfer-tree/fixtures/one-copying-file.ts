@@ -31,6 +31,7 @@ export const oneCopyingFile: TransferTreeView = {
       failed: 0,
       failure: null,
       sizeUnknown: false,
+      takenWhole: false,
     },
   ],
   ancestors: [],

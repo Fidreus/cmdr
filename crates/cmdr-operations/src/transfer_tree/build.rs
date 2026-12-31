@@ -521,7 +521,7 @@ pub(crate) fn from_sources<P: TreePath + ?Sized>(
         for source in sources.iter().filter(|source| is_folder((*source).borrow())) {
             tree.dir(source.borrow());
         }
-        tree.finish(order).0
+        tree.finish(order).0.of_items_taken_whole()
     })
 }
 

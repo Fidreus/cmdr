@@ -27,6 +27,7 @@ function tree(lines: string[]): TransferTreeRow[] {
       failed: 0,
       failure: null,
       sizeUnknown: false,
+      takenWhole: false,
     }
   })
 }

@@ -148,6 +148,9 @@ pub struct TransferTreeRow {
     /// because it's empty, and `bytes_done` is what it has written so far.
     /// Always `false` for a folder.
     pub size_unknown: bool,
+    /// A rename takes this row in one call, so nobody read its size or counted what's in it: every total is
+    /// `0` for that reason, ❌ never because it's empty.
+    pub taken_whole: bool,
 }
 
 /// An open row above a window's first row.
@@ -458,6 +461,7 @@ impl<'m> Layout<'m> {
             failed,
             failure: model.failure(key).cloned(),
             size_unknown,
+            taken_whole: model.is_taken_whole(),
         }
     }
 }

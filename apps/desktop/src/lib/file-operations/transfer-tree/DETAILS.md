@@ -169,7 +169,8 @@ also missed any keystroke without one (the MCP bridge sends none) and a layout t
   work, "Skipped", or its failure's typed title in red. A failed folder keeps the progress form, so "999 / 1,000" says
   what's missing. A file with `sizeUnknown` (a single `.gz` whose length shows only at its end) reads "1.2 MB so far" at
   work and "size unknown" before, ❌ never "0 B"; its bar stays empty (no total), and it shows its real size once it
-  lands. Backend: `crates/cmdr-operations/src/transfer_tree/DETAILS.md`.
+  lands. A row of a same-disk move (`takenWhole`) shows neither size nor count, since a rename reads none; its icon and
+  its accessible name's state say how it stands. Backend: `crates/cmdr-operations/src/transfer_tree/DETAILS.md`.
 - Accessible name: `formatUnitList([label, …the count line's segments, state])`, "Photos 2024, 312 / 1,000 files, 1.2 GB
   / 4.0 GB, Copying": the visible text first, verbatim and in order, then the state (left out when a segment already
   says it, as a skipped file's "Skipped" does). **Why**: WCAG 2.5.3 (label in name). Speech control finds a row by the

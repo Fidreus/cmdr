@@ -43,12 +43,14 @@ function showsProgress(row: TransferTreeRow): boolean {
   return row.state === 'active' || row.state === 'failed'
 }
 
-/** The count line: "312 / 1,000 files · 1.2 / 4.0 GB", a file's size, or its outcome. */
+/** The count line: "312 / 1,000 files · 1.2 / 4.0 GB", a file's size, or its outcome. Empty for a rename's row. */
 export function countSegments(row: TransferTreeRow, operation: TransferTreeOperation): CountSegment[] {
   if (row.kind === 'file') return fileSegments(row, operation)
   const inProgress = showsProgress(row)
-  const segments: CountSegment[] = [
-    {
+  const segments: CountSegment[] = []
+  // A rename took the folder in one call and never looked inside, so there's no count to show.
+  if (!row.takenWhole) {
+    segments.push({
       text: inProgress
         ? tString('fileOperations.transferTree.filesProgress', {
             doneText: formatInteger(row.filesDone),
@@ -57,8 +59,8 @@ export function countSegments(row: TransferTreeRow, operation: TransferTreeOpera
           })
         : filesTotalText(row.filesTotal),
       tone: 'quiet',
-    },
-  ]
+    })
+  }
   if (row.bytesTotal > 0) {
     segments.push({ text: sizeLine(inProgress ? row.bytesDone : null, row.bytesTotal), tone: 'quiet' })
   }
@@ -74,6 +76,8 @@ function fileSegments(row: TransferTreeRow, operation: TransferTreeOperation): C
   if (row.sizeUnknown && (row.state === 'active' || row.state === 'waiting')) {
     return [{ text: unknownSizeText(row), tone: 'quiet' }]
   }
+  // A rename never reads a size, ❌ so no "0 bytes" here either.
+  if (row.takenWhole && (row.state === 'active' || row.state === 'waiting' || row.state === 'done')) return []
   switch (row.state) {
     case 'active':
       return [{ text: sizeLine(row.bytesDone, row.bytesTotal), tone: 'quiet' }]

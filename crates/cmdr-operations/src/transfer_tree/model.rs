@@ -221,6 +221,8 @@ pub(crate) struct TreeModel {
     nodes: Vec<Node>,
     names: String,
     file_sizes: Vec<u64>,
+    /// A rename move's tree (`from_sources`): its rows have no size and no count.
+    taken_whole: bool,
     folders: Vec<FolderAgg>,
     extra_children: HashMap<u32, Vec<NodeId>>,
     active: Vec<ActiveLeaf>,
@@ -432,6 +434,16 @@ impl TreeModel {
     pub(crate) fn file_size(&self, id: NodeId) -> Option<u64> {
         let node = &self.nodes[id.index()];
         (!node.kind.is_folder()).then(|| counted(self.file_sizes[node.slot as usize]))
+    }
+
+    /// The tree of a rename move, which looks at no size and into no folder.
+    pub(super) fn of_items_taken_whole(mut self) -> Self {
+        self.taken_whole = true;
+        self
+    }
+
+    pub(super) fn is_taken_whole(&self) -> bool {
+        self.taken_whole
     }
 
     /// Whether `id` is a file nobody can size yet (`UNKNOWN_FILE_SIZE`).

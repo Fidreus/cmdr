@@ -62,6 +62,7 @@ describe('TransferTreeRow a11y', () => {
             failed: 0,
             failure: state === 'failed' ? { type: 'source_not_found', path: '/src/IMG_0001.jpg' } : null,
             sizeUnknown: false,
+            takenWhole: false,
           },
           index: 0,
           axis: 'bytes',

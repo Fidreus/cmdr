@@ -28,6 +28,7 @@ function folder(overrides: Partial<TransferTreeRow> = {}): TransferTreeRow {
     failed: 0,
     failure: null,
     sizeUnknown: false,
+    takenWhole: false,
     ...overrides,
   }
 }
@@ -81,6 +82,18 @@ describe('a file of unknown size', () => {
     expect(text(gz({ state: 'active', bytesDone: 1_200_000 }))).toEqual(['1.2 MB so far'])
     expect(text(gz({ state: 'waiting', bytesDone: 0 }))).toEqual(['size unknown'])
     expect(barFraction(gz({ state: 'active', bytesDone: 1_200_000 }), 'bytes')).toBe(0)
+  })
+})
+
+describe('an item a rename takes whole', () => {
+  it('says no size and no count, since nobody looked: a "0 bytes" would be a lie', () => {
+    const whole = { takenWhole: true, bytesDone: 0, bytesTotal: 0, filesDone: 0, filesTotal: 0 }
+    for (const state of ['waiting', 'active', 'done'] as const) {
+      expect(text(file({ ...whole, state }))).toEqual([])
+      expect(text(folder({ ...whole, state }))).toEqual([])
+    }
+    expect(text(file({ ...whole, state: 'skipped' }))).toHaveLength(1)
+    expect(accessibleName(file({ ...whole, label: 'a.txt', state: 'done' }), 'move')).toBe('a.txt, Done')
   })
 })
 
