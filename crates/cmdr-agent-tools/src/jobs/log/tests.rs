@@ -445,9 +445,35 @@ async fn a_picked_folder_is_named_by_the_folder_that_holds_it() {
         picked(&["a", "b"], "/test_user_1"),
     );
     assert_eq!(apart["from"], "/test_user_1/one");
+    // The folder that holds both, and the one above it, can have a picked item's name as well.
+    let above = listed_as_picked(vec![item("/a/one/a/x.txt", None)], picked(&["a", "b"], "/a"));
+    assert_eq!((&above["from"], &above["names"]), (&json!("/a/one"), &json!(["a"])));
+    // So can a drive, whose own folder the note says by its name alone.
+    let drive = listed_as_picked(vec![item("/Volumes/usb/usb/x.txt", None)], picked(&["usb"], "usb"));
+    assert_eq!(drive["from"], "/Volumes/usb");
     // Nothing in the path is what was picked, so the item speaks for itself.
     let unknown = listed_as_picked(vec![item("/test_user_1/in/a/x.txt", None)], picked(&["c"], "~/in"));
     assert_eq!(unknown["from"], "/test_user_1/in/a");
+}
+
+/// Somebody's home folder can be named like a folder in it, and the note says that folder as `~`.
+#[tokio::test]
+async fn a_folder_picked_in_home_isnt_mistaken_for_home() {
+    let home = Some("/home/test_user_1");
+    let in_home = |note: &str| folder_in_full(note.to_string(), home);
+    assert_eq!(in_home("~"), "/home/test_user_1");
+    assert_eq!(in_home("~/in"), "/home/test_user_1/in");
+    assert_eq!(in_home("~old/in"), "~old/in");
+    assert_eq!(folder_in_full("~/in".to_string(), None), "~/in");
+    let copied = listed_as_picked(
+        vec![item("/home/test_user_1/test_user_1/sub/x.txt", None)],
+        Some(PickedItems {
+            names: vec!["test_user_1".to_string()],
+            folder: Some(in_home("~")),
+        }),
+    );
+    assert_eq!(copied["from"], "/home/test_user_1");
+    assert_eq!(copied["names"], json!(["test_user_1"]));
 }
 
 /// Which agent did it is said with the name the OS gives it, how far to trust that, and the agent's

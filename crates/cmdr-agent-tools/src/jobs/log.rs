@@ -293,7 +293,7 @@ impl ListedOperation {
 /// What the person picked, as the log's note says it.
 struct PickedItems {
     names: Vec<String>,
-    /// The deepest folder that holds them all, as a person reads it.
+    /// The deepest folder that holds them all: a path ([`folder_in_full`]), or one that starts with its drive's name.
     folder: Option<String>,
 }
 
@@ -327,14 +327,38 @@ fn levels_below_the_picked(path: &str, picked: &PickedItems) -> usize {
             let name = rest.split('/').next().unwrap_or(rest);
             picked.names.iter().any(|picked| picked == name)
         });
-    // The note says the folder as a person reads it, so only what follows the home folder or the volume's name
-    // can be found in a path. A folder on the way can have the picked item's name.
-    let folder = picked.folder.as_deref().unwrap_or_default();
-    let tail = folder.find('/').map_or("", |at| folder[at..].trim_end_matches('/'));
-    let in_that_folder = candidates.clone().find(|(parent, _)| parent.ends_with(tail));
-    in_that_folder
+    // Folders on the way can have the picked item's name, so it's the first at or below the one that holds them all.
+    let folder = picked.folder.as_deref().unwrap_or_default().trim_end_matches('/');
+    let lies_in = |parent: &str, folder: &str| {
+        let below = parent.strip_prefix(folder);
+        below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
+    };
+    // On a drive the note says that folder by the drive's name, which a path has only where the OS mounted it.
+    let (by_drive, inside) = (format!("/{folder}/"), folder.find('/').map_or("", |at| &folder[at..]));
+    let inside = format!("{inside}/");
+    candidates
+        .clone()
+        .find(|(parent, _)| lies_in(parent, folder))
+        .or_else(|| {
+            candidates
+                .clone()
+                .find(|(parent, _)| format!("{parent}/").contains(&by_drive))
+        })
+        .or_else(|| {
+            candidates
+                .clone()
+                .find(|(parent, _)| format!("{parent}/").contains(&inside))
+        })
         .or_else(|| candidates.next())
         .map_or(0, |(_, rest)| rest.matches('/').count())
+}
+
+/// The note's `folder` with `~` written out, as the journal's paths have it.
+fn folder_in_full(folder: String, home: Option<&str>) -> String {
+    match (home, folder.strip_prefix('~')) {
+        (Some(home), Some(rest)) if rest.is_empty() || rest.starts_with('/') => format!("{home}{rest}"),
+        _ => folder,
+    }
 }
 
 /// `path` without its last `levels` names.
@@ -386,6 +410,7 @@ impl Tool for OperationsListTool {
         }
         let use_recent = filters_are_empty(&filters);
         let days = host.days_arc();
+        let home = host.live_search().and_then(|seam| seam.home_dir());
         read_journal(host, Vec::new(), move |conn| {
             let rows = if use_recent {
                 query::recent_operations(conn, limit, offset)
@@ -400,7 +425,7 @@ impl Tool for OperationsListTool {
                     Ok(ListedOperation {
                         picked: picked.map(|picked| PickedItems {
                             names: picked.names,
-                            folder: picked.folder,
+                            folder: picked.folder.map(|folder| folder_in_full(folder, home.as_deref())),
                         }),
                         first_items,
                         row,
