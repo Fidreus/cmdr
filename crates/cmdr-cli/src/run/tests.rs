@@ -96,6 +96,17 @@ fn a_place_that_isnt_there_is_a_sentence_for_a_person() {
     assert_eq!(json.code, 6);
     assert!(json.out.is_some_and(|out| out.contains("notFound")));
     assert_eq!(json.err, Vec::<String>::new());
+
+    // A sentence that names a tool names the verb here, and is no less in the object.
+    let unknown_volume = || {
+        answer(
+            r#"{"miss":"unknownVolume","location":{"path":"/"},"detail":"Call list_volumes for the ids."}"#,
+            Some(6),
+        )
+    };
+    let plain = end("list", unknown_volume(), false).err;
+    assert!(plain.len() == 1 && !plain[0].contains("list_volumes"), "{plain:?}");
+    assert_eq!(end("list", unknown_volume(), true).err, Vec::<String>::new());
 }
 
 #[test]

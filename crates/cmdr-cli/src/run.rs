@@ -480,7 +480,7 @@ fn named_in(facts: &Map<String, Value>) -> Vec<&str> {
 }
 
 /// `answer` as this command's end.
-fn answer_end(verbs: &Verbs, verb: &Verb, params: &Value, answer: Value, code: u8) -> End {
+fn answer_end(verbs: &Verbs, verb: &Verb, params: &Value, mut answer: Value, code: u8) -> End {
     let mut err = notes::of(verbs, verb, params, &answer);
     // A job somebody has to wait for, and nobody here did: a Cmdr that names no job to wait for.
     if verb.does == Does::Changes && code == NOT_OVER {
@@ -490,7 +490,10 @@ fn answer_end(verbs: &Verbs, verb: &Verb, params: &Value, answer: Value, code: u
     if let (NOT_THERE, true, Some(why)) = (code, answer["miss"].is_string(), answer["detail"].as_str()) {
         let mut named = Vec::new();
         names_in(params, &mut named);
-        err.push(said(verbs, verb, why, &named));
+        let why = said(verbs, verb, why, &named);
+        // In the object as it's said here, like a refusal's `message`: `--json` then says it once.
+        answer["detail"] = json!(why);
+        err.push(why);
         return End {
             answer: Some(answer),
             plain: None,
