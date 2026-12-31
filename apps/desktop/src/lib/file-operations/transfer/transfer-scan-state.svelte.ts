@@ -255,7 +255,7 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
       return
     }
     // The operation's by now. The dialog went with the confirm, which must not read as overtaken.
-    if (handedOver) return
+    if (handedOver && previewId === mintedId) return
     if (isOvertaken()) {
       // Whatever overtook this start freed the id already, but that cancel may have reached the
       // backend first and left a tombstone; this second free drops it. The backend leaves a

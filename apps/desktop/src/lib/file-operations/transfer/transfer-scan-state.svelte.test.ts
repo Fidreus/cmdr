@@ -301,6 +301,26 @@ describe('createTransferScanState', () => {
       for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
     })
 
+    // Its first cancel can reach the backend before its start does, and leaves a note there that only this frees.
+    it('still frees a start it overtook before the handover, and not the one it handed over', async () => {
+      const [overtaken, current] = [deferred<{ previewId: string }>(), deferred<{ previewId: string }>()]
+      vi.mocked(commands.startScanPreview).mockReturnValueOnce(overtaken.promise).mockReturnValueOnce(current.promise)
+      registrations.resolve(undefined)
+      scan.start()
+      await settle()
+      scan.retry()
+      await settle()
+      const [first, second] = vi.mocked(commands.startScanPreview).mock.calls.map(([id]) => id)
+      expect(scan.handOver()).toBe(second)
+      vi.mocked(commands.cancelScanPreview).mockClear()
+
+      overtaken.resolve({ previewId: first })
+      current.resolve({ previewId: second })
+      await settle()
+
+      expect(vi.mocked(commands.cancelScanPreview).mock.calls).toEqual([[first]])
+    })
+
     it('has nothing to give before the start went out, and then never sends it', async () => {
       scan.start()
 
