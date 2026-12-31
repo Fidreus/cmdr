@@ -144,8 +144,8 @@ sends a batch of one per item (`WriteSourceItemsDoneEvent::of_one`), which its f
 - `conflict_compare_progress` / `conflict_compared` → `write-conflict-compare-progress` / `write-conflict-compared`.
 - `item_left` → off the clipboard's waiting cut (`clipboard/DETAILS.md` § "Files Cmdr took another way"); the two
   settles after it then rewrite Windows' clipboard once.
-- `queued_operation_canceled` → the cut a waiting paste had claimed settles as `MoveEnding::LeftSome`, so the clipboard
-  holds the whole cut again (`clipboard/DETAILS.md` § "What a stopped move leaves").
+- `queued_operation_canceled` → the cut a waiting paste had claimed settles as `MoveEnding::NeverBegan`, so the clipboard
+  holds the whole cut again (`clipboard/DETAILS.md` § "What a stopped move leaves"), and a promised drop's folder goes.
 - `instant_mutation_settled` → `rename_used` / `folder_created` / `file_created`, with the `initiator`, `target`, and
   `outcome` tokens `analytics/DETAILS.md` § "Starter event set" catalogs.
 - `error_report` → `log_error!`, one arm per `OperationErrorReport` variant, each with the message and target the

@@ -90,8 +90,10 @@ impl EngineEvents for TauriEngineEvents {
     }
 
     fn queued_operation_canceled(&self, operation_id: &OperationId) {
+        // A copy out of a promised drop's folder is done with it, as after any cancel.
+        crate::drop_in::folders::release_for_operation(operation_id);
         // A paste of cut files that never began: the clipboard gets its cut back.
-        crate::clipboard::cut_paste::settle_for_operation(operation_id, MoveEnding::LeftSome);
+        crate::clipboard::cut_paste::settle_for_operation(operation_id, MoveEnding::NeverBegan);
     }
 
     fn instant_mutation_settled(&self, fact: InstantMutationFact) {
@@ -386,6 +388,19 @@ mod tests {
             instant_props(landed),
             json!({ "initiator": Initiator::User.as_token(), "target": "volume", "outcome": "done" })
         );
+    }
+
+    /// The dropped files' folder went only at the next launch after a cancel in the queue.
+    #[test]
+    fn a_copy_canceled_in_the_queue_lets_its_drop_folder_go() {
+        let (_, folder) = crate::drop_in::folders::create_drop_folder().expect("a drop folder");
+        let file = folder.join("dropped.png");
+        std::fs::write(&file, b"x").expect("a file");
+        let waiting = OperationId::from_wire(format!("drop-queued-{}", uuid::Uuid::new_v4()));
+        let source = crate::test_support::native_app_path(&file);
+        assert!(crate::drop_in::folders::claim_for_operation(&waiting, &[source]));
+        TauriEngineEvents::new(None).queued_operation_canceled(&waiting);
+        assert!(!folder.exists());
     }
 
     /// The engine's transfer pair raises and lowers indexing's "a transfer

@@ -330,8 +330,10 @@ async fn read_remote_for_paste(
         let (cut, placed_paths) = (placed.paths.len(), placed.paths.clone());
         let owed: Owed = Box::new(move |operation_id, end| {
             clipboard::cut_paste::take_off(&mark, on_volume.taken(&end));
-            if end == CutEnd::UsedUp {
-                if let Some(held) = clipboard::cut_paste::entry_now(&mark)
+            // ❗ `Untouched`: the entry is still the one on the clipboard, and nothing of it is in doubt.
+            if matches!(end, CutEnd::UsedUp | CutEnd::Untouched) {
+                if end == CutEnd::UsedUp
+                    && let Some(held) = clipboard::cut_paste::entry_now(&mark)
                     && clipboard::cut_paste::hand_line_on(&held, None)
                 {
                     clipboard::use_up_entry(&held);

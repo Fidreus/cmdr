@@ -538,6 +538,36 @@ async fn a_paste_canceled_in_the_queue_leaves_the_whole_cut() {
     assert_eq!(again.paths, read.paths);
 }
 
+/// What the person copied or cut while the paste waited is what the clipboard says, ❌ never the old cut.
+#[tokio::test]
+async fn a_paste_canceled_in_the_queue_leaves_a_newer_clipboard_alone() {
+    let _turn = TURN.lock().await;
+    let dir = AppTestDir::new("clipboard_local_queued_newer");
+    let (cut, _to) = files(&dir, &["a.txt", "b.txt"]);
+    let sources: Vec<_> = cut
+        .iter()
+        .map(|path| crate::test_support::native_app_path(path))
+        .collect();
+    for newer_is_cut in [false, true] {
+        let board = Pasteboard::default();
+        board.cut(&cut);
+        board.paste_read().await;
+        let waiting = OperationId::from_wire(format!("clipboard-local-queued-newer-{newer_is_cut}"));
+        assert!(clipboard::cut_paste::claim_for_operation(&waiting, &sources));
+        // The same files copied, or one of them cut again.
+        if newer_is_cut {
+            board.cut(&cut[..1]);
+        } else {
+            board.write(cut.clone());
+        }
+        let held = board.held();
+        crate::host_wiring::operations::events::TauriEngineEvents::new(None).queued_operation_canceled(&waiting);
+        board.cut_ended().await;
+        assert_eq!(board.held(), held);
+        assert_eq!(board.paste_read().await.is_cut, newer_is_cut);
+    }
+}
+
 /// Windows: the clipboard moved on from a cut that lost a file, so another app's cut of a newcomer with
 /// that name isn't Cmdr's cut any more.
 #[tokio::test]

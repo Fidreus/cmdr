@@ -57,6 +57,8 @@ pub(crate) enum MoveEnding {
     LeftSome,
     /// It was canceled, and everything it had moved is back in its old place.
     PutBack,
+    /// It was canceled while it waited for its turn.
+    NeverBegan,
 }
 
 /// What a move left of the cut it claimed.
@@ -71,6 +73,8 @@ pub(crate) enum CutEnd {
         /// part of the cut.
         gone: HashSet<String>,
     },
+    /// All of it: the move never began, so nobody has to be asked what stayed.
+    Untouched,
 }
 
 impl CutEnd {
@@ -79,6 +83,7 @@ impl CutEnd {
         match self {
             Self::UsedUp => true,
             Self::Stopped { gone } => gone.contains(&*composed(path)),
+            Self::Untouched => false,
         }
     }
 }
@@ -215,6 +220,7 @@ impl<T> CutPastes<T> {
             MoveEnding::TookEverything => CutEnd::UsedUp,
             MoveEnding::LeftSome => CutEnd::Stopped { gone },
             MoveEnding::PutBack => CutEnd::Stopped { gone: HashSet::new() },
+            MoveEnding::NeverBegan => CutEnd::Untouched,
         };
         let Some(owed) = self.claimed.remove(operation_id) else {
             if self.ended_unclaimed.len() == ENDED_MEMORY {

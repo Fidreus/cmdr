@@ -12,6 +12,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{Initiator, OperationId};
+use cmdr_operations::host::EngineEvents as _;
 use cmdr_operations::testing::CollectorEventSink;
 use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig};
 use std::sync::Arc;
@@ -662,6 +663,29 @@ async fn items_nobody_could_ask_about_stay_and_ask_at_the_next_paste() {
         };
         assert_eq!(back.paths, expected, "reported: {reported}");
     }
+}
+
+/// A paste that waited in the queue took nothing, so nothing is in doubt, the server away or not. ❌ Never
+/// "it may have moved", and no question per item to a server that's slow already.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_paste_canceled_in_the_queue_leaves_its_cut_beyond_doubt() {
+    let _turn = TURN.lock().await;
+    let (source, _dest, _) = volumes(InMemoryVolume::new("inbox"), "clip-dest-queued").await;
+    press(ClipboardIntent::Cut, &["a.jpg", "b.jpg"]).await;
+    let read = paste_read(sftp(true)).await.expect("a read");
+    let sources: Vec<_> = read.paths.iter().map(|path| at(path)).collect();
+    let paste = OperationId::from_wire("op-queued-away");
+    assert!(clipboard::cut_paste::claim_for_operation(&paste, &sources));
+    let held = store::read_remote();
+    get_volume_manager().unregister(&test_volume_id(SFTP_ID));
+    crate::host_wiring::operations::events::TauriEngineEvents::new(None).queued_operation_canceled(&paste);
+
+    let next = paste_read(sftp(true)).await.expect("a read");
+    assert!(next.is_cut);
+    assert_eq!(doubt(&next), None);
+    assert_eq!(next.paths, read.paths);
+    assert_eq!(store::read_remote(), held);
+    get_volume_manager().force_register(&test_volume_id(SFTP_ID), source as Arc<dyn Volume>);
 }
 
 /// While it asks a phone what's still there, the paste says so, ❌ never for a server or for this

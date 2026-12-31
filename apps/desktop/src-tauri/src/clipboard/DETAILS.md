@@ -132,7 +132,8 @@ paste takes the rest. Nothing left, and it's empty. The same on every OS for an 
    reports `/DCIM/x` for a cut's `mtp://…/DCIM/x`, so both spellings count (`RemoteCut`).
 3. **The terminal event settles** with a `MoveEnding`. A move that took everything uses the cut up. A cancel whose rollback
    undid everything clears the list of step 2: the reversal puts a file back only where nothing took its place. A move
-   canceled while it waits in the queue has no terminal event: `EngineEvents::queued_operation_canceled` settles it.
+   canceled while it waits in the queue has no terminal event: `EngineEvents::queued_operation_canceled` settles it as
+   `NeverBegan`. The cut is then the one it was, so step 4 asks nobody and ❌ calls nothing unsure.
 4. **Every other item is asked for at its source** (`commands/clipboard_rest.rs`), off the terminal event: a stop can land
    between the removal and its report. It stays only if it's there, or if its server or phone
    can't say (unplugged halfway). Those are **unsure**: the next paste asks the source again, for up to 10 s, drops what's

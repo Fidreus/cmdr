@@ -278,8 +278,10 @@ async fn ask_volume(volume_id: &VolumeId, path: &str) -> Found {
 /// What's left of a cut of local files, `natives` as the clipboard held them and `paths` the same as
 /// app paths. Blocks on the disk.
 pub(super) fn of_local(natives: Vec<PathBuf>, paths: &[String], end: CutEnd) -> CutLeft {
-    let CutEnd::Stopped { gone } = &end else {
-        return CutLeft::UsedUp;
+    let gone = match &end {
+        CutEnd::UsedUp => return CutLeft::UsedUp,
+        CutEnd::Untouched => return CutLeft::Files(natives),
+        CutEnd::Stopped { gone } => gone,
     };
     let found: Vec<Option<Found>> = natives
         .iter()
