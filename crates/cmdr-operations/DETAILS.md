@@ -3903,7 +3903,8 @@ or an unreadable later file left neither.
   stops halfway is gathered back the same way, by the run or by a sweep. **The cost**: one object at a time, a copy and
   a delete each on the way aside, then a look and a delete each (or the way back). The person sees each file
   (`run_replacement_moves.rs`): named under the run's own numbers on the way aside, counted under `RollingBack` on the
-  way back, which can't be stopped.
+  way back, which can't be stopped. On a store that gives no dates, nothing proves that a big file wasn't saved, so it
+  stays and the run holds that item back.
 - **A copy's row in History names the path it landed at**, also when its folder then became ` (unfinished)`. An undo
   finds nothing of the run's there and leaves the old entry alone.
 

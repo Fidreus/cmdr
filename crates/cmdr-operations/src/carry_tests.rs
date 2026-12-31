@@ -166,6 +166,8 @@ struct BigObjects {
     short_by: u64,
     /// What another app saves over the original while it's being copied.
     saved_meanwhile: Option<&'static [u8]>,
+    /// It gives no file a date.
+    undated: bool,
 }
 
 crate::forward_volume_methods!(impl Volume for BigObjects, inner => every_other_method {
@@ -184,6 +186,19 @@ crate::forward_volume_methods!(impl Volume for BigObjects, inner => every_other_
 
     fn renames_can_copy(&self) -> bool {
         true
+    }
+
+    fn get_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            let mut entry = self.inner.get_metadata(path).await?;
+            if self.undated {
+                entry.modified_at = None;
+            }
+            Ok(entry)
+        })
     }
 
     fn copy_on_server<'a>(
@@ -217,6 +232,7 @@ async fn a_file_too_big_to_rename_is_copied_then_deleted() {
             inner,
             short_by,
             saved_meanwhile: None,
+            undated: false,
         };
 
         let carried = carry(&volume, app_path!("/d/a.txt"), app_path!("/a"), &ToTheEnd).await;
@@ -240,13 +256,54 @@ async fn a_file_saved_while_it_was_copied_stays() {
             inner,
             short_by: 0,
             saved_meanwhile: Some(saved),
+            undated: false,
         };
 
         let carried = carry(&volume, app_path!("/d/a.txt"), app_path!("/a"), &ToTheEnd).await;
 
-        assert_eq!(carried.expect("nothing failed"), Carried::InPart);
+        assert_eq!(carried.expect("nothing failed"), Carried::Stayed);
         let original = volume.get_metadata(app_path!("/d/a.txt")).await.expect("it's there");
         assert_eq!(original.size, Some(saved.len() as u64));
         assert!(!there(&volume, "/a").await, "the outdated copy is gone");
     }
+}
+
+/// ❗ A lone file that stayed where it was has no new name to tell anyone: nothing is there. And one
+/// copy is all it costs, ❌ never one for each name there is.
+#[tokio::test]
+async fn a_lone_file_that_stayed_is_kept_nowhere_else() {
+    let inner = holding_a_folder(InMemoryVolume::new("Store")).await;
+    let volume = BigObjects {
+        inner,
+        short_by: 0,
+        saved_meanwhile: Some(b"s"),
+        undated: false,
+    };
+    let (from, name) = (app_path!("/d/a.txt"), app_path!("/a.txt"));
+
+    let kept = keep_beside(&volume, from, name, Beside::Recovered, &ToTheEnd, &NobodyToTell).await;
+
+    assert!(kept.is_none(), "named {:?}", kept.map(|kept| kept.at));
+    assert!(there(&volume, "/d/a.txt").await && !there(&volume, "/a (recovered).txt").await);
+}
+
+/// Without a date a save can't show, so nothing proves that the original may go: it stays, whole, and
+/// no copy of it is left over.
+#[tokio::test]
+async fn a_file_on_a_store_without_dates_stays() {
+    let inner = holding_a_folder(InMemoryVolume::new("Store")).await;
+    let volume = BigObjects {
+        inner,
+        short_by: 0,
+        saved_meanwhile: None,
+        undated: true,
+    };
+
+    let lone = carry(&volume, app_path!("/d/a.txt"), app_path!("/a"), &ToTheEnd).await;
+    let folder = carry(&volume, app_path!("/d"), app_path!("/kept"), &ToTheEnd).await;
+
+    assert_eq!(lone.expect("nothing failed"), Carried::Stayed);
+    assert_eq!(folder.expect("nothing failed"), Carried::InPart);
+    assert!(there(&volume, "/d/a.txt").await && there(&volume, "/d/deep/b.txt").await);
+    assert!(!there(&volume, "/a").await && !there(&volume, "/kept/a.txt").await);
 }

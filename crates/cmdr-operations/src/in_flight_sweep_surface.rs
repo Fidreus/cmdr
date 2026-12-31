@@ -396,6 +396,8 @@ impl VolumeSurface {
         match carried {
             Ok(Carried::Whole) => Renaming::Renamed,
             Ok(Carried::InPart) | Err(VolumeError::AlreadyExists(_)) => Renaming::Occupied,
+            // ❌ Not `Occupied`: each further name would cost another whole copy.
+            Ok(Carried::Stayed) => Renaming::Refused,
             Err(e) => {
                 log::debug!(
                     target: "copy",

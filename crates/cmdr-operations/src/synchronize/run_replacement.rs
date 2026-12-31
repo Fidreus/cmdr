@@ -301,7 +301,7 @@ impl Runner {
                 match carried {
                     Ok(Carried::Whole) => return SetAside::Done(old),
                     // Something in it turned up or changed meanwhile, so it isn't what was reviewed.
-                    Ok(Carried::InPart) => {
+                    Ok(Carried::InPart | Carried::Stayed) => {
                         let shown = self.coming_back(volume, along.shown.moved_so_far());
                         self.gather(unit, old, volume, &shown).await;
                         return SetAside::HeldBack(SkipReason::TargetChanged);

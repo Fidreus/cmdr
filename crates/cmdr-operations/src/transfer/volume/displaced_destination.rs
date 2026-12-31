@@ -555,7 +555,7 @@ impl DisplacedDestination {
         match kept.carried {
             Carried::Whole => self.retire_once_told(),
             // What stayed behind is still at the aside, for the volume's next sweep to bring out.
-            Carried::InPart => self.hand_record_over(),
+            Carried::InPart | Carried::Stayed => self.hand_record_over(),
         }
         Some(kept.at)
     }

@@ -32,7 +32,7 @@ pub(crate) trait Along: Send + Sync {
     }
 
     /// Whether `file`, read a moment ago, is one to move. One that isn't stays where it is
-    /// ([`Carried::InPart`]).
+    /// ([`Carried::InPart`], or [`Carried::Stayed`] for a lone file).
     fn takes(&self, _file: &FileEntry) -> bool {
         true
     }
@@ -71,6 +71,9 @@ pub(crate) enum Carried {
     /// Something stayed at the old one: it turned up or was saved there while the carry ran, or its
     /// name was taken at the new one.
     InPart,
+    /// A lone file that's where it was, with nothing of it at the new name: it was saved while the
+    /// carry ran, or [`Along::takes`] refused it. ❗ So the new name is nothing to tell a person.
+    Stayed,
 }
 
 /// Moves the entry at `from` to `to`, a name that must be free (`AlreadyExists` when it isn't).
@@ -102,7 +105,7 @@ pub(crate) async fn carry(
 ///
 /// # Errors
 ///
-/// The volume's own, with what wasn't reached still at `from`.
+/// `AlreadyExists` for a lone file whose name is taken. Else the volume's own, with what wasn't reached still at `from`.
 pub(crate) async fn carry_back(
     volume: &dyn Volume,
     from: &AppPath,
@@ -137,8 +140,14 @@ async fn file_by_file(
                 .map_err(|_| VolumeError::InvalidName(entry.name.shown().into_owned().into()))?;
             if EntryKind::of(&entry) == EntryKind::Directory {
                 waiting.push((entry.path.as_app_path().to_owned(), lands_at));
-            } else if one_file(volume, &entry, entry.path.as_app_path(), &lands_at, along).await? == Carried::InPart {
-                carried = Carried::InPart;
+            } else {
+                match one_file(volume, &entry, entry.path.as_app_path(), &lands_at, along).await {
+                    Ok(Carried::Whole) => {}
+                    Ok(Carried::InPart | Carried::Stayed) | Err(VolumeError::AlreadyExists(_)) => {
+                        carried = Carried::InPart;
+                    }
+                    Err(error) => return Err(error),
+                }
             }
         }
         emptied.push(folder);
@@ -166,6 +175,7 @@ pub(crate) async fn holds_something(volume: &dyn Volume, folder: &AppPath, error
             .is_ok_and(|entries| !entries.is_empty())
 }
 
+/// [`Carried::Whole`] or [`Carried::Stayed`], and `AlreadyExists` for a name that's taken.
 async fn one_file(
     volume: &dyn Volume,
     entry: &FileEntry,
@@ -174,7 +184,7 @@ async fn one_file(
     along: &dyn Along,
 ) -> Result<Carried, VolumeError> {
     if !along.takes(entry) {
-        return Ok(Carried::InPart);
+        return Ok(Carried::Stayed);
     }
     let carried = move_one(volume, from, to).await?;
     if carried == Carried::Whole {
@@ -186,21 +196,15 @@ async fn one_file(
 async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<Carried, VolumeError> {
     match volume.rename(from, to, false).await {
         Ok(()) => return Ok(Carried::Whole),
-        Err(VolumeError::AlreadyExists(_)) => return Ok(Carried::InPart),
         Err(VolumeError::NotSupported) => {}
         Err(error) => return Err(error),
     }
     // Too big for one call: a copy on the server, then a delete of what it copied.
     let before = volume.fresh_metadata(from).await?;
     let size = before.size;
-    match volume
+    volume
         .copy_on_server(volume, from, to, WriteMode::CreateNew, &Unwatched)
-        .await
-    {
-        Ok(_) => {}
-        Err(VolumeError::AlreadyExists(_)) => return Ok(Carried::InPart),
-        Err(error) => return Err(error),
-    }
+        .await?;
     let landed = volume.get_metadata(to).await?.size;
     if landed != size {
         // Ours, and made into a free name a moment ago. Left there it would hold the original's
@@ -218,7 +222,7 @@ async fn move_one(volume: &dyn Volume, from: &AppPath, to: &AppPath) -> Result<C
     if Stamp::of_source(volume, &before).compare(&Stamp::of_source(volume, &now)) != StillThe::Same {
         // As above: ours, and of what the original was.
         let _ = volume.delete(to).await;
-        return Ok(Carried::InPart);
+        return Ok(Carried::Stayed);
     }
     volume.delete(from).await?;
     Ok(Carried::Whole)
@@ -280,7 +284,7 @@ pub(crate) struct Kept {
 }
 
 /// Moves the entry at `from` to a name of its own beside `name`, and answers which. `None` when
-/// it stays at `from`: the volume refused, or every name it tried was taken.
+/// it stays at `from`: the volume refused, it was saved meanwhile, or every name it tried was taken.
 pub(crate) async fn keep_beside(
     volume: &dyn Volume,
     from: &AppPath,
@@ -303,6 +307,8 @@ pub(crate) async fn keep_beside(
             .say_first(candidate.file_name().map(|leaf| leaf.wire().into_owned()))
             .await;
         match carry(volume, from, &candidate, along).await {
+            // ❗ Nothing is at the candidate, and the next one would cost another whole copy.
+            Ok(Carried::Stayed) => return None,
             Ok(carried) => return Some(Kept { at: candidate, carried }),
             Err(VolumeError::AlreadyExists(_)) if numbered.attempts() < RESCUE_NAME_ATTEMPTS => {
                 candidate = numbered.current()?;
