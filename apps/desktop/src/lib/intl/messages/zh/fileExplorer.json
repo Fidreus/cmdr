@@ -1285,6 +1285,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {你原来的“{name}”已在回收站中。之后这里又出现了另一个“{name}”，所以 Cmdr 还没有重命名。请按 Enter 键来比较两者。} other {你原来的“{name}”已在废纸篓中。之后这里又出现了另一个“{name}”，所以 Cmdr 还没有重命名。请按 Enter 键来比较两者。}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "“{name}”保留了原来的名称：{reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

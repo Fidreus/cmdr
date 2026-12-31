@@ -183,6 +183,12 @@ describe('the conflict question', () => {
 
   it('says so when something new took the freed name', async () => {
     const taken = { type: 'error', message: 'already there', nameTaken: true }
+    const news = {
+      type: 'error',
+      message: 'fileExplorer.rename.takenAgainPressEnter',
+      namesNextStep: true,
+      isNews: true,
+    }
     const told = { type: 'error', message: 'fileExplorer.rename.takenAgain', namesNextStep: true }
     const { answers, deps, rename } = setup()
 
@@ -191,10 +197,10 @@ describe('the conflict question', () => {
     askTaken(answers)
     answers.resolveConflict('overwrite-trash')
     await vi.waitFor(() => {
-      expect(deps.land).toHaveBeenCalledWith(told, TARGET, 'taken.txt', rename.sessionId)
+      expect(deps.land).toHaveBeenCalledWith(news, TARGET, 'taken.txt', rename.sessionId)
     })
 
-    // A slow volume says it only once the rename settles.
+    // A slow volume says it only once the rename settles, with the editor closed: no key to name.
     deps.land.mockClear()
     performRenameSpy.mockResolvedValueOnce({ type: 'still-renaming', settled: Promise.resolve(taken) })
     askTaken(answers)

@@ -15,11 +15,15 @@ function readingMs(message: string): number {
 /**
  * Says why a rename didn't happen, for as long as the words take to read. Two look-alike names need a few
  * sentences and a way on (#2318), which a toast's default four seconds would take away mid-sentence. One that
- * names a next step ("Unlock it, then try again") stays at least as long as any toast that does.
+ * names a next step ("Unlock it, then try again") stays at least as long as any toast that does. Mere news goes out
+ * as a notice, which has no "Send error report…".
  */
-export function showRenameRefusal(pane: ToastOriginPane, { message, namesNextStep = false }: RenameRefusal): void {
+export function showRenameRefusal(
+  pane: ToastOriginPane,
+  { message, namesNextStep = false, isNews = false }: RenameRefusal,
+): void {
   addToastForPane(pane, message, {
-    level: 'error',
+    level: isNews ? 'info' : 'error',
     timeoutMs: Math.max(namesNextStep ? NEXT_STEP_TOAST_MS : DEFAULT_TOAST_MS, readingMs(message)),
   })
 }

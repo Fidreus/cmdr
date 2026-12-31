@@ -1287,6 +1287,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Ваш прежний объект «{name}» в Корзине. С тех пор здесь появился другой объект «{name}», поэтому Cmdr пока ничего не переименовал. Нажмите Enter, чтобы сравнить оба.} other {Ваш прежний объект «{name}» в Корзине. С тех пор здесь появился другой объект «{name}», поэтому Cmdr пока ничего не переименовал. Нажмите Enter, чтобы сравнить оба.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "Файл «{name}» сохранил имя: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

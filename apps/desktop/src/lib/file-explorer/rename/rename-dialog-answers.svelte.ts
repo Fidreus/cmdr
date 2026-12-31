@@ -55,14 +55,26 @@ export interface RenameDialogAnswersDeps {
   closeAndRefocus: () => void
 }
 
-/** A rename onto the name the Trash just freed, worded for something new holding it. */
-function sayingTakenAgain(result: RenameResult, name: string): RenameResult {
-  const reword = (end: RenameSettled): RenameSettled =>
-    end.type === 'error' && end.nameTaken
-      ? { type: 'error', message: tString('fileExplorer.rename.takenAgain', { name }), namesNextStep: true }
-      : end
-  if (result.type === 'still-renaming') return { type: 'still-renaming', settled: result.settled.then(reword) }
-  return result.type === 'error' ? reword(result) : result
+/**
+ * A rename onto the name the Trash just freed, worded for something new holding it. With the editor still open the
+ * notice names the key that goes on; a slow volume's answer comes after it closed.
+ */
+function sayingTakenAgain(result: RenameResult, name: string, editorIsOpen: boolean): RenameResult {
+  if (result.type === 'still-renaming') {
+    return { type: 'still-renaming', settled: result.settled.then((end) => (isTaken(end) ? takenAgain(name) : end)) }
+  }
+  if (!isTaken(result)) return result
+  if (!editorIsOpen) return takenAgain(name)
+  const message = tString('fileExplorer.rename.takenAgainPressEnter', { name })
+  return { type: 'error', message, namesNextStep: true, isNews: true }
+}
+
+function isTaken(end: RenameResult | RenameSettled): boolean {
+  return end.type === 'error' && end.nameTaken === true
+}
+
+function takenAgain(name: string): Extract<RenameSettled, { type: 'error' }> {
+  return { type: 'error', message: tString('fileExplorer.rename.takenAgain', { name }), namesNextStep: true }
 }
 
 export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
@@ -96,7 +108,8 @@ export function createRenameDialogAnswers(deps: RenameDialogAnswersDeps) {
         return performRename(target, trimmedName, false, volumeId)
       })
       .then((result) => {
-        deps.land(sayingTakenAgain(result, trimmedName), target, trimmedName, sessionId)
+        const editorIsOpen = rename.active && !rename.isSuperseded(sessionId)
+        deps.land(sayingTakenAgain(result, trimmedName, editorIsOpen), target, trimmedName, sessionId)
       })
       .catch((e: unknown) => {
         const failure = asMutationError(e)

@@ -1289,6 +1289,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Mục “{name}” cũ của bạn đang ở trong Thùng rác. Từ lúc đó, một mục “{name}” khác đã xuất hiện ở đây, nên Cmdr chưa đổi tên. Hãy nhấn Enter để so sánh hai mục.} other {Mục “{name}” cũ của bạn đang ở trong thùng rác. Từ lúc đó, một mục “{name}” khác đã xuất hiện ở đây, nên Cmdr chưa đổi tên. Hãy nhấn Enter để so sánh hai mục.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "“{name}” vẫn giữ nguyên tên: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

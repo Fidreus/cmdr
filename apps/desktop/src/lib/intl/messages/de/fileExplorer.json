@@ -1290,6 +1290,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Dein altes Objekt „{name}“ ist im Papierkorb. Inzwischen ist hier ein anderes Objekt „{name}“ aufgetaucht, deshalb hat Cmdr noch nichts umbenannt. Drücke die Eingabetaste, um beide zu vergleichen.} other {Dein altes Objekt „{name}“ ist im Papierkorb. Inzwischen ist hier ein anderes Objekt „{name}“ aufgetaucht, deshalb hat Cmdr noch nichts umbenannt. Drücke die Eingabetaste, um beide zu vergleichen.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "„{name}“ behält den bisherigen Namen: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

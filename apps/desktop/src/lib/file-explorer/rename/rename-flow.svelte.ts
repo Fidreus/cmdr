@@ -466,6 +466,8 @@ export function createRenameFlow(deps: RenameFlowDeps) {
         // shake and no focused field to fix the name in: end the session instead
         // of stranding an input the user has to hunt back to.
         if (commitFromClickAway) closeEditor()
+        // The question took the focus from the editor, and the notice says to press Enter in it.
+        else if (result.isNews) rename.requestRefocus()
         else rename.triggerShake()
         break
       case 'still-renaming':

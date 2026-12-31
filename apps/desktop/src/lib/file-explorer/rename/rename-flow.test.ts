@@ -923,3 +923,30 @@ describe('the home-folder guard before a folder’s editor opens', () => {
     expect(rename.active).toBe(true)
   })
 })
+
+describe('news about the name, after the question over it', () => {
+  it('hands the keyboard back to the editor instead of shaking it, so the Enter the notice names works', async () => {
+    executeRenameSaveSpy.mockResolvedValue({ type: 'error', message: 'Press Enter to compare.', isNews: true })
+    const { flow, rename } = buildFlow()
+    const focusBefore = rename.focusTrigger
+    flow.startRename()
+    flow.handleRenameInput('taken.txt')
+    flow.handleRenameSubmit()
+
+    await vi.waitFor(() => {
+      expect(addToastSpy).toHaveBeenCalledWith(
+        'left',
+        'Press Enter to compare.',
+        expect.objectContaining({ level: 'info' }),
+      )
+    })
+    expect(rename.active).toBe(true)
+    expect(rename.shaking).toBe(false)
+    expect(rename.focusTrigger).toBeGreaterThan(focusBefore)
+
+    flow.handleRenameSubmit()
+    await vi.waitFor(() => {
+      expect(executeRenameSaveSpy).toHaveBeenCalledTimes(2)
+    })
+  })
+})

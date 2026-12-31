@@ -41,6 +41,8 @@ export interface RenameRefusal {
   nameTaken?: boolean
   /** The name holds another item than the one the person agreed to replace: ask again. */
   anotherItem?: boolean
+  /** News rather than something that went wrong: the editor stays open, and Enter goes on from there. */
+  isNews?: boolean
 }
 
 /** How a rename that outlived the backend's reply deadline ended. */

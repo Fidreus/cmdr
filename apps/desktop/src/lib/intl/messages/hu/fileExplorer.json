@@ -1287,6 +1287,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {A régi „{name}” a Lomtárban van. Azóta megjelent itt egy másik „{name}”, ezért a Cmdr még nem nevezte át. Nyomd meg az Entert, és hasonlítsd össze a kettőt.} other {A régi „{name}” a Kukában van. Azóta megjelent itt egy másik „{name}”, ezért a Cmdr még nem nevezte át. Nyomd meg az Entert, és hasonlítsd össze a kettőt.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "„{name}” megtartotta a nevét: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

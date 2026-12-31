@@ -118,8 +118,10 @@ Both dialogs' state and answers live in `rename-dialog-answers.svelte.ts`; `rena
 answer that saves lands through the flow's own `handleRenameResult`, so the session guards apply to it unchanged.
 "Overwrite and delete" calls `performRename(target, newName, force: true)`. "Overwrite and trash" trashes the old item,
 then renames with `force: false`: the person agreed to lose what was there, ❌ never what another app puts there while
-the trash runs. The refusal carries `nameTaken` (off the typed error), and `sayingTakenAgain` words it
-(`fileExplorer.rename.takenAgain`); the editor stays open, so Enter asks about the new item. For a forced one over a
+the trash runs. The refusal carries `nameTaken` (off the typed error), and `sayingTakenAgain` words it as news: a plain
+notice with no "Send error report…" (`RenameRefusal.isNews`), and the editor gets the keyboard back, so the Enter it
+names asks about the new item (`fileExplorer.rename.takenAgainPressEnter`). Once the editor has closed (a slow volume's
+late answer), the kept-names toast says `fileExplorer.rename.takenAgain`, which names no key. For a forced one over a
 file, the backend replaces through a background move that journals the overwrite, answering once it has started
 (`crates/cmdr-operations/DETAILS.md` § "Renames that run as moves"). The `moveToTrash` call in the overwrite-trash path
 also has timeout detection (persistent toast + refresh).

@@ -1288,6 +1288,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Ditt gamla ”{name}” ligger i Papperskorgen. Sedan dess har ett annat ”{name}” dykt upp här, så Cmdr har inte bytt namn än. Tryck på Retur för att jämföra de två.} other {Ditt gamla ”{name}” ligger i papperskorgen. Sedan dess har ett annat ”{name}” dykt upp här, så Cmdr har inte bytt namn än. Tryck på Retur för att jämföra de två.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "”{name}” behåller sitt namn: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

@@ -39,4 +39,12 @@ describe('showRenameRefusal', () => {
     showRenameRefusal('left', { message: chinese })
     expect(addToastForPane).toHaveBeenCalledWith('left', chinese, { level: 'error', timeoutMs: 120 * 180 })
   })
+
+  it('says news as a notice, so it has no “Send error report…”', () => {
+    showRenameRefusal('left', { message: 'Press Enter to compare.', namesNextStep: true, isNews: true })
+    expect(addToastForPane).toHaveBeenCalledWith('left', 'Press Enter to compare.', {
+      level: 'info',
+      timeoutMs: 15_000,
+    })
+  })
 })

@@ -1287,6 +1287,10 @@
   "@fileExplorer.rename.takenAgain": {
     "sourceHash": "27191e3"
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Ваш старий елемент «{name}» у Кошику. Відтоді тут з’явився інший елемент «{name}», тож Cmdr ще нічого не перейменував. Натисніть Enter, щоб порівняти обидва.} other {Ваш старий елемент «{name}» у Смітнику. Відтоді тут з’явився інший елемент «{name}», тож Cmdr ще нічого не перейменував. Натисніть Enter, щоб порівняти обидва.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "sourceHash": "a714df1"
+  },
   "fileExplorer.rename.chainKeptOriginalName": "Назву «{name}» залишено без змін: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "sourceHash": "174ff14"

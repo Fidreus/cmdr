@@ -2007,6 +2007,13 @@
       "name": "the name the user typed, which something new holds"
     }
   },
+  "fileExplorer.rename.takenAgainPressEnter": "{platform, select, windows {Your old “{name}” is in the Recycle Bin. Another “{name}” has appeared here since, so Cmdr hasn’t renamed yet. Press Enter to compare the two.} other {Your old “{name}” is in the Trash. Another “{name}” has appeared here since, so Cmdr hasn’t renamed yet. Press Enter to compare the two.}}",
+  "@fileExplorer.rename.takenAgainPressEnter": {
+    "description": "Notice shown after the user renamed a file or folder to a name something else held and chose to move that other item to the trash first (fileExplorer.renameConflict.overwriteTrash). The old item went to the trash, and before the rename could run, another app or person put a new item at the same name. Cmdr leaves both alone. The rename editor is still open and has the keyboard, so Enter opens the dialog that shows the user’s item and the new one side by side. Nothing went wrong, so it reads as news. The item can be a file or a folder. fileExplorer.rename.takenAgain says the same once the editor has closed.",
+    "placeholders": {
+      "name": "the name the user typed, which something new holds"
+    }
+  },
   "fileExplorer.rename.chainKeptOriginalName": "“{name}” kept its name: {reason}",
   "@fileExplorer.rename.chainKeptOriginalName": {
     "description": "Warning toast shown when the user renames a run of files by pressing the up/down arrow inside the inline rename editor, and ONE of those renames didn’t apply (the typed name was unusable, or the name was already taken). The editor has already moved on to another file, so the toast names the file that kept its original name, then gives the reason after a colon. {reason} is uncontrolled: a full sentence that may or may not end in punctuation (for example “Changing the file extension isn’t allowed (was “.txt”)” or a message from the drive), so keep it last, after a separator that needs nothing after it. {name} is the filename, shown in quotes. As soon as a second file keeps its name, this same toast is rewritten with fileExplorer.rename.chainKeptOriginalNameAndOthers, so the two read as one message that grows.",
