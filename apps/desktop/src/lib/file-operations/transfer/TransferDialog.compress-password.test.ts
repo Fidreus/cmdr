@@ -145,14 +145,8 @@ describe('TransferDialog: protect a compress with a password', () => {
     expect(onConfirm.mock.calls[0][0]).toMatchObject({ compressPassword: SECRET })
   })
 
-  it('takes the password when the gate passes, so an edit while the confirm awaits the scan never drops it', async () => {
-    let releaseScan: (value: { previewId: string }) => void = () => {}
-    startScanPreviewMock.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          releaseScan = resolve
-        }),
-    )
+  it('takes the password at the press, and an edit after it never drops it', async () => {
+    startScanPreviewMock.mockImplementationOnce(() => new Promise(() => {}))
     const onConfirm = vi.fn<ConfirmFn>()
     const target = await mountCompress({ onConfirm })
     await tickProtect(target)
@@ -160,14 +154,10 @@ describe('TransferDialog: protect a compress with a password', () => {
 
     confirmButton(target).click()
     await flushMicrotasks()
-    expect(onConfirm).not.toHaveBeenCalled()
     // The section locks while the confirm is on its way.
     expect(passwordFields(target).every((field) => field.disabled)).toBe(true)
     // Even an edit that lands anyway (a tool writing the field) can't turn it unprotected.
     await typeInto(passwordFields(target)[1], 'typo')
-
-    releaseScan({ previewId: 'preview-1' })
-    await flushMicrotasks()
     expect(onConfirm).toHaveBeenCalledOnce()
     expect(onConfirm.mock.calls[0][0].compressPassword).toBe(SECRET)
   })

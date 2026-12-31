@@ -16,7 +16,6 @@ import { tick, unmount } from 'svelte'
 import type { OperationSnapshot } from '#lib/ipc/bindings.js'
 import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import {
-  deferred,
   destinationWriteAccessMock,
   flushMicrotasks,
   mountDialog,
@@ -95,18 +94,13 @@ describe('F2 in the transfer dialog', () => {
     expect(f2).toEqual({ ...enter, startInBackground: true })
   })
 
-  it('waits for the scan preview to start, like Enter, so the job claims it', async () => {
-    const scanStart = deferred<{ previewId: string }>()
-    startScanPreviewMock.mockReturnValueOnce(scanStart.promise)
+  it('hands over the scan preview without waiting for its start, like Enter', async () => {
+    startScanPreviewMock.mockReturnValueOnce(new Promise(() => {}))
     const onConfirm = vi.fn<ConfirmFn>()
     const target = mountDialog({ onConfirm })
     await flushMicrotasks()
 
     pressKey(target, { key: 'F2' })
-    await flushMicrotasks()
-    expect(onConfirm, 'nothing goes before the backend holds the preview').not.toHaveBeenCalled()
-
-    scanStart.resolve({ previewId: 'preview-1' })
     await flushMicrotasks()
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ previewId: 'preview-1', startInBackground: true }))
   })

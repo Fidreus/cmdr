@@ -130,12 +130,8 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
   let sourceRefusal = $state<ScanPreviewRefusal | null>(null)
   let unlisteners: UnlistenFn[] = []
 
-  // Promise that resolves once the startScanPreview IPC has returned, so the backend has
-  // registered the preview before an operation names it. handleConfirm awaits this; a
-  // confirm that dispatched sooner would find no preview to claim and re-walk the tree
-  // beside the one already running. Kept outside $state: it's a handle the confirm path
-  // awaits, not a rendered value.
-  let scanStarted: Promise<void> = Promise.resolve()
+  /** Whether a confirm handed the preview to its operation: ❌ nothing here frees it any more. */
+  let handedOver = false
   /** Whether `start()` ran: until then nothing else starts a scan, or the dialog's mount would start a second. */
   let started = false
 
@@ -263,6 +259,8 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
       }
       return
     }
+    // The operation's by now. The dialog went with the confirm, which must not read as overtaken.
+    if (handedOver) return
     if (isOvertaken()) {
       // Whatever overtook this start freed the id already, but that cancel may have reached the
       // backend first and left a tombstone; this second free drops it. The backend leaves a
@@ -296,7 +294,6 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     expectedFilesTotal = null
     scanFailure = null
     sourceRefusal = null
-    scanStarted = Promise.resolve()
   }
 
   /** A walk that isn't moving has no rate, and the next one starts from fresh samples. */
@@ -312,17 +309,16 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
    *  scan's events. */
   function retry() {
     cancelPreview()
-    scanStarted = startScan()
+    void startScan()
   }
 
   /** Starts the initial scan unless this is a same-volume move (server-side
    *  rename, zero bytes — the deep recursive byte scan is pure waste). Called
-   *  from the dialog's `onMount`. Tracks the promise via `scanStarted` so the
-   *  confirm path can await it (ensures `previewId` is set before `onConfirm`). */
+   *  from the dialog's `onMount`. */
   function start() {
     started = true
     if (!deps.getIsSameVolumeMove()) {
-      scanStarted = startScan()
+      void startScan()
     }
   }
 
@@ -363,7 +359,7 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
       cancelPreview()
     } else if (!previewId && !deps.getConfirmed() && !deps.getDestroyed()) {
       // No preview running and we're back on a path that needs one: start it.
-      scanStarted = startScan()
+      void startScan()
     }
   })
 
@@ -382,20 +378,39 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     untrack(() => {
       if (deps.getConfirmed() || deps.getDestroyed() || deps.getIsSameVolumeMove()) return
       cancelPreview()
-      scanStarted = startScan()
+      void startScan()
     })
   })
 
   /**
+   * The preview the confirmed operation goes on with, or `null` when it walks for itself. Asked once,
+   * as the confirm dispatches.
+   *
+   * ❌ It never waits for the start's answer: that call carries every source path and queues behind
+   * the conflict check's, so at 200,000 files a copy showed nothing for a quarter of a second after
+   * Enter (#1975). The operation goes out right behind it. Whichever the backend reads first, one walk
+   * runs: it claims a preview it knows, and tells one that comes later to walk nothing
+   * (`ScanPreviews::claim_preview`). A start that hasn't gone out yet stays here.
+   */
+  function handOver(): string | null {
+    if (previewId === null) {
+      cancelPreview()
+      return null
+    }
+    handedOver = true
+    return previewId
+  }
+
+  /**
    * Walks again when the copy's filter isn't the one the preview walked with, so its counts, and the
    * preview a confirm hands over, always belong to the filter. A confirm calls it itself, before it
-   * reads `scanStarted`: the effect below would run too late for it.
+   * hands over: the effect below would run too late for it.
    */
   function followOnlyFiles(): void {
     if (!started || sameNameFilter(walkedOnlyFiles ?? undefined, deps.getOnlyFiles() ?? undefined)) return
     if (deps.getConfirmed() || deps.getDestroyed() || deps.getIsSameVolumeMove()) return
     cancelPreview()
-    scanStarted = startScan()
+    void startScan()
   }
 
   // Last, so a mode switch that both effects above and this one see restarts the walk once.
@@ -408,15 +423,12 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     start,
     retry,
     followOnlyFiles,
+    handOver,
     cancelPreview,
     freeAndCleanup,
     /** Drops the scan-preview listeners WITHOUT cancelling the preview. Used on
      *  destroy after the user confirmed: the progress dialog consumes the scan. */
     cleanup,
-    /** Awaitable handle: resolves once the `startScanPreview` IPC has returned (the backend holds the preview). */
-    get scanStarted() {
-      return scanStarted
-    },
     get previewId() {
       return previewId
     },

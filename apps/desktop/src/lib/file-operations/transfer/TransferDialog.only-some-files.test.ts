@@ -208,34 +208,25 @@ describe('the scan and the conflict check', () => {
 })
 
 describe('a confirm', () => {
-  it('inside the rest takes what the field says, with a preview that walked for it', async () => {
+  it('inside the rest takes what the field says, and no preview of every file', async () => {
     const onConfirm = vi.fn<ConfirmFn>()
     const target = mountDialog({ onConfirm })
     await flushMicrotasks()
-    const restarted = deferred<{ previewId: string }>()
-    startScanPreviewMock.mockImplementationOnce(() => restarted.promise)
 
     const input = await typeFilter(target, '*.jpg')
     press(input, 'Enter')
     await flushMicrotasks()
-    expect(walkedFilters()).toEqual([null, JPG])
     expect(cancelScanPreviewMock, 'the preview of every file is freed').toHaveBeenCalledTimes(1)
-    expect(onConfirm, 'waits for the preview that belongs to the filter').not.toHaveBeenCalled()
-
-    restarted.resolve({ previewId: MINTED_ID })
-    await flushMicrotasks()
     expect(onConfirm).toHaveBeenCalledOnce()
-    expect(onConfirm.mock.calls[0][0]).toMatchObject({ onlyFiles: JPG, previewId: MINTED_ID })
+    expect(onConfirm.mock.calls[0][0], 'the copy walks for itself').toMatchObject({ onlyFiles: JPG, previewId: null })
     await rest()
-    expect(walkedFilters(), 'nothing walks after the confirm').toHaveLength(2)
+    expect(walkedFilters(), 'nothing walks after the confirm').toEqual([null])
   })
 
-  it('keeps the filter when the box is pointed into a zip while the confirm waits', async () => {
+  it('keeps the filter when the box is pointed into a zip right after the press', async () => {
     const onConfirm = vi.fn<ConfirmFn>()
     const target = mountDialog({ onConfirm })
     await flushMicrotasks()
-    const restarted = deferred<{ previewId: string }>()
-    startScanPreviewMock.mockImplementationOnce(() => restarted.promise)
     press(await typeFilter(target, '*.jpg'), 'Enter')
     await flushMicrotasks()
 
@@ -244,8 +235,6 @@ describe('a confirm', () => {
     box.dispatchEvent(new Event('input', { bubbles: true }))
     await flushMicrotasks()
     expect(row(target), 'a copy into a zip has no filter to offer').toBeNull()
-    restarted.resolve({ previewId: MINTED_ID })
-    await flushMicrotasks()
     expect(onConfirm.mock.calls[0][0]).toMatchObject({ onlyFiles: JPG })
   })
 

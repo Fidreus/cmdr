@@ -198,9 +198,9 @@ tallies and throughput, `scanStarted`, and the online-only answer (`onlineOnlyFo
 `transfer-scan-state.svelte.ts` shape. `DeleteDialog` keeps `handleConfirm`, Shift-hold, and the `confirmed` flag, so
 only the dialog decides whether teardown frees the preview (`scan.freePreview()`).
 
-**Why confirm awaits `startScanPreview`.** The same shape as `TransferDialog`'s own `scanStarted` await: an operation
-dispatched before the backend holds the preview finds nothing to claim, so it re-walks the tree concurrently with the
-walk `startScan` already began. The preview id is the dialog's own (`crypto.randomUUID()`, minted before the IPC), so
+**Why confirm awaits `startScanPreview`.** Its answer can refuse the delete, and an operation dispatched before the
+backend holds the preview finds nothing to claim and walks the tree itself (the preview then walks nothing,
+`ScanPreviews::claim_preview`). The preview id is the dialog's own (`crypto.randomUUID()`, minted before the IPC), so
 the listeners match the walk from its first event.
 
 **Cancel, ×, and Escape stay live while a confirm waits** (#1950). The IPC carries every source path, so a huge

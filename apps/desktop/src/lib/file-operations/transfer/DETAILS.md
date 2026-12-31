@@ -1030,9 +1030,9 @@ confirm, so what a confirm dispatches never rests on an answer for an older path
 a preview it was handed anyway when the same probe says rename (`crates/cmdr-operations/src/transfer/DETAILS.md` § "A
 rename never waits on a preview").
 
-The scan-preview machinery (the listeners, `start()` / `cancelPreview()`, the toggle `$effect`, the awaitable
-`scanStarted` promise) lives in **`transfer-scan-state.svelte.ts`** (`createTransferScanState`), and the conflict-check
-machinery in **`transfer-conflict-check.svelte.ts`** (`createTransferConflictCheck`). `TransferDialog` instantiates both
+The scan-preview machinery (the listeners, `start()` / `cancelPreview()` / `handOver()`, the toggle `$effect`) lives in
+**`transfer-scan-state.svelte.ts`** (`createTransferScanState`), and the conflict-check machinery in
+**`transfer-conflict-check.svelte.ts`** (`createTransferConflictCheck`). `TransferDialog` instantiates both
 synchronously during init (so the scan factory's internal `$effect` lands in the component's effect-tracking context,
 the L3 pattern), passes its reactive inputs as getter callbacks, and reads state back through getters. The scan factory
 only reacts to the `isSameVolumeMove` boolean.
@@ -1143,8 +1143,8 @@ created regardless) is the backend's.
   clash choices go away on every change and come back, and a shrunk `growDownward` dialog returns to where it opened, so
   the field once hopped 96 px down and back at each pause (default window, a clash showing, 2026-12-30). It may still
   grow, and lets go once the walk and the clash check have both answered.
-- **A confirm takes `latest`.** `confirmNow` settles the field and calls `followOnlyFiles` itself, before it awaits
-  `scanStarted`: the effect would run too late, and the copy would get the preview of another filter. The backend reuses
+- **A confirm takes `latest`.** `confirmNow` settles the field and calls `followOnlyFiles` itself, before it hands the
+  preview over: the effect would run too late, and the copy would get the preview of another filter. The backend reuses
   a preview only for the same filter, so a miss there costs a second walk, never wrong files.
 - **Nothing matches** (`nothingMatches`) needs a finished walk for `latest` that found no file and left some out. It
   blocks the button, Enter and F2 (`confirmFromUser`), and an MCP confirm (`confirmNow`). Until that walk is done, Copy
@@ -1162,7 +1162,7 @@ created regardless) is the backend's.
 
 ### The confirm dispatches without waiting for the conflict check
 
-A confirm dispatches as soon as the preview id is in hand, even with the check still running.
+A confirm dispatches at once, even with the check still running.
 
 **Why it's safe.** The upfront conflict list is not a correctness input, it's a bulk-skip perf optimization:
 `build_pre_skip_set` (`crates/cmdr-operations/src/transfer/transfer_driver/mod.rs`) returns an empty set unless
@@ -1180,12 +1180,14 @@ human can't select `skip` while the check is running — the policy radios live 
 preset waits for those radios too. Only a `dialog_confirm` naming `skip_all` can get there first, and it costs that
 operation the head start.
 
-**What still gets awaited on every path:** `scan.scanStarted`, so the backend holds the preview before an operation
-names it. Dispatching sooner, the operation would find nothing to claim, fall into the backend's miss case, and re-walk
-the tree CONCURRENTLY with the preview this dialog already started: the exact contention the backend's wait exists to
-prevent, and worst on MTP and SMB. `DeleteDialog` awaits its own `scanStarted` for the same reason. The IPC registers
-the preview and spawns the walk on a background thread (`crates/cmdr-operations/src/scan_preview.rs`), but it carries
-every source path, so at 200,000 paths it took roughly 4–8 s on a busy machine (2026-12-12 QA, #1946).
+**Nor for the scan preview's start** (`handOver`). That call carries every source path and queues behind the conflict
+check's, which carries them twice, so waiting for its answer held a 200,000-file copy back for about 215 ms after Enter
+(#1975, `docs/notes/move-start-200k-2026-12-13.md` § "The copy no longer waits for its preview's answer"). The operation
+goes out right behind it, naming the preview's id. One walk runs, whichever the backend reads first: the operation
+claims a preview it knows, and one that comes after its operation asked for it walks nothing
+(`ScanPreviews::claim_preview`). A start that hasn't gone out yet (its listeners are still registering, or the filter or
+the destination changed with the press) never does; the operation then gets no preview and walks for itself.
+`DeleteDialog` still awaits its `scanStarted`: what the walk says about online-only content can change what it deletes.
 
 **The preview id is the dialog's own.** `startScan` mints it (`crypto.randomUUID()`) and sets `previewId` BEFORE the
 IPC, so the listeners match the walk's events from the first one (no recovery read after the IPC returns), and a Cancel
@@ -1193,10 +1195,11 @@ can free the preview by id while the start is still on its way. The backend read
 tombstone, and the late start walks nothing (`ScanPreviews::register_preview`).
 
 **Cancel, ×, and Escape stay live while a confirm is pending.** `handleCancel` sets `cancelled`, frees the preview, and
-closes; the pending confirm wakes from `scanStarted`, sees `cancelled` (or `destroyed`), and dispatches NOTHING. ❌ A
-cancelled confirm never dispatches: that's the data-safety line. Only `dispatched` (set right before `onConfirm`) makes
-`handleCancel` a no-op and teardown keep the preview, because the operation owns it from then on. `confirmed` only stops
-a second confirm and keeps the scan effects from restarting a walk.
+closes; the pending confirm (on the box's reading, a compress's free name, or the rename probe) wakes, sees `cancelled`
+(or `destroyed`), and dispatches NOTHING. ❌ A cancelled confirm never dispatches: that's the data-safety line. Only
+`dispatched` (set right before `onConfirm`) makes `handleCancel` a no-op and teardown keep the preview, because the
+operation owns it from then on. `confirmed` only stops a second confirm and keeps the scan effects from restarting a
+walk.
 
 **The honest pending state.** `confirmPending` (a `$state`, unlike the plain `confirmed`) disables the confirm buttons
 and renders a decorative `<Spinner size="sm" />` next to the unchanged `confirmLabel` for however long a path does
@@ -2055,11 +2058,11 @@ WCAG 2.5.3) counts the hidden chip as visible text, so any label must contain "B
 sentence does. The tooltip describes what the button does.
 
 **F2 is Enter plus one flag.** The dialog runs its own confirm (`confirmFromUser` → `handleConfirm`), so it meets the
-same guards (a destination that refuses writes, a source that can't be read), waits for `scan.scanStarted` the same way,
-and sends the same `TransferConfirmPayload` with `startInBackground: true`. The button, its label rule ("Queue" while
-other work is live, "Background" otherwise, `../queue/queue-backlog.ts` with no self id), and its tooltip naming F2 live
-in `../StartInBackgroundButton.svelte`; the plain-F2 matcher in `../start-in-background-key.ts`. Dialog-scoped exactly
-like the progress dialog's F2: `ModalDialog`'s overlay stops every keydown, so F2 is `file.rename` again once the dialog
+same guards (a destination that refuses writes, a source that can't be read), hands its preview over the same way, and
+sends the same `TransferConfirmPayload` with `startInBackground: true`. The button, its label rule ("Queue" while other
+work is live, "Background" otherwise, `../queue/queue-backlog.ts` with no self id), and its tooltip naming F2 live in
+`../StartInBackgroundButton.svelte`; the plain-F2 matcher in `../start-in-background-key.ts`. Dialog-scoped exactly like
+the progress dialog's F2: `ModalDialog`'s overlay stops every keydown, so F2 is `file.rename` again once the dialog
 closes (negative tests in `TransferDialog.background.test.ts` and `../delete/DeleteDialog.background.svelte.test.ts`).
 **A held F2 must not rename the cursor file**: with no modal mounting, the dialog is gone while the key is still down,
 and its auto-repeat would reach `file.rename`. The F2 press arms `swallowHeldKeyRepeat`, a capture listener on `window`

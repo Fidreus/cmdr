@@ -278,8 +278,7 @@
     // Whether a confirm has started (so a second can't, and the scan effects don't restart a walk).
     let confirmed = false
     // Whether `onConfirm` ran: from then on the operation owns the preview, so teardown and
-    // Cancel leave it alone. Separate from `confirmed` because a confirm awaits the scan's start
-    // first, and Cancel stays live through that wait.
+    // Cancel leave it alone.
     let dispatched = false
     // Whether the person backed out (Cancel, ×, Escape), possibly while a confirm was pending.
     // A pending confirm that wakes to this dispatches NOTHING: the data-safety line of #1950.
@@ -893,8 +892,6 @@
 
         // Start the deep scan preview immediately — UNLESS this is a move that renames
         // in place (`isSameVolumeMove`), where the recursive byte scan is pure waste.
-        // The scan factory tracks the promise so handleConfirm can await it: this
-        // ensures previewId is set before onConfirm fires.
         scan.start()
 
         // Run the cheap top-level conflict check in parallel with the scan preview
@@ -989,12 +986,12 @@
         // Known by now to hold nothing: an MCP `dialog_confirm` starts it no more than the button does.
         if (nothingToExtract) return false
         // What the filter field says now, however fresh, is what goes: the preview handed over must have
-        // walked with it, so one that didn't starts over before `scanStarted` is awaited below.
+        // walked with it, so one that didn't starts over, and what it had counted no longer speaks below.
         copyFilter.settle()
         scan.followOnlyFiles()
         if (nothingMatches) return false
         const onlyFiles = copyFilter.latest
-        // Taken NOW: a field edited while the confirm awaits the scan must never unprotect an archive.
+        // As the gate above saw them.
         const compressFields = compress.forConfirm(activeOperationType === 'compress')
         confirmed = true
         confirmPending = true
@@ -1010,28 +1007,16 @@
             confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields, onlyFiles: null, warnedBy: null })
             return true
         }
-        // Wait for `startScanPreview` so `previewId` is non-null on a fast
-        // confirm (MCP, Playwright, rapid Enter). Dropping this is a three-part
-        // failure, not a missing id: the operation would dispatch with no
-        // preview to claim, fall into the backend's miss case, and re-walk the
-        // tree CONCURRENTLY with the preview this dialog already started — the
-        // exact contention the wait exists to prevent, and worst on MTP and SMB.
-        // The IPC carries every source path, so at 200k files it takes seconds;
-        // Cancel, ×, and Escape stay live meanwhile (`handleCancel`), and a
-        // confirm that wakes to `cancelled` (or a closed dialog) dispatches
-        // nothing. The preview id is the dialog's own, so that Cancel frees it
-        // even before the backend has it (`transfer-scan-state.svelte.ts`).
+        // Nothing waits for `startScanPreview` either: it carries every source path, and the
+        // operation goes out right behind it (`handOver`, `transfer-scan-state.svelte.ts`).
         // The conflict check does NOT gate a confirm: it's a dest listing that can
         // take minutes on a big remote dir. Nobody reaches `skip` while it's running
         // (the radios only render once it's done, and a remembered or preset one
         // waits for them), and `pre_known_conflicts` is only a bulk-skip optimization
         // the backend reads under that one policy, so an MCP `dialog_confirm` naming
         // `skip_all` early costs a little time, never safety.
-        await scan.scanStarted
-        // ❌ Never dispatch past this line after a cancel: the preview is freed and the person said no.
-        if (backedOut()) return false
         dispatched = true
-        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, compressFields, onlyFiles, warnedBy })
+        confirmTransfer({ previewId: scan.handOver(), startInBackground, confirmRequestId, compressFields, onlyFiles, warnedBy })
         return true
     }
 
@@ -1098,7 +1083,7 @@
     })
 
     /**
-     * Cancel, ×, and Escape. Live even while a confirm waits for the scan's start (#1950): it
+     * Cancel, ×, and Escape. Live even while a confirm waits for an answer (#1950): it
      * marks the dialog `cancelled`, so the pending confirm dispatches nothing, then frees the
      * preview and closes. Only once `onConfirm` ran does it do nothing: the operation owns the
      * preview then, and freeing it would pull the scan from under it.

@@ -83,9 +83,7 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
 
   let previewId = $state<string | null>(null)
   /** Resolves once `startScanPreview` has answered, so the backend holds the
-   *  preview. Confirm awaits it, for the same reason `TransferDialog` awaits
-   *  `scan.scanStarted`: an operation dispatched sooner finds nothing to claim
-   *  and re-walks the tree CONCURRENTLY with the preview `startScan` began. */
+   *  preview. Confirm awaits it: the answer can refuse the delete (the home folder). */
   let scanStarted: Promise<void> = Promise.resolve()
   /** Resolves once the walk has said whether anything in the selection is
    *  online-only: on the first progress tick reporting one (a hit is the whole

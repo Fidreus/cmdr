@@ -1,14 +1,15 @@
 /**
- * Backing out of the transfer setup dialog while its confirm waits for the scan preview to start
- * (#1950). The start's IPC carries every source path (~8 s at 200k files); Cancel, ×, and Escape
- * stay live through that wait, and a confirm that wakes to a cancel dispatches NOTHING: the
- * data-safety line. `../delete/DeleteDialog.cancel-pending.svelte.test.ts` pins the delete side.
+ * Backing out of the transfer setup dialog while its confirm waits for an answer (#1950): the last
+ * look at the destination, which a slow disk can hold up. Cancel, ×, and Escape stay live through that
+ * wait, and a confirm that wakes to a cancel dispatches NOTHING: the data-safety line. It never waits
+ * for the scan preview (#1975). `../delete/DeleteDialog.cancel-pending.svelte.test.ts` pins the delete side.
  */
 
 import { describe, it, expect, vi } from 'vitest'
 import {
   cancelScanPreviewMock,
   startScanPreviewMock,
+  localMoveIsRenameMock,
   flushMicrotasks,
   mountDialog,
   deferred,
@@ -19,9 +20,6 @@ import {
 } from './test-transfer-dialog-harness'
 
 describe('TransferDialog backed out of while a confirm is pending', () => {
-  // #1950: after Enter the dialog awaits `startScanPreview`, which carries every source path
-  // (~8 s at 200k files). Every way out stays live through that wait, and a confirm that wakes
-  // to a cancel dispatches NOTHING: the data-safety line.
   it.each([
     [
       'the Cancel button',
@@ -51,6 +49,8 @@ describe('TransferDialog backed out of while a confirm is pending', () => {
     const onCancel = vi.fn()
     const target = mountDialog({ onConfirm, onCancel })
     await flushMicrotasks()
+    const lastLook = deferred<boolean>()
+    localMoveIsRenameMock.mockReturnValueOnce(lastLook.promise)
     confirmButton(target).click()
     await flushMicrotasks()
     expect(onConfirm).not.toHaveBeenCalled()
@@ -64,10 +64,26 @@ describe('TransferDialog backed out of while a confirm is pending', () => {
     // tombstones it, so the late start walks nothing.
     expect(cancelScanPreviewMock).toHaveBeenCalledWith('preview-1')
 
+    lastLook.resolve(false)
     pendingScan.resolve({ previewId: 'preview-1' })
     await flushMicrotasks()
 
     expect(onConfirm, 'a cancelled confirm never dispatches').not.toHaveBeenCalled()
+  })
+
+  it('a confirm never waits for the scan preview, and one that answers late stays its operation’s', async () => {
+    const pendingScan = deferred<{ previewId: string }>()
+    startScanPreviewMock.mockReturnValue(pendingScan.promise)
+    const onConfirm = vi.fn<ConfirmFn>()
+    const target = mountDialog({ onConfirm })
+    await flushMicrotasks()
+    confirmButton(target).click()
+    await flushMicrotasks()
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ previewId: 'preview-1' }))
+
+    pendingScan.resolve({ previewId: 'preview-1' })
+    await flushMicrotasks()
+    expect(cancelScanPreviewMock).not.toHaveBeenCalled()
   })
 
   it('a confirm that dispatched keeps its preview: a late Cancel frees nothing', async () => {

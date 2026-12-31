@@ -1368,9 +1368,9 @@ pinned by `programmatic-confirm.test.ts` and
 `../../file-operations/delete/DeleteDialog.programmatic-confirm.svelte.test.ts`). The props hold what the dialog OPENED
 with; the dialog holds what it will actually send (the edited path, the picked volume, the scan preview). For a compress
 the two differ from the first frame: the box names `<folder>/<name>.zip` and the props only the folder, which the
-backend's `ensure_zip_writable` refuses as a read-only destination. A confirm that lands mid-startup waits for the scan
-start like a person's fast Enter does; it does not wait for the conflict-name listing, so it stays inside the MCP ack
-budget. Pinned by `dialog-state.transfer-confirm.svelte.test.ts`. The press carries the MCP round-trip id
+backend's `ensure_zip_writable` refuses as a read-only destination. A confirm that lands mid-startup waits neither for
+the scan's start nor for the conflict-name listing, like a person's fast Enter, so it stays inside the MCP ack budget.
+Pinned by `dialog-state.transfer-confirm.svelte.test.ts`. The press carries the MCP round-trip id
 (`ConfirmOptions.mcpRequestId`) into `onConfirm` / `onConfirmInBackground`, and `dialog-state` puts it on the birth
 props, so the START answers the agent with the operation's id; the press itself resolves `pressed` / `notStarted`
 (`ConfirmPress`), and only a press that started nothing answers from here.

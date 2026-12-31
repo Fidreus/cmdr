@@ -566,8 +566,9 @@ describe('TransferDialog local move that renames in place', () => {
       sourceFolders: ['/Users/test'],
       destination: '/Users/test/nas/inbox',
     })
-    expect(startScanPreviewMock, 'the copy across filesystems gets its scan').toHaveBeenCalledTimes(1)
-    expect(previewId, 'and the move carries it').toBe('preview-1')
+    // The dialog is over before a scan could start, so the move walks for itself, once.
+    expect(startScanPreviewMock).not.toHaveBeenCalled()
+    expect(previewId).toBeNull()
   })
 
   it('a probe that never answers holds nothing: the scan starts once it gives up', async () => {
@@ -1107,13 +1108,7 @@ describe('TransferDialog confirm without waiting for the conflict check', () => 
     expect(onConfirm.mock.calls[0][0].conflictResolution).toBe('stop')
   })
 
-  it('disables the confirm button and shows a spinner while a confirm is genuinely pending', async () => {
-    // Hold `startScanPreview` open. The confirm path still awaits it (the progress
-    // dialog needs a non-null `previewId`), so this is the window where the button
-    // must read as busy rather than inviting a second click.
-    const pendingScan = deferred<{ previewId: string }>()
-    startScanPreviewMock.mockReturnValue(pendingScan.promise)
-
+  it('disables the confirm button and shows a spinner once a confirm is on its way', async () => {
     const onConfirm = vi.fn<ConfirmFn>()
     const target = mountDialog({ onConfirm })
     await flushMicrotasks()
@@ -1121,13 +1116,8 @@ describe('TransferDialog confirm without waiting for the conflict check', () => 
     confirmButton(target).click()
     await flushMicrotasks()
 
-    expect(onConfirm, 'still waiting on the preview id').not.toHaveBeenCalled()
-    expect(confirmButton(target).disabled, 'a pending confirm must not look clickable').toBe(true)
-    expect(confirmButton(target).querySelector('.spinner'), 'a pending confirm shows a spinner').not.toBeNull()
-
-    pendingScan.resolve({ previewId: 'preview-1' })
-    await flushMicrotasks()
-
     expect(onConfirm).toHaveBeenCalledTimes(1)
+    expect(confirmButton(target).disabled, 'a second press must not look possible').toBe(true)
+    expect(confirmButton(target).querySelector('.spinner')).not.toBeNull()
   })
 })

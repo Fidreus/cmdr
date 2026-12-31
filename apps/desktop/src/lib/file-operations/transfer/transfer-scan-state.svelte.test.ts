@@ -124,11 +124,11 @@ describe('createTransferScanState', () => {
     registrations.resolve(undefined)
     setSameVolumeMove(true)
     setSameVolumeMove(false)
-    await scan.scanStarted
+    await settle()
     expect(commands.startScanPreview).not.toHaveBeenCalled()
 
     scan.start()
-    await scan.scanStarted
+    await settle()
     expect(commands.startScanPreview).toHaveBeenCalledOnce()
   })
 
@@ -139,7 +139,7 @@ describe('createTransferScanState', () => {
       close()
       registrations.resolve(undefined)
 
-      await expect(scan.scanStarted).resolves.toBeUndefined()
+      await settle()
       expect(commands.startScanPreview).not.toHaveBeenCalled()
       expect(unlistens.length).toBeGreaterThan(0)
       for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
@@ -167,7 +167,7 @@ describe('createTransferScanState', () => {
       close()
       preview.resolve({ previewId: minted })
 
-      await expect(scan.scanStarted).resolves.toBeUndefined()
+      await settle()
       expect(commands.cancelScanPreview).toHaveBeenCalledWith(minted)
     })
   })
@@ -208,7 +208,7 @@ describe('createTransferScanState', () => {
       })
       const currentId = vi.mocked(commands.startScanPreview).mock.calls[1][0]
       expect(currentId).not.toBe(overtakenId)
-      await scan.scanStarted
+      await settle()
       expect(scan.previewId).toBe(currentId)
 
       overtaken.resolve({ previewId: overtakenId })
@@ -246,14 +246,14 @@ describe('createTransferScanState', () => {
     it('keeps the first walk when a confirm finds nothing new, and names the new preview when it does', async () => {
       registrations.resolve(undefined)
       scan.start()
-      await scan.scanStarted
+      await settle()
       const first = scan.previewId
       scan.followOnlyFiles()
       expect(scan.previewId).toBe(first)
 
       filter.onlyFiles = JPG
       scan.followOnlyFiles()
-      await scan.scanStarted
+      await settle()
       expect(scan.previewId).not.toBe(first)
       expect(scan.walkedOnlyFiles).toEqual(JPG)
       expect(commands.cancelScanPreview).toHaveBeenCalledWith(first)
@@ -269,6 +269,39 @@ describe('createTransferScanState', () => {
       setFilter(null)
       await settle()
       expect(walked()).not.toContain(null)
+    })
+  })
+
+  describe('handed to the confirmed operation (#1975)', () => {
+    it('gives the id away before the start answered, and frees nothing when the answer lands', async () => {
+      const answer = deferred<{ previewId: string }>()
+      vi.mocked(commands.startScanPreview).mockReturnValue(answer.promise)
+      registrations.resolve(undefined)
+      scan.start()
+      await settle()
+      const minted = vi.mocked(commands.startScanPreview).mock.calls[0][0]
+
+      expect(scan.handOver()).toBe(minted)
+      // The dialog goes with the confirm, as `TransferDialog`'s `onDestroy` does it.
+      destroyed = true
+      scan.cleanup()
+      answer.resolve({ previewId: minted })
+      await settle()
+
+      expect(commands.cancelScanPreview, 'the operation waits on it').not.toHaveBeenCalled()
+      for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
+    })
+
+    it('has nothing to give before the start went out, and then never sends it', async () => {
+      scan.start()
+
+      expect(scan.handOver()).toBeNull()
+      registrations.resolve(undefined)
+      await settle()
+
+      expect(commands.startScanPreview).not.toHaveBeenCalled()
+      expect(unlistens.length).toBeGreaterThan(0)
+      for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
     })
   })
 
