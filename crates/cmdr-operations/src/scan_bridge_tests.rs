@@ -373,6 +373,54 @@ async fn an_unknown_preview_id_falls_back_to_the_operations_own_walk() {
     assert!(dst.join("src/a.bin").exists(), "the foolproof re-scan must still copy");
 }
 
+/// The window sends a copy right behind its dialog's preview, without waiting for that one's
+/// answer (#1975), so the copy can ask for a preview that isn't registered yet. It walks for itself
+/// then, and the preview that comes after it walks nothing: ❌ never two walks of one tree.
+#[test]
+fn a_preview_that_comes_after_its_operation_asked_for_it_walks_nothing() {
+    let engine = TestOperations::new();
+    let previews = engine.stores().previews();
+    let preview_id = unique("late-preview");
+    let unknown = |id: &OperationId| {
+        matches!(
+            previews.claim_preview(&preview_id, id),
+            super::scan_cache::PreviewClaim::Unknown
+        )
+    };
+    let owner = OperationId::from_wire(unique("owner"));
+    assert!(unknown(&owner), "nobody has heard of it yet");
+    assert!(
+        unknown(&OperationId::from_wire(unique("second"))),
+        "and a second operation walks for itself too, ❌ never reads it as a canceled walk"
+    );
+
+    // The operation's own start looks for a result under the id before it walks.
+    assert!(previews.take_cached_scan_result(&preview_id, &[]).is_none());
+
+    register_in_flight(&engine, &preview_id);
+    assert!(
+        previews.in_flight_state(&preview_id).is_none(),
+        "the late one walks nothing"
+    );
+    previews.release_preview(&preview_id);
+}
+
+/// A Cancel of the late preview, which its dialog sends as it closes, still leaves it walking nothing.
+#[test]
+fn a_late_preview_canceled_before_it_comes_walks_nothing() {
+    let engine = TestOperations::new();
+    let previews = engine.stores().previews();
+    let preview_id = unique("late-canceled-preview");
+    assert!(matches!(
+        previews.claim_preview(&preview_id, &OperationId::from_wire(unique("owner"))),
+        super::scan_cache::PreviewClaim::Unknown
+    ));
+    engine.cancel_scan_preview(&preview_id);
+    register_in_flight(&engine, &preview_id);
+    assert!(previews.in_flight_state(&preview_id).is_none());
+    previews.release_preview(&preview_id);
+}
+
 /// Two operations naming one preview: the second is refused the claim and walks
 /// for itself. Sharing would race two consumers for a result
 /// `take_cached_scan_result` hands out exactly once, and the loser would

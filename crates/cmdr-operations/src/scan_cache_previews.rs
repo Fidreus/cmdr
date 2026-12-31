@@ -59,7 +59,7 @@ pub(crate) enum ScanOutcome {
     Cancelled,
 }
 
-/// Whether a preview is still walking or has published its outcome.
+/// Whether a preview is still walking, has published its outcome, or needn't come any more.
 enum PreviewPhase {
     InFlight(Arc<ScanPreviewState>),
     Settled {
@@ -69,6 +69,9 @@ enum PreviewPhase {
         /// Drives the TTL safety net (`prune_expired`). See `SCAN_RESULT_TTL`.
         settled_at: Instant,
     },
+    /// An operation asked for it before it was registered, and walks for itself: the start that comes
+    /// later walks nothing. It ages out under the same TTL.
+    NotNeeded(Instant),
 }
 
 /// One preview: its phase, plus the operation that claimed it, if any.
@@ -177,21 +180,23 @@ impl ScanPreviews {
     /// The id is the frontend's (it mints it, so a dialog can cancel before the
     /// start's IPC returns). A cancel that beat the start left a tombstone
     /// (`cancel_unregistered`), so `false` here means "cancelled before it
-    /// started: walk nothing". An id that's already live is refused the same way,
+    /// started: walk nothing", and so does an operation that asked for it first
+    /// ([`Self::claim_preview`]). An id that's already live is refused the same way,
     /// ❌ never overwritten: that would orphan a running walk.
     pub(crate) fn register_preview(&self, preview_id: String, state: Arc<ScanPreviewState>) -> bool {
         let mut previews = self.write();
         prune_expired(&mut previews);
         match previews.entry(preview_id) {
             std::collections::hash_map::Entry::Occupied(occupied) => {
-                let cancelled_early = matches!(
+                let walks_nothing = matches!(
                     occupied.get().phase,
-                    PreviewPhase::Settled {
-                        outcome: ScanOutcome::Cancelled,
-                        ..
-                    }
+                    PreviewPhase::NotNeeded(_)
+                        | PreviewPhase::Settled {
+                            outcome: ScanOutcome::Cancelled,
+                            ..
+                        }
                 );
-                if !cancelled_early {
+                if !walks_nothing {
                     log::warn!(
                         target: "cmdr_operations",
                         "scan preview {} is already registered; the second start walks nothing",
@@ -216,11 +221,11 @@ impl ScanPreviews {
     /// (`register_preview`). A settled `Cancelled` entry with no result, so it
     /// ages out under `SCAN_RESULT_TTL` like any other, and a later
     /// `release_preview` drops it. Returns `false` when the id already has an
-    /// entry (the caller cancels that one instead).
+    /// entry to cancel (the caller cancels that one instead).
     pub(crate) fn cancel_unregistered(&self, preview_id: &str) -> bool {
         let mut previews = self.write();
-        if previews.contains_key(preview_id) {
-            return false;
+        if let Some(entry) = previews.get(preview_id) {
+            return matches!(entry.phase, PreviewPhase::NotNeeded(_)); // which walks nothing as it is
         }
         previews.insert(
             preview_id.to_string(),
@@ -242,7 +247,7 @@ impl ScanPreviews {
         let previews = self.read();
         match &previews.get(preview_id)?.phase {
             PreviewPhase::InFlight(state) => Some(Arc::clone(state)),
-            PreviewPhase::Settled { .. } => None,
+            PreviewPhase::Settled { .. } | PreviewPhase::NotNeeded(_) => None,
         }
     }
 
@@ -297,13 +302,14 @@ impl ScanPreviews {
     }
 }
 
-/// Drops every settled, UNCLAIMED entry older than `SCAN_RESULT_TTL`. In-flight
+/// Drops every settled or unneeded, UNCLAIMED entry older than `SCAN_RESULT_TTL`. In-flight
 /// entries have no age to judge and claimed ones belong to an operation that
 /// may still be waiting on a lane, so both stay.
 fn prune_expired(previews: &mut HashMap<String, PreviewEntry>) {
     let now = crate::rt::now();
     let aged = previews.iter().filter_map(|(id, entry)| match &entry.phase {
         PreviewPhase::Settled { settled_at, .. } if entry.claim.is_none() => Some((id, *settled_at)),
+        PreviewPhase::NotNeeded(since) => Some((id, *since)),
         _ => None,
     });
     for id in expired_scan_result_ids(aged, now, SCAN_RESULT_TTL) {
@@ -318,8 +324,9 @@ pub(crate) enum PreviewClaim {
     /// Claimed; the preview had already settled. The outcome itself is read
     /// back when the owner's task runs, which may be minutes later.
     AlreadySettled,
-    /// No such preview (evicted, or a stale id from a reloaded window). The
-    /// caller falls back to its own walk — the foolproof re-scan, never a hang.
+    /// No such preview (evicted, a stale id from a reloaded window, or one whose start
+    /// is still on its way, which then walks nothing). The caller falls back to its own
+    /// walk — the foolproof re-scan, never a hang.
     Unknown,
     /// Another operation already owns this preview. Same fallback as `Unknown`;
     /// ❌ never share, since the result is consumable exactly once.
@@ -328,19 +335,25 @@ pub(crate) enum PreviewClaim {
 
 impl ScanPreviews {
     /// Claims `preview_id` for `operation_id`, at most one owner ever.
+    ///
+    /// The window sends an operation right behind its dialog's preview, without waiting for that
+    /// one's answer (#1975), so either can get here first. An id nobody registered is noted as not
+    /// needed in the same write: ❌ never two walks of one tree.
     pub(crate) fn claim_preview(&self, preview_id: &str, operation_id: &OperationId) -> PreviewClaim {
         let mut previews = self.write();
-        let Some(entry) = previews.get_mut(preview_id) else {
-            return PreviewClaim::Unknown;
-        };
-        match &entry.claim {
-            Some(owner) if owner != operation_id => return PreviewClaim::Refused,
-            _ => entry.claim = Some(operation_id.clone()),
-        }
-        match &entry.phase {
+        let entry = previews.entry(preview_id.to_string()).or_insert_with(|| PreviewEntry {
+            phase: PreviewPhase::NotNeeded(crate::rt::now()),
+            claim: None,
+        });
+        let claimed = match &entry.phase {
+            PreviewPhase::NotNeeded(_) => return PreviewClaim::Unknown,
             PreviewPhase::InFlight(_) => PreviewClaim::Waiting,
             PreviewPhase::Settled { .. } => PreviewClaim::AlreadySettled,
+        };
+        if entry.claim.get_or_insert_with(|| operation_id.clone()) != operation_id {
+            return PreviewClaim::Refused;
         }
+        claimed
     }
 
     /// The settled outcome for a claimed preview, or `None` while it still walks.
@@ -353,6 +366,7 @@ impl ScanPreviews {
             Some(entry) => match &entry.phase {
                 PreviewPhase::InFlight(_) => None,
                 PreviewPhase::Settled { outcome, .. } => Some(outcome.clone()),
+                PreviewPhase::NotNeeded(_) => Some(ScanOutcome::Cancelled),
             },
         }
     }
@@ -519,8 +533,9 @@ impl ScanPreviews {
         else {
             // Still walking, or settled without a result (error / cancel). Neither
             // is a cache hit, and putting an in-flight entry back is what keeps a
-            // premature take from cancelling a walk its owner is waiting on.
-            if let PreviewPhase::InFlight(_) = entry.phase {
+            // premature take from cancelling a walk its owner is waiting on. One that
+            // isn't needed stays too: its start may still be on its way.
+            if let PreviewPhase::InFlight(_) | PreviewPhase::NotNeeded(_) = entry.phase {
                 previews.insert(preview_id.to_string(), entry);
             }
             return None;
