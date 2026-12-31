@@ -1050,15 +1050,15 @@ describe('the first line', () => {
   /** jsdom lays nothing out, so this pins which rows give their title a line of its own. */
   it.each([
     ['failed', true],
-    ['partly_done', false],
+    ['partly_done', true],
     ['running', false],
     ['queued', false],
-  ] as const)('belongs to the title of a stopped row alone (%s)', (status, isStopped) => {
+  ] as const)('belongs to the title of a stopped or partly done row alone (%s)', (status, isSettled) => {
     instance = mount(QueueRow, {
       target,
       props: { row: buildRow(status), selected: false, onToggleSelect: () => {}, onDismiss: () => {} },
     })
     flushSync()
-    expect(target.querySelector('.queue-row')?.classList.contains('is-stopped')).toBe(isStopped)
+    expect(target.querySelector('.queue-row')?.classList.contains('is-settled')).toBe(isSettled)
   })
 })

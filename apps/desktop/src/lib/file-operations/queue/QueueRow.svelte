@@ -495,7 +495,7 @@
      DETAILS § Keyboard has the grid-over-listbox call. -->
 <div
     bind:this={rowEl}
-    class="queue-row {isFailed ? 'is-stopped' : ''}"
+    class="queue-row {isSettled ? 'is-settled' : ''}"
     class:selected
     class:is-under-cursor={isCursor}
     class:is-dragged={dragOffset !== null}
