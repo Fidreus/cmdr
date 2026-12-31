@@ -124,6 +124,11 @@ impl LeftPlaces {
                 .any(|at| self.left.contains_key(at) || self.left_for_good.contains(at))
     }
 
+    /// Whether [`Self::has_left_for_good`] can hold for any place.
+    pub(super) fn any_left_for_good(&self) -> bool {
+        !self.left_for_good.is_empty()
+    }
+
     /// [`Self::has_left`], by an operation that's over.
     pub(super) fn has_left_for_good(&self, place: &str) -> bool {
         !self.left_for_good.is_empty()

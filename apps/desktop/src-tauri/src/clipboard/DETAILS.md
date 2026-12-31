@@ -125,8 +125,11 @@ F6, F8, or a Retry on a cut file empties its place, and whatever has that name l
 When the move of a pasted cut ends, the clipboard holds the items that stayed, as a cut, in the cut's order, so the next
 paste takes the rest. Nothing left, and it's empty. The same on every OS for an entry of `remote.rs`, on macOS and Windows for local files.
 
-1. **The read notes the cut** (`cut_paste.rs::note_read`), and the move that starts on exactly those paths claims it. Cmdr's
-   own cut state goes then: while the move runs, a second ⌘V copies those files (Windows' own mark stays).
+1. **The read notes the cut** (`cut_paste.rs::note_read`), and the paste's move takes it the moment it has its id, before
+   its checks (`HeldCut`, #1975). Cmdr's own cut state goes then: until the move ends, a second ⌘V copies those files
+   (Windows' own mark stays). ❗ Only the write the paste read (`state.rs::changes`): the same files cut again during the
+   checks are a new cut. A paste that's canceled or refused before it runs gives the cut back at once, its `last_paste`
+   included, and the clipboard is never written. Any other move of exactly those paths (F6) claims it once it runs.
 2. **The sink tells which sources left** (`terminal_effects::source_done`, on `source_removed`). ❗ Those are out for
    good. A file that has such a name later is somebody else's, and a cut that named it would move it. A move within a phone
    reports `/DCIM/x` for a cut's `mtp://…/DCIM/x`, so both spellings count (`RemoteCut`).

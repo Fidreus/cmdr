@@ -233,6 +233,22 @@ async fn a_second_cancel_forgets_nothing() {
     assert!(rig.cut.iter().all(|original| !original.exists()));
 }
 
+/// ⌘V, canceled during its checks, and ⌘V again: what the first one brought is still known.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_that_never_ran_forgets_nothing() {
+    let _turn = TURN.lock().await;
+    let rig = Rig::new("paste_again_never_ran").await;
+    rig.canceled().await;
+    let read = rig.board.paste_read().await;
+    let sources = crate::commands::wire_path::start_paths(read.paths.iter().map(String::as_str)).expect("paths");
+    let never_ran = OperationId::from_wire("op-paste-again-never-ran");
+    drop(clipboard::cut_paste::HeldCut::take(&never_ran, &sources, sources.len()).expect("its cut"));
+
+    let (asked, went_through) = rig.paste("/inbox").await;
+
+    assert!(asked.is_empty() && went_through, "❗ {asked:?}");
+}
+
 /// The issue's second box.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_file_somebody_changed_on_the_server_since_is_asked_about() {
@@ -286,8 +302,9 @@ async fn a_paste_that_stopped_without_a_record_leaves_none() {
         .collect();
     let ends = rig.board.ends.load(Ordering::SeqCst);
     let second = OperationId::from_wire("op-paste-again-pulled");
-    assert!(clipboard::cut_paste::last_paste(&sources).is_some());
-    assert!(clipboard::cut_paste::claim_for_operation(&second, &sources));
+    let held = clipboard::cut_paste::HeldCut::take(&second, &sources, sources.len()).expect("its cut");
+    assert!(held.is_of(&sources).flatten().is_some());
+    assert!(held.keep());
     clipboard::cut_paste::settle_for_operation(&second, MoveEnding::LeftSome);
     wait_until_async(SETTLE_BUDGET, "its end reaches the clipboard", || {
         rig.board.ends.load(Ordering::SeqCst) > ends

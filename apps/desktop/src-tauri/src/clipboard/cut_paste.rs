@@ -4,8 +4,11 @@
 //!
 //! - **Noted** by `read_clipboard_files` when it reads a cut (`note_read`), with what its end owes
 //!   the clipboard (`commands/clipboard_rest.rs`).
-//! - **Claimed** by the move that starts on exactly those paths (`claim_for_operation`, from
-//!   `move_between_volumes`, beside the drop-folder claim).
+//! - **Held** by the paste's own move from the moment it has its id (`HeldCut`, from
+//!   `move_between_volumes`), so a second ⌘V during its checks finds the cut taken. One that never
+//!   starts gives it back as it was.
+//! - **Claimed** by the move that goes on from there, or by any other that starts on exactly those paths
+//!   (`claim_for_operation`, beside the drop-folder claim).
 //! - **Told** by the event sink which sources left their place (`note_gone`).
 //! - **Settled** by `host_wiring::operations::terminal_effects` with how the move ended
 //!   ([`MoveEnding`]): the cut is used up, or its rest goes back on the clipboard.
@@ -38,6 +41,16 @@ struct MarkedCut<T> {
     owed: T,
     /// The last move of this very cut, which left some.
     last_paste: Option<OperationId>,
+    /// `state.rs::changes` as of the read: which write it's a cut of.
+    changes: u64,
+}
+
+/// A cut whose paste has its id, and isn't running yet.
+#[derive(Debug)]
+struct Held<T> {
+    cut: MarkedCut<T>,
+    /// [`CutPastes::reads`] when it was taken.
+    reads: u64,
 }
 
 impl<T> MarkedCut<T> {
@@ -122,6 +135,10 @@ const LINE_MEMORY: usize = 16;
 #[derive(Debug)]
 pub(crate) struct CutPastes<T> {
     marked: Option<MarkedCut<T>>,
+    /// How many pastes read the clipboard so far: whether a cut given back is still the one last read.
+    reads: u64,
+    /// Operation id → the cut its paste holds until it runs.
+    held: HashMap<OperationId, Held<T>>,
     /// Operation id → what its end owes.
     claimed: HashMap<OperationId, T>,
     /// Operation id → the sources it reported gone.
@@ -152,6 +169,8 @@ impl<T> Default for CutPastes<T> {
     fn default() -> Self {
         Self {
             marked: None,
+            reads: 0,
+            held: HashMap::new(),
             claimed: HashMap::new(),
             gone: HashMap::new(),
             ended_unclaimed: VecDeque::new(),
@@ -167,20 +186,59 @@ fn name_of(path: &str) -> &str {
 
 impl<T> CutPastes<T> {
     /// A clipboard read: remembers its paths when they're cut (`owed`), else
-    /// forgets any earlier cut (the clipboard moved on). `last_paste` is the cut's.
-    pub(crate) fn note_read(&mut self, app: &[String], owed: Option<T>, last_paste: Option<OperationId>) {
+    /// forgets any earlier cut (the clipboard moved on). `last_paste` is the cut's, and `changes` the
+    /// write's it was read from (`state.rs::changes`).
+    pub(crate) fn note_read(&mut self, app: &[String], owed: Option<T>, last_paste: Option<OperationId>, changes: u64) {
+        self.reads += 1;
         self.marked = owed.filter(|_| !app.is_empty()).map(|owed| MarkedCut {
             app: app.iter().map(|path| composed(path).into_owned()).collect(),
             names: app.iter().map(|path| composed(name_of(path)).into_owned()).collect(),
             owed,
             last_paste,
+            changes,
         });
     }
 
-    /// The move that a paste of `sources`, about to start, goes on from: they're exactly the noted cut.
-    fn last_paste(&self, sources: &[AppPathBuf]) -> Option<OperationId> {
-        let marked = self.marked.as_ref().filter(|marked| marked.is_of(sources))?;
-        marked.last_paste.clone()
+    /// The paste of the noted cut has its id: it takes the cut, by its `count` of files and the `first` few,
+    /// since reading them all takes longer than an id may. Answers the write it's a cut of.
+    fn hold(&mut self, operation_id: &OperationId, first: &[AppPathBuf], count: usize) -> Option<u64> {
+        let cut = self.marked.take_if(|marked| {
+            marked.app.len() == count && first.iter().all(|path| marked.app.contains(&*composed(&path.wire())))
+        })?;
+        let (changes, reads) = (cut.changes, self.reads);
+        self.held.insert(operation_id.clone(), Held { cut, reads });
+        Some(changes)
+    }
+
+    /// Whether the cut the paste holds is exactly `sources`, and which move it then goes on from.
+    fn held_is_of(&self, operation_id: &OperationId, sources: &[AppPathBuf]) -> Option<Option<OperationId>> {
+        let held = self.held.get(operation_id)?;
+        held.cut.is_of(sources).then(|| held.cut.last_paste.clone())
+    }
+
+    /// The paste never ran: the cut is as it was, and another start of the same files takes it, unless a
+    /// paste read the clipboard since. Whether it held one still.
+    fn give_back(&mut self, operation_id: &OperationId) -> bool {
+        let Some(held) = self.held.remove(operation_id) else {
+            return false;
+        };
+        if held.reads == self.reads {
+            self.marked = Some(held.cut);
+        }
+        true
+    }
+
+    /// The paste runs: the cut it holds is its own now.
+    fn keep(&mut self, operation_id: &OperationId) -> Claimed<T> {
+        match self.held.remove(operation_id) {
+            Some(held) => self.tie(operation_id, held.cut.owed),
+            None => Claimed::No,
+        }
+    }
+
+    /// Whether an operation that ended so took nothing of the cut it still held, as one that never ran.
+    fn never_took(&self, operation_id: &OperationId, ending: MoveEnding) -> bool {
+        ending == MoveEnding::LeftSome && self.held.contains_key(operation_id) && !self.gone.contains_key(operation_id)
     }
 
     /// A move started on `sources`: it claims the noted cut when it moves exactly those paths
@@ -195,13 +253,17 @@ impl<T> CutPastes<T> {
         let Some(marked) = self.marked.take() else {
             return Claimed::No;
         };
+        self.tie(operation_id, marked.owed)
+    }
+
+    fn tie(&mut self, operation_id: &OperationId, owed: T) -> Claimed<T> {
         if let Some(i) = self.ended_unclaimed.iter().position(|(id, _)| id == operation_id) {
             let Some((_, end)) = self.ended_unclaimed.remove(i) else {
                 return Claimed::No;
             };
-            return Claimed::AlreadyEnded(marked.owed, end);
+            return Claimed::AlreadyEnded(owed, end);
         }
-        self.claimed.insert(operation_id.clone(), marked.owed);
+        self.claimed.insert(operation_id.clone(), owed);
         Claimed::Pending
     }
 
@@ -210,6 +272,7 @@ impl<T> CutPastes<T> {
     /// sources' names tell well enough: every other operation reports here too.
     pub(crate) fn note_gone(&mut self, operation_id: &OperationId, source: &str) {
         let of_the_cut = self.claimed.contains_key(operation_id)
+            || self.held.contains_key(operation_id)
             || self
                 .marked
                 .as_ref()
@@ -324,13 +387,73 @@ pub(crate) type Owed = Box<dyn FnOnce(&OperationId, CutEnd) + Send>;
 static CUT_PASTES: LazyLock<Mutex<CutPastes<Owed>>> = LazyLock::new(|| Mutex::new(CutPastes::default()));
 
 /// [`CutPastes::note_read`] on the process-wide ledger.
-pub(crate) fn note_read(app: &[String], owed: Option<Owed>, last_paste: Option<OperationId>) {
-    CUT_PASTES.lock_ignore_poison().note_read(app, owed, last_paste);
+pub(crate) fn note_read(app: &[String], owed: Option<Owed>, last_paste: Option<OperationId>, changes: u64) {
+    CUT_PASTES
+        .lock_ignore_poison()
+        .note_read(app, owed, last_paste, changes);
 }
 
-/// [`CutPastes::last_paste`] on the process-wide ledger.
-pub(crate) fn last_paste(sources: &[AppPathBuf]) -> Option<OperationId> {
-    CUT_PASTES.lock_ignore_poison().last_paste(sources)
+/// The cut a paste holds from the moment it has its id: another ⌘V copies meanwhile. ❗ Dropped, it's given
+/// back, so a paste that's canceled, refused, or panics before it runs never used it up.
+pub(crate) struct HeldCut {
+    operation_id: OperationId,
+}
+
+impl HeldCut {
+    /// Takes the cut the last paste read, for the move `operation_id` of `count` files, `first` ahead.
+    /// `None` when those aren't its files.
+    pub(crate) fn take(operation_id: &OperationId, first: &[AppPathBuf], count: usize) -> Option<Self> {
+        let mut ledger = CUT_PASTES.lock_ignore_poison();
+        let changes = ledger.hold(operation_id, first, count)?;
+        super::state::hand_over(operation_id, changes);
+        Some(Self {
+            operation_id: operation_id.clone(),
+        })
+    }
+
+    /// Whether it's exactly `sources`, and which move the paste then goes on from.
+    pub(crate) fn is_of(&self, sources: &[AppPathBuf]) -> Option<Option<OperationId>> {
+        CUT_PASTES.lock_ignore_poison().held_is_of(&self.operation_id, sources)
+    }
+
+    /// The paste runs, and its end settles the cut; one that already ended settles here. `false` when its
+    /// end came first and gave the cut back, having taken nothing.
+    pub(crate) fn keep(self) -> bool {
+        let claimed = CUT_PASTES.lock_ignore_poison().keep(&self.operation_id);
+        settle_if_ended(&self.operation_id, claimed)
+    }
+}
+
+impl Drop for HeldCut {
+    fn drop(&mut self) {
+        give_back(&self.operation_id);
+    }
+}
+
+/// The paste `operation_id` never ran: the cut it held, if it still does, waits for the next one.
+fn give_back(operation_id: &OperationId) {
+    let gave_back = {
+        let mut ledger = CUT_PASTES.lock_ignore_poison();
+        let held = ledger.give_back(operation_id);
+        if held {
+            super::state::take_back(operation_id);
+        }
+        held
+    };
+    if gave_back {
+        // What Cmdr took off it meanwhile, which the clipboard still names.
+        shrink_waiting_cut();
+    }
+}
+
+/// Runs what an operation that ended before its claim owes. Whether it claimed anything.
+fn settle_if_ended(operation_id: &OperationId, claimed: Claimed<Owed>) -> bool {
+    match claimed {
+        Claimed::No => return false,
+        Claimed::Pending => {}
+        Claimed::AlreadyEnded(owed, end) => owed(operation_id, end),
+    }
+    true
 }
 
 /// [`CutPastes::claim`] on the process-wide ledger; a move that already ended settles here.
@@ -343,10 +466,7 @@ pub(crate) fn claim_for_operation(operation_id: &OperationId, sources: &[AppPath
     // ❗ Before the end can put the rest back as a cut.
     super::state::hand_over_cut_files(operation_id, sources);
     super::state::forget_last_paste_of_entry();
-    if let Claimed::AlreadyEnded(owed, end) = claimed {
-        owed(operation_id, end);
-    }
-    true
+    settle_if_ended(operation_id, claimed)
 }
 
 /// [`CutPastes::note_gone`] on the process-wide ledger, and off the cut that waits, whoever moves it.
@@ -418,7 +538,16 @@ pub(crate) fn settle_for_operation(operation_id: &OperationId, ending: MoveEndin
     } else if super::state::note_settled(operation_id) {
         shrink_waiting_cut();
     }
-    let settled = CUT_PASTES.lock_ignore_poison().settle(operation_id, ending);
+    let (settled, never_took) = {
+        let mut ledger = CUT_PASTES.lock_ignore_poison();
+        let never_took = ledger.never_took(operation_id, ending);
+        (ledger.settle(operation_id, ending), never_took)
+    };
+    if never_took {
+        // ❗ Now, not once its checks end: the person may paste again meanwhile. One that did run and ended
+        // before `HeldCut::keep` claims it again (`claim_for_operation`).
+        give_back(operation_id);
+    }
     if let Some((owed, end)) = settled {
         owed(operation_id, end);
     }
@@ -445,7 +574,7 @@ mod tests {
 
     fn noted(paths: &[&str]) -> CutPastes<&'static str> {
         let mut ledger = CutPastes::default();
-        ledger.note_read(&texts(paths), Some(OWED), None);
+        ledger.note_read(&texts(paths), Some(OWED), None, 0);
         ledger
     }
 
@@ -492,7 +621,7 @@ mod tests {
     #[test]
     fn a_copy_on_the_clipboard_is_nothing_to_claim() {
         let mut ledger = noted(&["/a/x"]);
-        ledger.note_read(&texts(&["/a/x"]), None, None);
+        ledger.note_read(&texts(&["/a/x"]), None, None, 0);
         assert_eq!(
             ledger.claim(&OperationId::from_wire("op-1"), &app(&["/a/x"])),
             Claimed::No
@@ -558,5 +687,46 @@ mod tests {
             ledger.claim(&op("op-2"), &app(&["/a/x", "/a/y"])),
             Claimed::AlreadyEnded(OWED, stopped(&["/a/x"]))
         );
+    }
+
+    /// The paste's move ends before anybody says it runs.
+    #[test]
+    fn a_held_cut_settles_with_what_its_move_took_by_then() {
+        let mut ledger = noted(&["/a/x", "/a/y"]);
+        assert_eq!(ledger.hold(&op("op-1"), &app(&["/a/x"]), 2), Some(0));
+        assert_eq!(ledger.claim(&op("op-2"), &app(&["/a/x", "/a/y"])), Claimed::No);
+        ledger.note_gone(&op("op-1"), "/a/x");
+        assert!(!ledger.never_took(&op("op-1"), MoveEnding::LeftSome));
+        assert_eq!(ledger.settle(&op("op-1"), MoveEnding::LeftSome), None);
+        assert_eq!(
+            ledger.keep(&op("op-1")),
+            Claimed::AlreadyEnded(OWED, stopped(&["/a/x"]))
+        );
+        assert!(!ledger.give_back(&op("op-1")), "it's nobody's to give back");
+    }
+
+    #[test]
+    fn a_paste_of_other_files_holds_nothing() {
+        let mut ledger = noted(&["/a/x", "/a/y"]);
+        assert_eq!(ledger.hold(&op("op-1"), &app(&["/a/x"]), 1), None);
+        assert_eq!(ledger.hold(&op("op-1"), &app(&["/a/z"]), 2), None);
+        // Only the whole list tells: the engine's read asks before it goes on from anything.
+        assert_eq!(ledger.hold(&op("op-1"), &app(&["/a/x"]), 2), Some(0));
+        assert_eq!(ledger.held_is_of(&op("op-1"), &app(&["/a/x", "/a/z"])), None);
+        assert_eq!(ledger.held_is_of(&op("op-1"), &app(&["/a/y", "/a/x"])), Some(None));
+    }
+
+    #[test]
+    fn a_cut_given_back_after_another_read_isnt_the_noted_one() {
+        for read_since in [false, true] {
+            let mut ledger = noted(&["/a/x"]);
+            assert_eq!(ledger.hold(&op("op-1"), &app(&["/a/x"]), 1), Some(0));
+            if read_since {
+                ledger.note_read(&texts(&["/a/x"]), None, None, 0);
+            }
+            assert!(ledger.never_took(&op("op-1"), MoveEnding::LeftSome) && ledger.give_back(&op("op-1")));
+            let claimed = ledger.claim(&op("op-2"), &app(&["/a/x"]));
+            assert_eq!(claimed == Claimed::Pending, !read_since);
+        }
     }
 }

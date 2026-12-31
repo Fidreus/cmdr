@@ -5,14 +5,14 @@
 
 use super::*;
 use crate::clipboard::cut_paste::MoveEnding;
-use crate::commands::file_system::volume_copy::move_between_volumes_on;
+use crate::commands::file_system::volume_copy::{early_transfer, move_between_volumes_on};
 use crate::operations_host::app_engine;
 use crate::test_support::{AppTestDir, wait_until_async};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::{Initiator, OperationId};
 use cmdr_operations::host::EngineEvents as _;
 use cmdr_operations::testing::CollectorEventSink;
-use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig};
+use cmdr_operations::{ConflictResolution, OperationEventSink, PreparedAs, VolumeCopyConfig};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -255,7 +255,7 @@ fn a_move_that_spells_the_cut_another_way_still_takes_it_over() {
     let operation_id = OperationId::from_wire("op-respelled");
     let sources = [cmdr_fs::app_path::AppPathBuf::from_wire(composed).expect("an app path")];
     let mut ledger = CutPastes::default();
-    ledger.note_read(&[decomposed.to_string()], Some(()), None);
+    ledger.note_read(&[decomposed.to_string()], Some(()), None, 0);
     assert_eq!(ledger.claim(&operation_id, &sources), Claimed::Pending);
 
     ledger.note_gone(&operation_id, composed);
@@ -286,7 +286,7 @@ async fn a_respelled_move_leaves_no_cut_state() {
         cmdr_fs::app_path::AppPathBuf::from_wire(&cmdr_fs::name_fold::composed(&native.wire())).expect("an app path");
     let paths = vec![native.to_native_plain().expect("native")];
     clipboard::set_cut_state(paths, None);
-    clipboard::cut_paste::note_read(&[native.wire().into_owned()], Some(Box::new(|_, _| {})), None);
+    clipboard::cut_paste::note_read(&[native.wire().into_owned()], Some(Box::new(|_, _| {})), None, 0);
     assert!(clipboard::cut_paste::claim_for_operation(
         &OperationId::from_wire("op-respelled-state"),
         &[composed]
@@ -294,33 +294,123 @@ async fn a_respelled_move_leaves_no_cut_state() {
     assert_eq!(clipboard::get_cut_state(), None);
 }
 
-/// A paste canceled or refused while it was still being checked never pasted the cut: it's as it was,
-/// and the next ⌘V takes it.
+/// ⌘V's move of what `read` names, as the engine gives it its id: what it answers reads the rest and
+/// checks it, which a cell lets go when it likes.
+async fn paste_with_its_id(read: &ClipboardReadResult, to: &Path, id: &OperationId) -> EndsItsChecks {
+    let root = cmdr_fs::volume::root_volume_id_ref();
+    let transfer = early_transfer(
+        Arc::new(CollectorEventSink::new()),
+        root.clone(),
+        read.paths.clone(),
+        root.clone(),
+        crate::test_support::native_app_path(to).wire().into_owned(),
+        Some(pastes_cut()),
+        Initiator::User,
+        true,
+    )
+    .await
+    .expect("nothing refuses it");
+    let (rest, id) = ((transfer.with_id)(id), id.clone());
+    Box::new(move |prepared| {
+        let (_, _, once_prepared) = rest(pastes_cut()).expect("it reads");
+        once_prepared(&id, prepared);
+    })
+}
+
+type EndsItsChecks = Box<dyn FnOnce(PreparedAs)>;
+
+fn pastes_cut() -> VolumeCopyConfig {
+    VolumeCopyConfig {
+        pastes_cut: true,
+        ..VolumeCopyConfig::default()
+    }
+}
+
+/// ⌘V, then ⌘V again somewhere else while the first one's checks still run: the files move once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paste_takes_the_cut_over_the_moment_it_has_its_id() {
+    let _turn = TURN.lock().await;
+    let dir = AppTestDir::new("clipboard_local_with_the_id");
+    let (cut, to) = files(&dir, &["a.txt", "b.txt"]);
+    let board = Pasteboard::default();
+    board.cut(&cut);
+    let id = OperationId::from_wire("clipboard-local-with-the-id");
+    let read = board.paste_read().await;
+
+    let ends = paste_with_its_id(&read, &to, &id).await;
+
+    assert!(!board.paste_read().await.is_cut, "a second paste copies");
+    ends(PreparedAs::Started);
+    assert!(!board.paste_read().await.is_cut);
+    clipboard::cut_paste::settle_for_operation(&id, MoveEnding::TookEverything);
+    board.cut_ended().await;
+    assert!(board.held().is_empty(), "and its end uses the cut up");
+}
+
+/// A paste canceled or refused while it was still being checked never pasted the cut: it's as it was from
+/// that moment on, ❗ not only once the checks end, and the next ⌘V takes it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_paste_that_never_started_leaves_the_cut_unused() {
-    use crate::commands::file_system::volume_copy::claim_what_it_takes;
-    use cmdr_operations::PreparedAs;
     let _turn = TURN.lock().await;
     let dir = AppTestDir::new("clipboard_local_never_started");
     let (cut, to) = files(&dir, &["a.txt"]);
     let board = Pasteboard::default();
     board.cut(&cut);
-    let read = board.paste_read().await;
-    let sources = crate::commands::wire_path::start_paths(read.paths.iter().map(String::as_str)).expect("paths");
-    for (id, prepared) in [
-        ("op-canceled", PreparedAs::Canceled),
-        ("op-refused", PreparedAs::Refused),
+    for (id, told, prepared) in [
+        ("op-canceled", true, Some(PreparedAs::Canceled)),
+        ("op-refused", true, Some(PreparedAs::Refused)),
+        // Its caller waits for the answer, so no event speaks of it.
+        ("op-refused-typed", false, Some(PreparedAs::Refused)),
+        // The checks panicked, or their list couldn't be read.
+        ("op-dropped", false, None),
     ] {
+        let read = board.paste_read().await;
+        assert!(read.is_cut, "{id}: the one before left it");
         let id = OperationId::from_wire(id);
-        // Its end reaches the ledger first, as the app's terminal effects tell it.
-        clipboard::cut_paste::settle_for_operation(&id, MoveEnding::LeftSome);
-        claim_what_it_takes(&id, prepared, &sources, true);
-        assert!(clipboard::get_cut_state().is_some(), "{prepared:?}");
-        assert_eq!((board.held(), board.writes()), (cut.clone(), 1), "{prepared:?}");
+        let ends = paste_with_its_id(&read, &to, &id).await;
+        assert!(clipboard::get_cut_state().is_none(), "{id}");
+        if told {
+            // Its end reaches the ledger first, as the app's terminal effects tell it.
+            clipboard::cut_paste::settle_for_operation(&id, MoveEnding::LeftSome);
+            assert!(clipboard::get_cut_state().is_some(), "{id}: at once");
+        }
+        match prepared {
+            Some(prepared) => ends(prepared),
+            None => drop(ends),
+        }
+        assert!(clipboard::get_cut_state().is_some(), "{id}");
+        assert_eq!((board.held(), board.writes()), (cut.clone(), 1), "{id}");
     }
+    // The error dialog's Retry reads nothing again, and is this cut's move all the same.
+    let read = board.paste_read().await;
+    let refused = OperationId::from_wire("op-refused-then-retried");
+    paste_with_its_id(&read, &to, &refused).await(PreparedAs::Refused);
     move_read(&read, &to, || ()).await;
     board.cut_ended().await;
     assert!(to.join("a.txt").exists() && board.held().is_empty());
+}
+
+/// The person cuts the same files again while a paste of the first cut is being checked: that cut is
+/// new, and nobody's yet, however the paste ends.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_newer_cut_of_the_same_files_isnt_the_pastes() {
+    let _turn = TURN.lock().await;
+    let dir = AppTestDir::new("clipboard_local_newer_cut");
+    let (cut, to) = files(&dir, &["a.txt", "b.txt"]);
+    for (at, prepared) in [PreparedAs::Started, PreparedAs::Canceled].into_iter().enumerate() {
+        let board = Pasteboard::default();
+        board.cut(&cut);
+        let read = board.paste_read().await;
+        let id = OperationId::from_wire(&format!("clipboard-local-newer-cut-{at}"));
+        let ends = paste_with_its_id(&read, &to, &id).await;
+
+        board.cut(&cut);
+        ends(prepared);
+
+        assert!(clipboard::get_cut_state().is_some(), "{prepared:?}");
+        clipboard::cut_paste::settle_for_operation(&id, MoveEnding::LeftSome);
+        assert!(board.paste_read().await.is_cut, "{prepared:?}");
+    }
 }
 
 /// A move that took nothing left the cut what it was, so there's no "rest" to speak of.

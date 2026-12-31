@@ -24,6 +24,13 @@ use super::remote::EntryMark;
 use super::{ClipboardFiles, WriteCount};
 use crate::ignore_poison::RwLockIgnorePoison;
 
+/// The paste that took a cut or an entry over before it ran, and the last paste it took with it: what it
+/// gives back if it never does.
+struct Before {
+    paste: OperationId,
+    last_paste: Option<OperationId>,
+}
+
 struct CutFiles {
     paths: Vec<PathBuf>,
     write_count: WriteCount,
@@ -32,6 +39,7 @@ struct CutFiles {
     handed_over: bool,
     /// The move that did, also once its rest is back here: the next paste goes on from it.
     last_paste: Option<OperationId>,
+    before: Option<Before>,
     places: LeftPlaces,
 }
 
@@ -44,6 +52,7 @@ struct Entry {
     asking: usize,
     /// The last move of it that ended and left some.
     last_paste: Option<OperationId>,
+    before: Option<Before>,
     places: LeftPlaces,
 }
 
@@ -104,6 +113,7 @@ impl CutFiles {
             write_count,
             handed_over: false,
             last_paste: None,
+            before: None,
         }
     }
 
@@ -149,6 +159,7 @@ pub(crate) fn leave_cut(rest: Vec<PathBuf>, write_count: WriteCount) {
             write_count,
             handed_over: false,
             last_paste,
+            before: None,
             places,
         },
         None => CutFiles::new(rest, write_count),
@@ -276,6 +287,50 @@ pub(crate) fn held_cut(held: &ClipboardFiles, before: u64) -> Result<Option<Held
     Ok(None)
 }
 
+/// The paste `operation_id` of what [`changes`] was `read_at` has its id: until its end, or until it turns
+/// out not to run ([`take_back`]), another paste copies those files. ❗ By the write, ❌ never by paths: a
+/// newer cut of the same files is nobody's yet.
+pub(super) fn hand_over(operation_id: &OperationId, read_at: u64) {
+    let written = &mut *LAST_WRITE.write_ignore_poison();
+    if written.changes != read_at {
+        return;
+    }
+    match &mut written.last {
+        Some(LastWrite::CutFiles(cut)) if !cut.handed_over => {
+            cut.handed_over = true;
+            cut.before = Some(Before {
+                paste: operation_id.clone(),
+                last_paste: cut.last_paste.replace(operation_id.clone()),
+            });
+        }
+        // Nothing holds a second paste of an entry back, so the last one is the first's alone.
+        Some(LastWrite::Entry(entry)) if entry.last_paste.is_some() => {
+            entry.before = Some(Before {
+                paste: operation_id.clone(),
+                last_paste: entry.last_paste.take(),
+            });
+        }
+        _ => {}
+    }
+}
+
+/// The paste `operation_id` never ran: what it took over is as it was before. A write since stays.
+pub(super) fn take_back(operation_id: &OperationId) {
+    let last = &mut LAST_WRITE.write_ignore_poison().last;
+    let (before, last_paste) = match last {
+        Some(LastWrite::CutFiles(cut)) => (&mut cut.before, &mut cut.last_paste),
+        Some(LastWrite::Entry(entry)) => (&mut entry.before, &mut entry.last_paste),
+        None => return,
+    };
+    let Some(before) = before.take_if(|before| before.paste == *operation_id) else {
+        return;
+    };
+    *last_paste = before.last_paste;
+    if let Some(LastWrite::CutFiles(cut)) = last {
+        cut.handed_over = false;
+    }
+}
+
 /// The move `operation_id` of `sources` took over the cut of exactly those files: while it runs, another
 /// paste copies them. A cut of other files stays. In either Unicode form, as `cut_paste.rs` claims it.
 pub(super) fn hand_over_cut_files(operation_id: &OperationId, sources: &[AppPathBuf]) {
@@ -369,7 +424,7 @@ pub(super) fn shrunk_cut() -> Option<(Vec<PathBuf>, Vec<PathBuf>)> {
     let Some(LastWrite::CutFiles(cut)) = last else {
         return None;
     };
-    if cut.handed_over {
+    if cut.handed_over || !cut.places.any_left_for_good() {
         return None;
     }
     let rest: Vec<PathBuf> = cut
@@ -408,6 +463,7 @@ pub(crate) fn set_entry(mark: EntryMark, write_count: WriteCount, cut_places: &[
         unsure: false,
         asking: 0,
         last_paste: None,
+        before: None,
         places: LeftPlaces::watching_remote(cut_places.iter().map(String::as_str)),
     })));
 }

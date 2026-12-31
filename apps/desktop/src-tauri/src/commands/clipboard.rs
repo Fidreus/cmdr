@@ -285,7 +285,7 @@ async fn read_remote_for_paste(
     (tell, checks_phone): clipboard_rest::Tellers,
 ) -> Result<ClipboardReadResult, ClipboardFilesError> {
     // Whatever cut was read before, this isn't it.
-    clipboard::cut_paste::note_read(&[], None, None);
+    clipboard::cut_paste::note_read(&[], None, None, 0);
     let HeldEntry { bytes, write_count } = held;
     let (mark, facts, read) = off_runtime(move || {
         let key = key();
@@ -294,6 +294,8 @@ async fn read_remote_for_paste(
         Ok((EntryMark::of(&bytes), facts, read))
     })
     .await?;
+    // Before the entry is asked about, so a newer write is told from it.
+    let changes = clipboard::changes();
     // ❗ Before a refusal returns: an entry nobody can paste ends the last one written too.
     let mut move_doubt = clipboard::doubt_about_entry(Some((&mark, write_count)));
     let (intent, mut placed) = read?;
@@ -394,7 +396,7 @@ async fn read_remote_for_paste(
             });
         });
         let last_paste = clipboard::last_paste_of_entry(&mark, move_doubt);
-        clipboard::cut_paste::note_read(&placed.paths, Some(owed), last_paste);
+        clipboard::cut_paste::note_read(&placed.paths, Some(owed), last_paste, changes);
     }
     Ok(ClipboardReadResult {
         is_cut,
@@ -460,11 +462,11 @@ async fn read_for_paste(
     tell: clipboard_rest::TellRestLeft,
 ) -> Result<ClipboardReadResult, ClipboardFilesError> {
     // Ends: each turn takes another change in the moment of one read.
-    let (held, own_cut) = loop {
+    let (held, own_cut, changes) = loop {
         let before = clipboard::changes();
         let held = off_runtime(read.clone()).await?;
         match clipboard::held_cut(&held, before) {
-            Ok(own_cut) => break (held, own_cut),
+            Ok(own_cut) => break (held, own_cut, before),
             Err(clipboard::ReadAgain) => {
                 log::debug!(target: "clipboard", "The cut changed while a paste read it, so it reads again");
             }
@@ -482,7 +484,7 @@ async fn read_for_paste(
         clipboard_paths = clipboard_rest::keep(clipboard_paths, &cut.stays);
         if clipboard_paths.is_empty() {
             log::info!(target: "clipboard", "Every cut item moved or went another way since, so the cut is over");
-            clipboard::cut_paste::note_read(&[], None, None);
+            clipboard::cut_paste::note_read(&[], None, None, 0);
             clipboard::clear_cut_state();
             end_cut(held, CutLeft::Files(Vec::new()), Box::new(|| {}));
             return Ok(no_files());
@@ -515,7 +517,7 @@ async fn read_for_paste(
             });
         })
     });
-    clipboard::cut_paste::note_read(&paths, owed, last_paste);
+    clipboard::cut_paste::note_read(&paths, owed, last_paste, changes);
 
     // Resolve each path's top-level kind so the paste completion toast can split
     // files vs. folders. One batched stat off the main thread (the pasteboard
@@ -557,7 +559,7 @@ async fn used_up_cut(natives: Vec<PathBuf>, cut_by_cmdr: bool) -> ClipboardReadR
         "The clipboard's cut of {} item(s) was already pasted elsewhere: its files are gone",
         natives.len()
     );
-    clipboard::cut_paste::note_read(&[], None, None);
+    clipboard::cut_paste::note_read(&[], None, None, 0);
     if cut_by_cmdr {
         clipboard::clear_cut_state();
         if let Err(error) = off_runtime(move || clipboard::platform::drop_cut_mark(natives)).await {

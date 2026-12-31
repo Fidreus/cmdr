@@ -695,9 +695,10 @@ The rules at this edge:
   rows are absolute) and the box through `transfer_destination`, and `EarlyTransfer::begin_move` picks the engine.
 - **A copy and a move answer with their id before their list is read** (#1975): the command reads the first
   `EarlyTransfer::SOURCES_AHEAD` paths, and the engine reads the rest once the id exists. So a `..` among the first few
-  refuses the command, and one further on ends the operation (`write-error`). What else hangs on the files is claimed
-  once the checks end (`claim_what_it_takes`): the drop folder for one that started or was canceled, the clipboard's cut
-  only for one that started. `crates/cmdr-operations/DETAILS.md` § "An id before the checks".
+  refuses the command, and one further on ends the operation (`write-error`), or refuses the command too when it was
+  asked to answer after its checks. What else hangs on the files: a pasted cut is held from the id on
+  (`cut_paste.rs::HeldCut`) and goes back if the paste never runs; the drop folder is claimed once the checks end
+  (`claim_what_it_takes`), for one that started or was canceled. `crates/cmdr-operations/DETAILS.md` § "An id before the checks".
 - **Which edges read this way**: `delete_files`, `trash_files`, `move_to_trash` (the single trash, its refusal
   `MutationError::Unexpected`), and `move_between_volumes` (sources), `stat_paths_kinds`,
   `share_link`, and the three destination probes (the agent's destination check reads the store's typed

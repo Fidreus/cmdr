@@ -5,6 +5,7 @@
 //! and destination-path resolution and the archive forks. That split is what lets
 //! a backend caller start the same transfer with its own injected sink.
 
+use crate::clipboard::cut_paste::HeldCut;
 use crate::commands::wire_path;
 use crate::operations_host::{NotInstalled, event_sink, operations, refuse_not_installed};
 use cmdr_fs::copy_filter::CopyFilter;
@@ -89,7 +90,7 @@ async fn copy_between_volumes_on(
     clippy::too_many_arguments,
     reason = "the command's own arguments plus its sink and which one it is"
 )]
-async fn early_transfer(
+pub(crate) async fn early_transfer(
     events: Arc<dyn OperationEventSink>,
     source_volume_id: VolumeId,
     source_paths: Vec<String>,
@@ -103,6 +104,9 @@ async fn early_transfer(
     let first_sources = wire_path::start_paths(ahead.map(String::as_str))?;
     // A typed `..` resolves here, where the probes resolve it, so the engine gets none.
     let dest_path = wire_path::transfer_destination(&dest_volume_id, dest_path).await?;
+    let config = config.unwrap_or_default();
+    let pastes_cut = is_move && config.pastes_cut;
+    let its_first = first_sources.clone();
     Ok(EarlyTransfer {
         events,
         source_volume_id,
@@ -110,20 +114,24 @@ async fn early_transfer(
         first_sources,
         dest_volume_id,
         dest_path,
-        config: config.unwrap_or_default(),
+        config,
         initiator,
-        with_id: Box::new(move |_| {
+        with_id: Box::new(move |operation_id| {
+            // ❗ With the id, not after the checks: a second ⌘V during them would move the same files.
+            let cut = pastes_cut
+                .then(|| HeldCut::take(operation_id, &its_first, source_paths.len()))
+                .flatten();
             Box::new(move |mut config| {
                 let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
                 drop(source_paths);
-                if is_move && config.pastes_cut {
-                    // The same cut again after a stop goes on from there, as "Move the rest" does.
-                    let last = crate::clipboard::cut_paste::last_paste(&sources);
-                    config.landed_before.go_on_from(last);
-                }
+                let last_paste = cut.as_ref().and_then(|cut| cut.is_of(&sources));
+                // One of other files after all goes back here.
+                let cut = cut.filter(|_| last_paste.is_some());
+                // The same cut again after a stop goes on from there, as "Move the rest" does.
+                config.landed_before.go_on_from(last_paste.flatten());
                 let its_sources = sources.clone();
                 let once_prepared = Box::new(move |operation_id: &OperationId, prepared| {
-                    claim_what_it_takes(operation_id, prepared, &its_sources, is_move);
+                    claim_what_it_takes(operation_id, prepared, &its_sources, is_move, cut);
                 });
                 Ok((sources, config, once_prepared))
             })
@@ -132,12 +140,13 @@ async fn early_transfer(
 }
 
 /// Ties what else the person's files hang on to the operation that takes them, once it goes on. One that
-/// was refused takes nothing.
-pub(crate) fn claim_what_it_takes(
+/// was refused takes nothing, and the `cut` its paste held goes back as it's dropped.
+fn claim_what_it_takes(
     operation_id: &OperationId,
     prepared: PreparedAs,
     sources: &[cmdr_fs::app_path::AppPathBuf],
     is_move: bool,
+    cut: Option<HeldCut>,
 ) {
     if prepared == PreparedAs::Refused {
         return;
@@ -146,9 +155,10 @@ pub(crate) fn claim_what_it_takes(
     // it ends: `drop_in/folders.rs`. A no-op for every other one. ❗ A canceled one claims it too: its
     // end came first, so the claim lets the folder go.
     let _ = crate::drop_in::folders::claim_for_operation(operation_id, sources);
-    if is_move && prepared == PreparedAs::Started {
-        // A paste of a cut: its end leaves the rest on the clipboard (`clipboard/cut_paste.rs`). ❗ Not for
-        // one canceled before it started: that cut was never pasted.
+    // A paste of a cut: its end leaves the rest on the clipboard (`clipboard/cut_paste.rs`). ❗ Not for one
+    // canceled before it started: that cut was never pasted. Any other move of exactly those files, or a
+    // paste that took nothing and ended before this, claims it by its paths.
+    if is_move && prepared == PreparedAs::Started && !cut.is_some_and(HeldCut::keep) {
         let _ = crate::clipboard::cut_paste::claim_for_operation(operation_id, sources);
     }
 }
