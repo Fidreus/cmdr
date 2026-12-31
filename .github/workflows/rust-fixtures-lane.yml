@@ -13,6 +13,10 @@ on:
         description: The lane's marker key from `ci.yml`'s lane plan, saved by the `marker` job once every job passed
         type: string
         required: true
+      full-run:
+        description: Run the whole transfer table too, not only a landing's slice (the nightly and the release gate)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -84,6 +88,12 @@ jobs:
 
       - name: Run the Docker fixture integration tests (SMB, SFTP, WebDAV, S3, and NFS)
         run: ./scripts/check/check --check desktop-rust-integration-tests --ci
+
+      # Every drive type with every other one (#2671). The step above already ran the slice a landing
+      # owes, so this one is for the nightly and the release gate, on the same test build.
+      - name: Run the whole transfer table
+        if: inputs.full-run
+        run: ./scripts/check/check --check desktop-rust-transfer-table --ci
 
       - name: Report disk usage
         if: always()

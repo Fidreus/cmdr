@@ -30,57 +30,9 @@ import (
 //     (debug, reusing desktop-rust-tests' build) from the repo root. The expression
 //     filter matches every fixture cell and skips other `#[ignore]` tests.
 func RunRustIntegrationTests(ctx *CheckContext) (CheckResult, error) {
-	// Docker is a hard requirement. Surface a clear message instead of a cryptic error.
-	if !CommandExists("docker") {
-		return CheckResult{}, fmt.Errorf(
-			"docker is required for the fixture integration tests; install Docker or run without this check",
-		)
-	}
-	if _, err := RunCommand(exec.Command("docker", "info"), true); err != nil {
-		return CheckResult{}, fmt.Errorf(
-			"docker daemon is not running; start Docker or run without this check",
-		)
-	}
-
-	// Wait for the core services to be running (the orchestrator started them,
-	// but they may still be transitioning to `running` when this check
-	// kicks off). We don't require `healthy` here because these images don't
-	// all ship healthchecks.
-	expected := []string{
-		"smb-consumer-guest",
-		"smb-consumer-auth",
-		"smb-consumer-both",
-		"smb-consumer-readonly",
-		"smb-consumer-flaky",
-		"smb-consumer-slow",
-		"smb-consumer-50shares",
-		// The only fixture with non-ASCII share names, and so the only one that can
-		// catch a regression in the escaping macOS's SMB stack requires of every
-		// mount URL (`crates/cmdr-network/src/os_mount/platform/macos/mount.rs::build_smb_mount_url`).
-		"smb-consumer-unicode",
-		// Named streams and `vfs_fruit`: the Finder tag cells (`cmdr-smb`'s `xattrs_integration_test.rs`).
-		"smb-consumer-fruit",
-	}
-	if err := waitForContainers("smb-consumer", expected, 120*time.Second); err != nil {
+	if err := awaitFixtureStacks(); err != nil {
 		return CheckResult{}, err
 	}
-	// The SFTP stack's guard is derived from its port table rather than written
-	// out, so adding a server is one edit instead of three that can disagree.
-	if err := waitForContainers("sftp-fixture", SftpFixtureServices(), 120*time.Second); err != nil {
-		return CheckResult{}, err
-	}
-	if err := waitForContainers("webdav-fixture", WebdavFixtureServices(), 120*time.Second); err != nil {
-		return CheckResult{}, err
-	}
-	if err := waitForContainers("s3-fixture", S3FixtureServices(), 120*time.Second); err != nil {
-		return CheckResult{}, err
-	}
-	if err := waitForContainers("nfs-fixture", NfsFixtureServices(), 120*time.Second); err != nil {
-		return CheckResult{}, err
-	}
-	// After the wait, because it reads the running container's IP. Unset on
-	// macOS, where no path reaches `/secure` with the source port intact.
-	ApplyNfsDirectHostEnv()
 
 	// Workspace-wide, debug, and the same features as `desktop-rust-tests`
 	// (`buildNextestLane`), so this reuses that lane's warm test build: the filter
@@ -133,6 +85,63 @@ func RunRustIntegrationTests(ctx *CheckContext) (CheckResult, error) {
 	result := Success(message)
 	result.Total = count
 	return result, nil
+}
+
+// awaitFixtureStacks answers once every core fixture server (SMB, SFTP, WebDAV, S3, NFS) runs, for
+// the two lanes that dial them all: this one and the transfer table's (`desktop-rust-transfer-table.go`).
+func awaitFixtureStacks() error {
+	// Docker is a hard requirement. Surface a clear message instead of a cryptic error.
+	if !CommandExists("docker") {
+		return fmt.Errorf(
+			"docker is required for the fixture integration tests; install Docker or run without this check",
+		)
+	}
+	if _, err := RunCommand(exec.Command("docker", "info"), true); err != nil {
+		return fmt.Errorf(
+			"docker daemon is not running; start Docker or run without this check",
+		)
+	}
+
+	// Wait for the core services to be running (the orchestrator started them,
+	// but they may still be transitioning to `running` when this check
+	// kicks off). We don't require `healthy` here because these images don't
+	// all ship healthchecks.
+	expected := []string{
+		"smb-consumer-guest",
+		"smb-consumer-auth",
+		"smb-consumer-both",
+		"smb-consumer-readonly",
+		"smb-consumer-flaky",
+		"smb-consumer-slow",
+		"smb-consumer-50shares",
+		// The only fixture with non-ASCII share names, and so the only one that can
+		// catch a regression in the escaping macOS's SMB stack requires of every
+		// mount URL (`crates/cmdr-network/src/os_mount/platform/macos/mount.rs::build_smb_mount_url`).
+		"smb-consumer-unicode",
+		// Named streams and `vfs_fruit`: the Finder tag cells (`cmdr-smb`'s `xattrs_integration_test.rs`).
+		"smb-consumer-fruit",
+	}
+	if err := waitForContainers("smb-consumer", expected, 120*time.Second); err != nil {
+		return err
+	}
+	// The SFTP stack's guard is derived from its port table rather than written
+	// out, so adding a server is one edit instead of three that can disagree.
+	if err := waitForContainers("sftp-fixture", SftpFixtureServices(), 120*time.Second); err != nil {
+		return err
+	}
+	if err := waitForContainers("webdav-fixture", WebdavFixtureServices(), 120*time.Second); err != nil {
+		return err
+	}
+	if err := waitForContainers("s3-fixture", S3FixtureServices(), 120*time.Second); err != nil {
+		return err
+	}
+	if err := waitForContainers("nfs-fixture", NfsFixtureServices(), 120*time.Second); err != nil {
+		return err
+	}
+	// After the wait, because it reads the running container's IP. Unset on
+	// macOS, where no path reaches `/secure` with the source port intact.
+	ApplyNfsDirectHostEnv()
+	return nil
 }
 
 // waitForContainers polls `docker compose -p <project> ps` until every expected

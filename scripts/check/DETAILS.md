@@ -401,9 +401,9 @@ and `rust-tests-linux` build on their per-worktree Docker volume (one `DependsOn
 lock".
 
 **Slow checks:** `IsSlow: true` marks checks excluded by default (currently: `clippy-linux`, `rust-tests-linux`,
-`desktop-e2e-linux`, `desktop-e2e-playwright`, `desktop-rust-webdav-nextcloud`, `desktop-rust-disk-images`). Naming a
-check (positionally or via `--check`) implicitly includes slow checks (`includeSlow = len(checkNames) > 0`); group/app
-selectors don't.
+`desktop-e2e-linux`, `desktop-e2e-playwright`, `desktop-rust-webdav-nextcloud`, `desktop-rust-disk-images`,
+`desktop-rust-transfer-table`). Naming a check (positionally or via `--check`) implicitly includes slow checks
+(`includeSlow = len(checkNames) > 0`); group/app selectors don't.
 
 **Fast lane (`--fast`):** `IsFast: true` marks the curated pre-commit check set: 79 checks (2026-11-05), about 9 s wall
 even with `--fresh` (verified on David's laptop, `pnpm check --fast --fresh`, 2026-11-04), intended to run before every

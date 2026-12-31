@@ -167,6 +167,8 @@ vitest's 5 s timeout under load (`shortcuts-store.test.ts`).
 - **Cross-component flow (return-focus, dialog stack, navigation)**: E2E (Playwright)
 - **Storage volume operation (MTP, SMB, SFTP, WebDAV)**: Integration test against a virtual fixture (virtual-mtp
   feature, the Docker SMB, SFTP, and WebDAV stacks)
+- **"Does it arrive, from this drive type to that one?"**: already a cell of the transfer table, for every pair
+  (`crates/cmdr-operations/DETAILS.md` § "The transfer table"). Write a test of its own for one bug or quirk
 - **A network volume's server going away (refused, or silent)**: a `cmdr_fs::testing::tcp_proxy::TcpProxy` the test
   owns, between the client and the fixture. ❌ Never pause or stop a shared fixture container
 

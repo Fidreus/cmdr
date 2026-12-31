@@ -32,6 +32,9 @@ type nextestRunOptions struct {
 	// lanes). A re-run carries it too, or it would select nothing and read as "everything
 	// passed alone".
 	RunIgnoredOnly bool
+	// RunIgnoredToo selects the `#[ignore]`-gated tests beside the others, for a lane whose
+	// filter names cells of both kinds (the transfer table: its phones need no Docker).
+	RunIgnoredToo bool
 }
 
 // nextestLane is one lane's built test suite.
@@ -98,6 +101,8 @@ func (l *nextestLane) runArgv(profile, filter string) []string {
 	argv = append(argv, "--binaries-metadata", l.binariesMetadata)
 	if l.opts.RunIgnoredOnly {
 		argv = append(argv, "--run-ignored", "only")
+	} else if l.opts.RunIgnoredToo {
+		argv = append(argv, "--run-ignored", "all")
 	}
 	// A scoped run can legitimately select nothing: a fixture lane whose cells
 	// all live in crates the change can't reach. nextest calls that exit 4.

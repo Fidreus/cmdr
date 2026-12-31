@@ -2336,6 +2336,7 @@ dependencies = [
  "cmdr-fs",
  "cmdr-listing",
  "cmdr-local",
+ "cmdr-mtp",
  "cmdr-nfs",
  "cmdr-operation-log",
  "cmdr-operations",

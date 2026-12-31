@@ -428,6 +428,14 @@ filter = 'test(smb_silent_server_test::)'
 slow-timeout = { period = "150s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# The transfer table (`crates/cmdr-operations/tests/backend_suites/transfer_table/`). Each cell ends
+# itself after 20 s (`CELL_LIMIT`) and says which pair hung and where, so this only has to come later:
+# at the global 8 s cap nextest killed a copy within a phone that waited for itself, with nothing said.
+# Not a runtime: most cells take under 1 s, and the ones on the fake ADB phone about 4 s in debug.
+filter = 'test(transfer_table::)'
+slow-timeout = { period = "30s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # SMB integration tests (`#[ignore]`-gated, only run by the
 # `desktop-rust-integration-tests` check, which boots a real Docker Samba stack).
 # Each test pays the SMB session setup + auth + network round-trip cost; the
@@ -723,7 +731,7 @@ slow-timeout = { period = "20s", terminate-after = 1 }
 [[profile.default.overrides]]
 # Every S3 fixture cell, the write engine's and the app's (`s3_integration_`) and `cmdr-s3`'s own
 # (named `…_on_versitygw` / `…_on_garage`, plus the connection-drop and reconnect
-# cells): queued four at a time on the `s3-fixture` group (see its note above),
+# cells), and the transfer table's rows with a bucket at an end: queued four at a time on the `s3-fixture` group (see its note above),
 # with the `smb_integration_` block's 30 s hang backstop. The slowest by design:
 # the 1,005-object rename and the cells that move a 65 MiB or 70 MiB object. A
 # multipart cell cuts 5 MiB parts (`S3Volume::set_part_floor`) rather than
@@ -731,7 +739,7 @@ slow-timeout = { period = "20s", terminate-after = 1 }
 # on a CI runner (2026-10-19). ❌ Don't read 30 s as a
 # runtime, and ❌ don't raise the global cap for these: the queue is what keeps
 # them under it. A new `cmdr-s3` fixture cell keeps the `_on_<fixture>` suffix.
-filter = 'test(s3_integration_) | (package(cmdr-s3) & (test(_on_versitygw) | test(_on_garage) | test(connection_drop_test::) | test(reconnect_test::)))'
+filter = 'test(s3_integration_) | (test(transfer_table::) & test(::s3)) | (package(cmdr-s3) & (test(_on_versitygw) | test(_on_garage) | test(connection_drop_test::) | test(reconnect_test::)))'
 test-group = 's3-fixture'
 slow-timeout = { period = "30s", terminate-after = 1 }
 

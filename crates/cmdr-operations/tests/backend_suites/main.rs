@@ -135,3 +135,6 @@ mod webdav_transfer_integration_test;
 mod webdav_transfer_safety_test;
 mod webdav_transfer_semantics_test;
 mod webdav_wire_cost_test;
+
+// Copy, move, and compress between every pair of drive types, phones and servers alike.
+mod transfer_table;

@@ -929,6 +929,24 @@ var AllChecks = []CheckDefinition{
 		Run:             RunWebdavNextcloudTests,
 	},
 	{
+		ID:                 "desktop-rust-transfer-table",
+		TakesRustTestScope: true,
+		CpuWeight:          8,
+		Exclusive:          ResourceCargoBuildDir,
+		Nickname:           "transfer-table",
+		DisplayName:        "copy, move, and compress between every pair of drive types",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
+		// The slice every landing owes runs in `desktop-rust-tests` (local disk and phones) and
+		// `desktop-rust-integration-tests` (servers). The whole table runs on CI's full runs, the
+		// nightly and the release gate, and on `--include-slow`.
+		IsSlow:          true,
+		NeedsContainers: []StackMode{SmbCore, SftpCore, WebdavCore, S3Core, NfsCore},
+		DependsOn:       []string{"desktop-rust-clippy"},
+		Inputs:          inputs(rustCompileInputs, rustFixtureServerInputs),
+		Run:             RunRustTransferTable,
+	},
+	{
 		ID:                 "desktop-rust-disk-images",
 		TakesRustTestScope: true,
 		// Light: the `disk-image` nextest group runs one test at a time, over

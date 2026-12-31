@@ -31,6 +31,10 @@ pub(crate) const APP_SMB_WIDTH: usize = 10;
 /// person moves the setting. Held to the app's the same way.
 pub(crate) const APP_DELETES_AT_ONCE: usize = 16;
 
+/// How many operations the app runs at once on a phone over ADB, for the transfer table
+/// (`transfer_table/`). Held to the app's the same way.
+pub(crate) const APP_ADB_WIDTH: usize = 1;
+
 /// Connects to the fixture container's `public` share, wired to this suite's host.
 ///
 /// Shadows the crate's detached-host builder of the same name, so a suite on

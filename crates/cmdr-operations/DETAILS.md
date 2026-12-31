@@ -5189,6 +5189,45 @@ the engine through the public list plus `testing`, ❌ never an engine module by
   that would put the scenarios into every `testing` build of this crate. A new scenario that names a new `suite_host`
   item adds it on both sides.
 
+### The transfer table
+
+`tests/backend_suites/transfer_table/` copies, moves, and compresses between every two drive types (8 × 8, each type
+with itself included) with the real drive code, and deletes and trashes on each: the Docker servers, the virtual phone
+over MTP (`cmdr_mtp::testing`), and the fake ADB server's phone (`cmdr_adb::testing`). Every cell is one test, and its
+path names it: `transfer_table::nightly::moves::from::smb::to::mtp`.
+
+- **Decision: it lives in this crate, phones included.** Why: only here do all eight types meet without the app. Both
+  phone crates hand out their fake phone through `testing`, so a dev-dependency is all it took, and an engine edit runs
+  the table without building the app. The app's own phone cells stay in the app, since they assert on its providers.
+- **A drive type is one entry in `drives.rs`** (`open` gets a drive, `cannot` says what it can't do and why) plus its
+  name in `transfer_table!`'s list in `mod.rs`, which makes the enum AND the cells, so it joins every pair at once. A
+  type under `here` needs nothing but this computer; one under `docker` gets `#[ignore]`d cells. A new `BackendKind`
+  doesn't compile until `row_of` gives it an entry or the reason it isn't a drive.
+- **What can't run is a green cell that checks its reason**: trash on a server or a phone asks the drive `has_trash`, so
+  the reason can't go stale. The list: `… --no-capture -E 'test(what_no_cell_can_run_has_a_reason)'`.
+- **One small tree everywhere** (`tree.rs`): a nested folder, an empty one, an empty file, one of 3 MB, and a name with
+  an accent and spaces. Afterwards the cell's whole folder on each drive is compared line by line, so a wrong byte, a
+  lost or left original, and a leftover of ours all show as a line. On a phone, which the cell has to itself, what sits
+  beside that folder is compared too, and the scratch folder a copy within the phone passes through has to be empty. A
+  server's root is everyone's, so nobody looks there. The engine's own scratch in the temp folder isn't looked at
+  either.
+- **Within a type means within one drive**, one volume for both ends: that's where a copy can wait for itself (#2661).
+- **`CELL_LIMIT` (20 s) covers the whole cell** and its message names the pair, the operation, and the step it hung in.
+  nextest's own 30 s for these cells only has to come later (`.config/nextest.toml`).
+- **Two sizes.** `every_landing` is a plain copy and move, each type within itself and to and from the local disk: 44
+  cells, 14 of them in `desktop-rust-tests` and the 30 with a server in `desktop-rust-integration-tests`. The whole
+  table (210 tests) is `pnpm check transfer-table`, which CI's full runs do: the nightly and the release gate. ❌ Never
+  on a Mac with an SMB share of its own mounted.
+- **Planted breaks it caught** (Linux, 2026-12-31): with #2661's fix out, exactly the copy within the MTP phone went
+  red, by its time limit; with a file's original deleted before its copy, exactly the 57 moves that copy did (every move
+  between two types, and S3's within itself).
+- **Every run is plain so far.** Pausing, canceling, and undoing one go into `cell.rs`, at `Started::ends` and the
+  expectations after it.
+
+The servers' cells need the fixture stacks up, and on Linux the virtual phone needs `/sys/bus/usb` to exist (a container
+without it finds no device). One pair:
+`cargo nextest run -p cmdr-operations --test backend_suites --run-ignored all -E 'test(from::smb::to::mtp)'`.
+
 ### The network transfer suites
 
 `webdav_transfer_integration_test.rs` and `sftp_transfer_integration_test.rs` copy real bytes between local disk and a

@@ -1626,9 +1626,9 @@ class, a spec has a file and a shard) and projects it onto the shared verdicts (
 
 All three lanes funnel a failure through the one `resolveRustFailure` in `desktop-rust-tests.go`, which takes the runner
 and the load sampler as parameters. That injection is the contract: a lane may say WHERE a re-run happens, never what a
-red run means. The four host lanes (`desktop-rust-tests`, `-integration-tests`, `-disk-images`, `-webdav-nextcloud`)
-pass their `nextestLane`'s `contentionRunner` and `LoadPerCore`; `desktop-rust-tests-linux` passes a container-backed
-pair (below).
+red run means. The five host lanes (`desktop-rust-tests`, `-integration-tests`, `-disk-images`, `-webdav-nextcloud`,
+`-transfer-table`) pass their `nextestLane`'s `contentionRunner` and `LoadPerCore`; `desktop-rust-tests-linux` passes a
+container-backed pair (below).
 
 ### A host lane asks cargo once (`rust-test-build.go`)
 
@@ -1806,10 +1806,10 @@ under the listing so nobody reads it as a pass rate.
 
 ## The Rust test scope (`rust-test-scope.go`)
 
-The host Rust test lanes (`desktop-rust-tests`, `-integration-tests`, `-webdav-nextcloud`, `-disk-images`) can run only
-the workspace members a change can affect: the members whose files changed, plus every member that depends on one of
-them, transitively. A `cmdr-webdav` change then runs `cmdr-webdav`, the app, and the few crates above it, never
-`cmdr-index`. The default is unchanged: with nothing set, every lane runs everything.
+The host Rust test lanes (`desktop-rust-tests`, `-integration-tests`, `-webdav-nextcloud`, `-disk-images`,
+`-transfer-table`) can run only the workspace members a change can affect: the members whose files changed, plus every
+member that depends on one of them, transitively. A `cmdr-webdav` change then runs `cmdr-webdav`, the app, and the few
+crates above it, never `cmdr-index`. The default is unchanged: with nothing set, every lane runs everything.
 
 - **Compute**: `--print-rust-test-scope <base-ref>` (`-` reads paths from stdin) prints one line: `all`, `none`, or the
   package names, space-separated. The changed paths are `git diff --name-only --no-renames <base>` (base tree against
@@ -2538,6 +2538,9 @@ cell named anything else compiles, reviews clean, and executes nowhere but by ha
 `smb_scan_uses_oracle_on_hit_skips_stat_pipeline` did exactly that for its whole life, and it was the sole caller of
 `SmbVolume::detach_session_for_test`, the one public-surface widening the `cmdr-smb` extraction sanctioned. A sanctioned
 widening rested on a test nothing executed, and the only thing guarding the convention was a sentence in a module doc.
+
+The write engine's transfer table is named for pairs of drives, so no prefix fits it: the lane takes the cells a landing
+owes by their module (`transferTableSliceAtom`), and `desktop-rust-transfer-table` runs all of them.
 
 What the check reads:
 

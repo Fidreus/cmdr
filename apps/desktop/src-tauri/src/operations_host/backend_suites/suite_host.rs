@@ -19,7 +19,7 @@ pub(crate) fn volume_lookup() -> &'static AppOperationVolumes {
 mod tests {
     use cmdr_fs::volume::host::VolumeHost;
 
-    use super::super::smb_test_support::{APP_DELETES_AT_ONCE, APP_SMB_WIDTH};
+    use super::super::smb_test_support::{APP_ADB_WIDTH, APP_DELETES_AT_ONCE, APP_SMB_WIDTH};
     use super::volume_host;
     use cmdr_drives::testing::one_writer_at_a_time;
 
@@ -33,6 +33,7 @@ mod tests {
 
         let app = volume_host();
         assert_eq!(app.settings().max_concurrent_operations("smb"), APP_SMB_WIDTH);
+        assert_eq!(app.settings().max_concurrent_operations("adb"), APP_ADB_WIDTH);
         assert_eq!(app.settings().max_concurrent_deletes().get(), APP_DELETES_AT_ONCE);
         let built_in = VolumeHost::detached();
         for server in ["sftp", "webdav", "s3", "nfs"] {

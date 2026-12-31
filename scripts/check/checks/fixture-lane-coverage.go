@@ -130,6 +130,9 @@ func fixtureIntegrationFilter(rootDir string) string {
 	for _, f := range laneFixtures {
 		clauses = append(clauses, "test("+f.lanePrefix+")")
 	}
+	// The transfer table's cells are named for a pair of drives rather than for one server, so no
+	// prefix fits them: the ones a landing owes come in by their module.
+	clauses = append(clauses, "test("+transferTableSliceAtom+")")
 	for _, f := range laneFixtures {
 		if rootDir == "" || !backendPackageExists(rootDir, f.backendPackage) {
 			continue

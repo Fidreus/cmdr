@@ -1130,6 +1130,7 @@ jobs:
     uses: ./.github/workflows/rust-fixtures-lane.yml
     with:
       marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['desktop-rust-fixtures'].key }}
+      full-run: ${{ needs.changes.outputs.full == 'true' }}
 
   # Cmdr ships on macOS, but every other lane runs on ubuntu, so the code under
   # `cfg(target_os = "macos")` (FSEvents, AppKit, DiskArbitration, File Provider, TCC, the

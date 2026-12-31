@@ -141,6 +141,7 @@ var rustCargoLanes = map[string]string{
 	"desktop-rust-tests":                "`--workspace` via HostCargoLaneArgs",
 	"nextest-filter-coverage":           "`--workspace` via HostCargoLaneArgs, listing rather than running, so it sees exactly the tests `desktop-rust-tests` does",
 	"desktop-rust-integration-tests":    "`--workspace` via HostCargoLaneArgs, narrowed by a filter expression",
+	"desktop-rust-transfer-table":       "`--workspace` via HostCargoLaneArgs, narrowed to `cmdr-operations`' transfer table",
 	"desktop-rust-webdav-nextcloud":     "`--workspace` via HostCargoLaneArgs, narrowed to one module of `cmdr-webdav`; the cells the shared fixture lane subtracts",
 	"desktop-rust-disk-images":          "`--workspace` via HostCargoLaneArgs, narrowed to the real-image test modules (`cmdr`, `cmdr-drives`, `cmdr-fs`, `cmdr-index`, `cmdr-operations`, and more) and run ignored-only; a targeted macOS lane, not a sweep",
 	"desktop-rust-tests-linux":          "`--workspace` computed for `linux`, since cargo runs in a container",

@@ -57,7 +57,7 @@ func valueAfter(argv []string, flag string) string {
 }
 
 func TestAContentionRerunExecutesTheMainRunsBinariesWithoutAskingCargo(t *testing.T) {
-	for _, opts := range []nextestRunOptions{{}, {RunIgnoredOnly: true}} {
+	for _, opts := range []nextestRunOptions{{}, {RunIgnoredOnly: true}, {RunIgnoredToo: true}} {
 		lane, calls := recordingLane(opts)
 		if _, err := lane.run("test(fixture_)"); err != nil {
 			t.Fatal(err)

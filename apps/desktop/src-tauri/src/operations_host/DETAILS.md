@@ -108,7 +108,8 @@ The transfer cells that need the app around the engine. Every other SMB, NFS, SF
 in `crates/cmdr-operations/tests/backend_suites/` (`crates/cmdr-operations/DETAILS.md` § "The backend suites"), where an
 engine edit runs it without building the app. A new server cell goes there unless it asserts on one of these:
 
-- **A phone.** Virtual MTP (`mtp_*_test.rs`, `rename_merge_mtp_tests.rs`) and the ADB fake (`adb_*_test.rs`), dialed
+- **A phone, dialed as the app does.** (Whether every pair of drive types copies, phones included, is the engine's
+  transfer table: `crates/cmdr-operations/DETAILS.md` § "The transfer table".) Virtual MTP (`mtp_*_test.rs`, `rename_merge_mtp_tests.rs`) and the ADB fake (`adb_*_test.rs`), dialed
   through the app's device providers, with the real registry, the downloads watcher, and the drive index. No Docker, so
   they run in the unit lane.
 - **The registry's routing of a server's `.zip`** (`archive_routing_integration_test.rs`, SMB, SFTP, and WebDAV): a path

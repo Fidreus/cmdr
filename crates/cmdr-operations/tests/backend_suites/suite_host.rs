@@ -32,7 +32,7 @@ use cmdr_operations::host::{OperationVolumes, VolumeAnswer};
 use cmdr_operations::testing::TestOperationLog;
 
 pub(crate) use super::smb_test_support::APP_DELETES_AT_ONCE;
-use super::smb_test_support::APP_SMB_WIDTH;
+use super::smb_test_support::{APP_ADB_WIDTH, APP_SMB_WIDTH};
 
 /// The registry every engine here resolves its volume ids in.
 static VOLUMES: LazyLock<SuiteVolumes> = LazyLock::new(SuiteVolumes::new);
@@ -190,6 +190,7 @@ impl BackendSettings for AppWidths {
     fn max_concurrent_operations(&self, backend: BackendName) -> usize {
         match backend {
             "smb" => smb_concurrency(),
+            "adb" => APP_ADB_WIDTH,
             _ => VolumeHost::detached().settings().max_concurrent_operations(backend),
         }
     }

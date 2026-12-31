@@ -80,6 +80,10 @@ use cmdr_operations as _;
 // Used by `benches/`, a separate compilation unit the lint can't see from here.
 #[cfg(test)]
 use criterion as _;
+//noinspection RsUnusedImport
+// Used by `tests/backend_suites/transfer_table/`, a separate compilation unit too.
+#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
+use cmdr_mtp as _;
 
 mod archive_edit;
 mod attributes;
