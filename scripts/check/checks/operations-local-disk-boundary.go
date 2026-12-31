@@ -35,7 +35,6 @@ var operationsLocalDiskModules = []string{
 	"delete/trash/platform/",
 	"delete/cloud_trash.rs",
 	"scan.rs",
-	"scan_dry_run.rs",
 	"scan_walker.rs",
 	"cancellable.rs",
 	"scan_preview/local.rs",
