@@ -27,9 +27,8 @@ use super::super::Operations;
 use super::super::event_sinks::{CollectorEventSink, OperationEventSink};
 use super::super::state::{ConflictResolutionResponse, WriteOperationState};
 use super::super::types::{
-    ConflictId, ConflictInfo, ConflictResolution, DryRunResult, ScanProgressEvent, WriteCancelledEvent,
-    WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteProgressEvent, WriteSettledEvent,
-    WriteSourceItemDoneEvent,
+    ConflictId, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
 
@@ -153,9 +152,6 @@ impl OperationEventSink for ConflictResponderSink {
     fn emit_source_item_done(&self, e: WriteSourceItemDoneEvent) {
         self.inner.emit_source_item_done(e);
     }
-    fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: DryRunResult) {}
     fn emit_settled(&self, _e: WriteSettledEvent) {}
     fn note_source_landed_clean(&self, source: &cmdr_fs::app_path::AppPath) {
         self.inner.note_source_landed_clean(source);

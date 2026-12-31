@@ -1363,14 +1363,9 @@ export const commands = {
       // Progress update interval in milliseconds (default: 200)
       progressIntervalMs?: number
       conflictResolution?: ConflictResolution
-      /**
-       *  If true, only scan and detect conflicts without executing the operation.
-       *  Returns a DryRunResult with totals and conflicts.
-       */
-      dryRun?: boolean
       // Preview scan ID to reuse cached scan results (from start_scan_preview)
       previewId?: string | null
-      // Maximum number of conflicts to include in DryRunResult (default: 100)
+      // The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
       maxConflictsToShow?: number
       /**
        *  Source filenames already known to conflict at the destination. See
@@ -1425,14 +1420,9 @@ export const commands = {
       // Progress update interval in milliseconds (default: 200)
       progressIntervalMs?: number
       conflictResolution?: ConflictResolution
-      /**
-       *  If true, only scan and detect conflicts without executing the operation.
-       *  Returns a DryRunResult with totals and conflicts.
-       */
-      dryRun?: boolean
       // Preview scan ID to reuse cached scan results (from start_scan_preview)
       previewId?: string | null
-      // Maximum number of conflicts to include in DryRunResult (default: 100)
+      // The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
       maxConflictsToShow?: number
       /**
        *  Source filenames already known to conflict at the destination. See
@@ -9605,7 +9595,6 @@ export const events = {
   dragOutSessionComplete: makeEvent<SessionCompleteEvent>('drag-out-session-complete'),
   dragOutSessionStarted: makeEvent<SessionStartedEvent>('drag-out-session-started'),
   dragPayloadKind: makeEvent<DragPayloadKindEvent>('drag-payload-kind'),
-  dryRunComplete: makeEvent<DryRunResult>('dry-run-complete'),
   errorReportAutoSent: makeEvent<ErrorReportAutoSent>('error-report-auto-sent'),
   executeCommand: makeEvent<ExecuteCommand>('execute-command'),
   focusAbout: makeEvent<FocusAbout>('focus-about'),
@@ -9707,12 +9696,10 @@ export const events = {
   revealNotShown: makeEvent<RevealNotShown>('reveal-not-shown'),
   revealPath: makeEvent<RevealPath>('reveal-path'),
   revealTabsDropped: makeEvent<RevealTabsDropped>('reveal-tabs-dropped'),
-  scanConflict: makeEvent<ConflictInfo>('scan-conflict'),
   scanPreviewCancelled: makeEvent<ScanPreviewCancelledEvent>('scan-preview-cancelled'),
   scanPreviewComplete: makeEvent<ScanPreviewCompleteEvent>('scan-preview-complete'),
   scanPreviewError: makeEvent<ScanPreviewErrorEvent>('scan-preview-error'),
   scanPreviewProgress: makeEvent<ScanPreviewProgressEvent>('scan-preview-progress'),
-  scanProgress: makeEvent<ScanProgressEvent>('scan-progress'),
   searchCancelled: makeEvent<SearchCancelledEvent>('search-cancelled'),
   searchComplete: makeEvent<SearchCompleteEvent>('search-complete'),
   searchError: makeEvent<SearchErrorEvent>('search-error'),
@@ -13572,22 +13559,6 @@ export type ConflictFileInfo = {
  */
 export type ConflictId = number
 
-// Detailed information about a single conflict.
-export type ConflictInfo = {
-  sourcePath: string
-  destinationPath: string
-  // In bytes.
-  sourceSize: number
-  // In bytes.
-  destinationSize: number
-  // Unix timestamp in seconds.
-  sourceModified: number | null
-  // Unix timestamp in seconds.
-  destinationModified: number | null
-  destinationIsNewer: boolean
-  isDirectory: boolean
-}
-
 /**
  *  Where the `operation-conflict` preview copies from and to. Every name below
  *  exists in BOTH folders, as the kinds its field names, so copying `from_dir/<name>`
@@ -15213,19 +15184,6 @@ export type DropSource = {
    *  link's address.
    */
   pageUrl: string | null
-}
-
-// Result of a dry-run operation.
-export type DryRunResult = {
-  operationId: string
-  operationType: WriteOperationType
-  filesTotal: number
-  bytesTotal: number
-  conflictsTotal: number
-  // Sampled subset (max 200 for large sets).
-  conflicts: ConflictInfo[]
-  // True if `conflicts` is a sample (`conflicts_total > conflicts.len()`).
-  conflictsSampled: boolean
 }
 
 /**
@@ -28063,17 +28021,6 @@ export type ScanPreviewStartResult = {
   previewId: string
 }
 
-// Progress event during scanning phase (emitted in dry-run mode).
-export type ScanProgressEvent = {
-  operationId: string
-  operationType: WriteOperationType
-  filesFound: number
-  bytesFound: number
-  conflictsFound: number
-  // For activity indication.
-  currentPath: string | null
-}
-
 /**
  *  What kind of run a scan is, decided by the backend at the scan-start funnel
  *  and shipped to the frontend so the UI never has to guess from the calibration
@@ -37270,14 +37217,9 @@ export type WriteOperationConfig = {
   // Progress update interval in milliseconds (default: 200)
   progressIntervalMs?: number
   conflictResolution?: ConflictResolution
-  /**
-   *  If true, only scan and detect conflicts without executing the operation.
-   *  Returns a DryRunResult with totals and conflicts.
-   */
-  dryRun?: boolean
   // Preview scan ID to reuse cached scan results (from start_scan_preview)
   previewId?: string | null
-  // Maximum number of conflicts to include in DryRunResult (default: 100)
+  // The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
   maxConflictsToShow?: number
   /**
    *  Source filenames already known to conflict at the destination. See

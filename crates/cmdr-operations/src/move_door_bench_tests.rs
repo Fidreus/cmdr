@@ -29,9 +29,8 @@ use super::conflict_slot::ArmedConflict;
 use super::event_sinks::OperationEventSink;
 use super::testing::{TestOperationLog, TestOperations, app_path_of, app_paths_of};
 use super::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent,
-    WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteProgressEvent, WriteSettledEvent,
-    WriteSourceItemDoneEvent,
+    VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
+    WriteOperationConfig, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
 /// One run's start wall time and the `StartClock` lap that ends the start (when the door has one).
@@ -104,9 +103,6 @@ impl OperationEventSink for Settles {
     fn emit_conflict(&self, _event: ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
     fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     fn emit_settled(&self, _event: WriteSettledEvent) {
         *self.0.lock_ignore_poison() = true;
     }

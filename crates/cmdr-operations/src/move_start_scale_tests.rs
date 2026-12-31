@@ -27,8 +27,8 @@ use super::conflict_slot::ArmedConflict;
 use super::event_sinks::OperationEventSink;
 use super::testing::{TestOperationLog, TestOperations, app_path_of, app_paths_of};
 use super::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteOperationConfig, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig,
+    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
 fn file_count() -> usize {
@@ -116,9 +116,6 @@ impl OperationEventSink for Timings {
         let _ = self.first_item_done.set(self.start.elapsed());
         self.items_done.fetch_add(1, Ordering::Relaxed);
     }
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     fn emit_settled(&self, _event: WriteSettledEvent) {
         let _ = self.settled.set(self.start.elapsed());
     }

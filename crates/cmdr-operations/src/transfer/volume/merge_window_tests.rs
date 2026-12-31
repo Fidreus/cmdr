@@ -34,8 +34,8 @@ use std::time::Instant;
 
 use crate::outage_slot::OutagePolicy;
 use crate::types::{
-    ConflictResolution, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::ConnectionState;
@@ -538,9 +538,6 @@ async fn a_rolled_back_wide_window_copy_leaves_no_directory_it_created() {
             self.inner.emit_conflict_resolved(e);
         }
         fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-        fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-        fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-        fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
     }
 
     let (source, _) = make_volumes();

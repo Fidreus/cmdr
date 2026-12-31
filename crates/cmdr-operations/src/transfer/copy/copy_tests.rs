@@ -779,15 +779,6 @@ impl OperationEventSink for StopTheReversalSink {
     fn emit_source_item_done(&self, e: WriteSourceItemDoneEvent) {
         self.inner.emit_source_item_done(e);
     }
-    fn emit_scan_progress(&self, e: crate::types::ScanProgressEvent) {
-        self.inner.emit_scan_progress(e);
-    }
-    fn emit_scan_conflict(&self, c: crate::types::ConflictInfo) {
-        self.inner.emit_scan_conflict(c);
-    }
-    fn emit_dry_run_complete(&self, r: crate::types::DryRunResult) {
-        self.inner.emit_dry_run_complete(r);
-    }
 }
 
 /// The scanned-dirs pass runs AFTER the per-file loop, so "Paused" is already on

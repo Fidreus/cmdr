@@ -17,8 +17,8 @@ use super::*;
 use crate::event_sinks::OperationEventSink;
 use crate::testing::TestOperations;
 use crate::types::{
-    ConflictInfo, ConflictResolution, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent,
-    WriteConflictResolvedEvent, WriteErrorEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 use cmdr_fs::app_path;
 use std::path::{Path, PathBuf};
@@ -65,9 +65,6 @@ impl OperationEventSink for PauseAfterTheFirstPrompt {
     fn emit_source_item_done(&self, e: WriteSourceItemDoneEvent) {
         self.responder.emit_source_item_done(e);
     }
-    fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: DryRunResult) {}
     fn emit_settled(&self, _e: WriteSettledEvent) {}
 }
 

@@ -687,9 +687,6 @@ impl OperationEventSink for ByteWatchSink {
     fn emit_conflict(&self, event: crate::ArmedConflict) {}
     fn emit_conflict_resolved(&self, event: crate::types::WriteConflictResolvedEvent) {}
     fn emit_source_item_done(&self, event: crate::types::WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, event: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, conflict: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, result: crate::types::DryRunResult) {}
     fn emit_settled(&self, event: crate::types::WriteSettledEvent) {}
 }
 

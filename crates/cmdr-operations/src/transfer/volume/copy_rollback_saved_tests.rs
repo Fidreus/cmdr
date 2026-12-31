@@ -56,9 +56,6 @@ impl OperationEventSink for SavesThenRollsBack {
     fn emit_conflict_resolved(&self, e: WriteConflictResolvedEvent) {
         self.inner.emit_conflict_resolved(e);
     }
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// Copies `/album` (with `one.txt` and `two.txt`), `/a.txt`, `/b.txt`, and `/z.txt` onto `dest`, and

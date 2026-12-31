@@ -55,9 +55,6 @@ impl OperationEventSink for RollbackAfterFirstFileSink {
         self.inner.emit_conflict_resolved(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// Rollback of a directory source that MERGED into a pre-existing destination
@@ -388,9 +385,6 @@ impl OperationEventSink for TripIntentOnFirstByteSink {
         self.inner.emit_conflict_resolved(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// Builds a source dir with `n` files plus a pre-populated dest dir of the SAME
@@ -620,9 +614,6 @@ impl OperationEventSink for TripIntentAtFilesDoneSink {
         self.inner.emit_conflict_resolved(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// ROLLBACK-invariant, file→file RENAME cell (volume copy): a source file

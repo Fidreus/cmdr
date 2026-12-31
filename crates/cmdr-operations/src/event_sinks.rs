@@ -14,15 +14,14 @@ use cmdr_operation_log::types::OperationId;
 use super::host::ExpectedTotals;
 pub(crate) use super::host::SinkDecorator;
 pub use super::host::{OperationEventSink, ScanPreviewEventSink};
-#[cfg(any(test, feature = "testing"))]
-use super::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictEvent,
-    WriteConflictResolvedEvent, WriteLockedSourcesEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
-    WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
-};
 #[cfg(test)]
 use super::types::{
     ScanPreviewCancelledEvent, ScanPreviewCompleteEvent, ScanPreviewErrorEvent, ScanPreviewProgressEvent,
+};
+#[cfg(any(test, feature = "testing"))]
+use super::types::{
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictEvent, WriteConflictResolvedEvent, WriteLockedSourcesEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
 };
 use super::types::{WriteErrorEvent, WriteOperationError, WriteOperationType, WriteProgressEvent};
 
@@ -208,9 +207,6 @@ pub struct CollectorEventSink {
     pub errors: std::sync::Mutex<Vec<WriteErrorEvent>>,
     pub conflicts: std::sync::Mutex<Vec<WriteConflictEvent>>,
     pub conflicts_resolved: std::sync::Mutex<Vec<WriteConflictResolvedEvent>>,
-    pub scan_progress: std::sync::Mutex<Vec<ScanProgressEvent>>,
-    pub scan_conflicts: std::sync::Mutex<Vec<ConflictInfo>>,
-    pub dry_run: std::sync::Mutex<Vec<DryRunResult>>,
     pub settled: std::sync::Mutex<Vec<WriteSettledEvent>>,
     pub source_items_done: std::sync::Mutex<Vec<WriteSourceItemDoneEvent>>,
     pub sources_gone: std::sync::Mutex<Vec<WriteSourcesGoneEvent>>,
@@ -263,9 +259,6 @@ impl CollectorEventSink {
             errors: std::sync::Mutex::new(Vec::new()),
             conflicts: std::sync::Mutex::new(Vec::new()),
             conflicts_resolved: std::sync::Mutex::new(Vec::new()),
-            scan_progress: std::sync::Mutex::new(Vec::new()),
-            scan_conflicts: std::sync::Mutex::new(Vec::new()),
-            dry_run: std::sync::Mutex::new(Vec::new()),
             settled: std::sync::Mutex::new(Vec::new()),
             source_items_done: std::sync::Mutex::new(Vec::new()),
             sources_gone: std::sync::Mutex::new(Vec::new()),
@@ -315,15 +308,6 @@ impl OperationEventSink for CollectorEventSink {
     }
     fn emit_unopenable_archive(&self, event: WriteUnopenableArchiveEvent) {
         self.unopenable_archives.lock_ignore_poison().push(event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.scan_progress.lock_ignore_poison().push(event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.scan_conflicts.lock_ignore_poison().push(conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.dry_run.lock_ignore_poison().push(result);
     }
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.settled.lock_ignore_poison().push(event);

@@ -470,14 +470,10 @@ pub struct WriteOperationConfig {
     pub progress_interval_ms: u64,
     #[serde(default)]
     pub conflict_resolution: ConflictResolution,
-    /// If true, only scan and detect conflicts without executing the operation.
-    /// Returns a DryRunResult with totals and conflicts.
-    #[serde(default)]
-    pub dry_run: bool,
     /// Preview scan ID to reuse cached scan results (from start_scan_preview)
     #[serde(default)]
     pub preview_id: Option<String>,
-    /// Maximum number of conflicts to include in DryRunResult (default: 100)
+    /// The "Maximum conflicts to show" setting (default: 100). Nothing reads it.
     #[serde(default = "default_max_conflicts_to_show")]
     pub max_conflicts_to_show: usize,
     /// Source filenames already known to conflict at the destination. See
@@ -540,7 +536,6 @@ impl Default for WriteOperationConfig {
         Self {
             progress_interval_ms: default_progress_interval(),
             conflict_resolution: ConflictResolution::Stop,
-            dry_run: false,
             preview_id: None,
             max_conflicts_to_show: default_max_conflicts_to_show(),
             pre_known_conflicts: Vec::new(),

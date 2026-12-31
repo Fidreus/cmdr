@@ -17,9 +17,8 @@ use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::state::{ConflictResolutionResponse, WriteOperationState};
 use crate::testing::TestOperations;
 use crate::types::{
-    ConflictInfo, ConflictResolution, DryRunResult, ScanProgressEvent, TransferWaitReason, WriteCancelledEvent,
-    WriteCompleteEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationPhase, WriteOperationType,
-    WriteProgressEvent, WriteSourceItemDoneEvent,
+    ConflictResolution, TransferWaitReason, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
+    WriteOperationConfig, WriteOperationPhase, WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
 use std::fs;
@@ -77,9 +76,6 @@ impl OperationEventSink for AnswerOnConflictSink {
         self.inner.emit_error(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: DryRunResult) {}
 }
 
 /// THE PIN: with the sender stored before the emit, a responder answering

@@ -13,8 +13,7 @@ use super::super::target_binding::TargetExpectation;
 use super::super::transfer::volume::failed_path_text;
 use super::super::transfer::volume_outage::OutageAnnounce;
 use super::super::types::{
-    DryRunResult, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
-    WriteProgressEvent,
+    WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent,
 };
 use super::completed::{emit_deleted, emit_stopped};
 use super::entry_stop::EntryStop;
@@ -377,20 +376,6 @@ pub(super) async fn delete_volume_files_with_progress_probed(
         )
         .with_scan_meta(None, dirs_count, None),
     );
-
-    // Handle dry-run mode
-    if config.dry_run {
-        events.emit_dry_run_complete(DryRunResult {
-            operation_id: operation_id.to_string(),
-            operation_type: WriteOperationType::Delete,
-            files_total: file_count,
-            bytes_total: total_bytes,
-            conflicts_total: 0,
-            conflicts: Vec::new(),
-            conflicts_sampled: false,
-        });
-        return Ok(());
-    }
 
     // The walk asked each directory's device as it went; the mount table, read
     // once more right before anything is removed, also names a drive mounted

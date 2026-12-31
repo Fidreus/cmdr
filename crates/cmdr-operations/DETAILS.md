@@ -228,16 +228,16 @@ The full top-level inventory is here:
   its own lives next to that subject (`overwrite_tests.rs`, `ledger_tests.rs`, `delete/delete_cancel_tests.rs`).
 - **The scan is four files, and only one of them knows what a write operation is.** `scan_walker.rs` holds the shared
   local-FS walk (`WalkContext`, `walk_dir_recursive`, `walk_sources_with_per_path`, and the hardlink dedup): one
-  descent, parameterized by callbacks, so the copy scan, the delete scan, and the dry run share a symlink stance, cancel
-  checkpoints, and the authoritative-listing fast path. It leaves out a link back up its own path that an OS-mounted
-  share lists as a folder, and tells the caller (`on_hidden_loop`, `ScanResult::loops_left_out`): a copy or move counts
-  it as skipped, a delete refuses (`crates/cmdr-fs/DETAILS.md` § "Hidden loops on an OS mount"). It names no operation
-  type. `scan.rs` turns a local walk into totals (`scan_sources`); `scan_oracle.rs` totals one subtree on any volume
+  descent, parameterized by callbacks, so the copy scan and the delete scan share a symlink stance, cancel checkpoints,
+  and the authoritative-listing fast path. It leaves out a link back up its own path that an OS-mounted share lists as a
+  folder, and tells the caller (`on_hidden_loop`, `ScanResult::loops_left_out`): a copy or move counts it as skipped, a
+  delete refuses (`crates/cmdr-fs/DETAILS.md` § "Hidden loops on an OS mount"). It names no operation type. `scan.rs`
+  turns a local walk into totals (`scan_sources`); `scan_oracle.rs` totals one subtree on any volume
   (`scan_subtree_with_oracle`). `scan_source_tracker.rs` is the per-TOP-LEVEL-source bookkeeping over a flat result
   (`SourceItemTracker`, `FileVerdict`, `top_level_source_path`), which is what makes `source_item_done` fire once per
-  source rather than once per file. `scan_dry_run.rs` is the preview that writes nothing. They're flat siblings rather
-  than a `scan/` directory, matching `scan_preview.rs` / `scan_cache.rs` / `scan_bridge.rs` / `scan_watchdog.rs` — and
-  because `pub(super)` here means "visible to `cmdr-operations`", which a directory would silently narrow.
+  source rather than once per file. They're flat siblings rather than a `scan/` directory, matching `scan_preview.rs` /
+  `scan_cache.rs` / `scan_bridge.rs` / `scan_watchdog.rs` — and because `pub(super)` here means "visible to
+  `cmdr-operations`", which a directory would silently narrow.
 
   The one thing the walk carries for a caller that isn't a write operation: `WalkContext::online_only`, an
   `OnlineOnlyWatch` the delete confirmation's preview arms when its sources reach into a cloud drive. It answers whether
@@ -250,11 +250,11 @@ The full top-level inventory is here:
   and serves them through `getxattr`, so the metadata copy already carries them, and walking `._name` too landed it on
   APFS as a stray 4,096-byte hidden file. Only a LISTED entry is filtered, never a selected source, and only when its
   sibling exists (an orphan is nobody's xattrs, so it copies). Because the filter sits in the walk, counts, bytes, the
-  preview, and the copy agree. `scan_dry_run.rs` applies the same rule, and the cross-FS move's sweep doesn't count a
-  kept item's sidecar as an arrival. Deleting the owner removes its sidecar in the kernel, so the sweep never touches
-  one. The volume engine does the same for a local source through `Volume::list_directory_as_source`
-  (`src/transfer/volume/DETAILS.md` § "A source is listed as a source", which also notes the same-FS merge-move edge).
-  The rule, the kernel sources it mirrors, and why APFS and Linux never skip: `crates/cmdr-fs/src/apple_double.rs`.
+  preview, and the copy agree. The cross-FS move's sweep doesn't count a kept item's sidecar as an arrival. Deleting the
+  owner removes its sidecar in the kernel, so the sweep never touches one. The volume engine does the same for a local
+  source through `Volume::list_directory_as_source` (`src/transfer/volume/DETAILS.md` § "A source is listed as a
+  source", which also notes the same-FS merge-move edge). The rule, the kernel sources it mirrors, and why APFS and
+  Linux never skip: `crates/cmdr-fs/src/apple_double.rs`.
 
 - Scan and preview: `scan.rs`, `scan_preview.rs` (the lifecycle API, with its two workers in `scan_preview/local.rs` and
   `scan_preview/volume.rs`, and `src/scan_preview/name_tally.rs`, a transfer walk's count of the names Windows can't
@@ -1806,10 +1806,9 @@ with it, everything else is done, and the completion names the item and says why
 - **Picked itself for a copy, a move, or a compress, a lone unreachable item is refused as what it is**
   (`ItemOutOfReach`), ❌ never as missing. Asked only once a start found it missing (`source_entry.rs::refuse_missing`,
   `or_picked_out_of_reach`, `or_missing_out_of_reach` after a preview), so a pick that's there costs nothing.
-- **Still not covered**: the engine's own dry run, which no dialog asks for, counts the reachable file of a pair twice.
-  A rename or a copy into a zip of a lone unreachable item says it isn't there. A delete that ends on a folder that
-  stayed for another reason doesn't name the items out of reach (the error event has no field for them); its message
-  says only that Cmdr deleted what it could.
+- **Still not covered**: a rename or a copy into a zip of a lone unreachable item says it isn't there. A delete that
+  ends on a folder that stayed for another reason doesn't name the items out of reach (the error event has no field for
+  them); its message says only that Cmdr deleted what it could.
 - Cells: `twin_names_tests.rs` (each start, over a pretended listing), `deep_twins_tests.rs` and
   `synchronize/look_alike_tests.rs` (each engine, over `cmdr_fs::testing::PlayedTwin`, a folder that really lists it)
   and, hand-run over a real mount, `mounted_twins_test.rs`.
@@ -2306,7 +2305,6 @@ Pinned by `start_answers_tests.rs` (both engines, end to end), `reversibility_te
   search-snapshot purge). Every engine emits one `source_item_done` per item (`OperationEventSink`), the volume ones
   included; the app's sink sends them a frame's worth per event (`apps/desktop/src-tauri/src/host_wiring/DETAILS.md` §
   "Batched per-item events"). See [Per-source outcomes](#per-source-outcomes).
-- **`dry-run-complete`**: `config.dry_run == true` (returns `DryRunResult`)
 - **`scan-preview-progress`**: During `start_scan_preview`
 - **`scan-preview-complete`**: Preview scan finished
 - **`scan-preview-error`**: Preview scan failed

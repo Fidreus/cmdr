@@ -12,7 +12,7 @@ use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::state::{CachedScanResult, ConflictResolutionResponse, FileInfo};
 use crate::testing::TestOperations;
-use crate::types::{ConflictInfo, DryRunResult, ScanProgressEvent, WriteConflictResolvedEvent, WriteSettledEvent};
+use crate::types::{WriteConflictResolvedEvent, WriteSettledEvent};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::CopyScanResult;
 
@@ -62,9 +62,6 @@ impl OperationEventSink for AnswerOverwrite {
         self.inner.emit_settled(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: DryRunResult) {}
 }
 
 /// A batch whose FIRST item overwrites the user's file and whose SECOND one

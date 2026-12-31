@@ -22,10 +22,9 @@ use super::terminal_effects::{self, AppTerminalEffects};
 use crate::operations_host::wire;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{
-    ArmedConflict, ConflictInfo, DryRunResult, OperationEventSink, ScanProgressEvent, WriteCancelledEvent,
-    WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent,
-    WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent, WriteSourcesGoneEvent,
-    WriteUnopenableArchiveEvent,
+    ArmedConflict, OperationEventSink, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    WriteSourceItemsDoneEvent, WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
 };
 
 /// Logs a terminal event that didn't go out: the frontend's view then waits for an ending that
@@ -150,18 +149,6 @@ impl OperationEventSink for TauriEventSink {
         self.flush_items();
         let _ = wire::WriteUnopenableArchive(event).emit(&self.app);
         cmdr_ui_state::terminal_ops::note(None);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.flush_items();
-        let _ = wire::ScanProgress(event).emit(&self.app);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.flush_items();
-        let _ = wire::ScanConflict(conflict).emit(&self.app);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.flush_items();
-        let _ = wire::DryRunComplete(result).emit(&self.app);
     }
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.flush_items();

@@ -18,9 +18,9 @@ use crate::conflict_slot::ArmedConflict;
 use crate::host::OperationEventSink;
 use crate::transfer::volume::messages::SETTLED_TWICE;
 use crate::types::{
-    ConflictInfo, ConflictResolution, DryRunResult, LockedSourcesAnswer, ScanProgressEvent, SourcesGoneNext,
-    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourcesGoneEvent,
+    ConflictResolution, LockedSourcesAnswer, SourcesGoneNext, WriteCancelledEvent, WriteCompleteEvent,
+    WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent, WriteSourcesGoneEvent,
 };
 
 /// Every event a step's operation emitted that a replay compares, as JSON
@@ -182,9 +182,6 @@ impl OperationEventSink for StepSink {
             );
         }
     }
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.log.record("write-settled", &event);
         self.settles.send_modify(|count| *count += 1);

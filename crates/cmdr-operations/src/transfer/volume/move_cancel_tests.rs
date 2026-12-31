@@ -202,9 +202,6 @@ async fn a_cancel_while_copying_never_says_it_was_removing_the_originals() {
         }
         fn emit_conflict(&self, _e: crate::ArmedConflict) {}
         fn emit_conflict_resolved(&self, _e: crate::types::WriteConflictResolvedEvent) {}
-        fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-        fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-        fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
     }
 
     let engine = TestOperations::new();
@@ -288,9 +285,6 @@ async fn a_cancel_inside_a_folder_says_that_its_files_are_still_in_their_old_pla
         }
         fn emit_conflict(&self, _e: crate::ArmedConflict) {}
         fn emit_conflict_resolved(&self, _e: crate::types::WriteConflictResolvedEvent) {}
-        fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-        fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-        fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
     }
 
     const FILES: usize = 100;

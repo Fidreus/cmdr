@@ -5,8 +5,8 @@ use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use crate::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
 use std::path::PathBuf;
@@ -52,9 +52,6 @@ impl OperationEventSink for AnsweringSink {
         self.inner.emit_error(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: DryRunResult) {}
 }
 
 fn state() -> Arc<WriteOperationState> {

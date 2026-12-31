@@ -20,9 +20,8 @@ use std::time::Duration;
 use super::super::event_sinks::{CollectorEventSink, OperationEventSink};
 use super::super::state::{ConflictResolutionResponse, OperationIntent, WriteOperationState};
 use super::super::types::{
-    ConflictInfo, ConflictResolution, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent,
-    WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationPhase, WriteProgressEvent,
-    WriteSettledEvent, WriteSourceItemDoneEvent,
+    ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
+    WriteOperationConfig, WriteOperationPhase, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 use super::copy::copy_files_with_progress_inner;
 use crate::host::testing::{FakeVolumes, scratch_disk_root};
@@ -93,9 +92,6 @@ impl OperationEventSink for AnswerThenRollBack {
         self.inner.emit_settled(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: DryRunResult) {}
 }
 
 #[test]

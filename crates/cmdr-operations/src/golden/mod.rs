@@ -34,9 +34,9 @@ pub use scenarios::{Scenario, Sides, VOLUME_GOLDENS, VolumeWorld, World};
 use crate::conflict_slot::ArmedConflict;
 use crate::host::OperationEventSink;
 use crate::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
-    WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent,
+    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourcesGoneEvent,
+    WriteUnopenableArchiveEvent,
 };
 
 // ── The recording sink ───────────────────────────────────────────────
@@ -95,13 +95,6 @@ impl OperationEventSink for TraceSink {
     }
     fn emit_unopenable_archive(&self, event: WriteUnopenableArchiveEvent) {
         self.record("write-unopenable-archive", &event);
-    }
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.record("scan-conflict", &conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.record("dry-run-complete", &result);
     }
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.record("write-settled", &event);

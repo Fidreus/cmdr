@@ -5,7 +5,7 @@
 //! `loop -> ..` reads as an ordinary folder, and a walk goes into it lap after lap until the
 //! path gets too long or the server runs out of links (#2224). Every walk over OS paths
 //! asks here before it goes into a folder: `dir_read`'s, and the write engine's
-//! (`cmdr-operations` `scan_walker.rs`, `scan_dry_run.rs`). `volume::link_walk` answers the
+//! (`cmdr-operations` `scan_walker.rs`). `volume::link_walk` answers the
 //! same question for a walk over a `Volume`.
 //!
 //! **A folder is left out only on proof**, ❌ never on a repeated id alone: a share that spans

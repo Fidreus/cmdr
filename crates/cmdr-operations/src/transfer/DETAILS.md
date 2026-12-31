@@ -26,7 +26,7 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   move renames a whole subtree per call, so on a small move the entire loop fits inside that window. The move's reversal
   is `MoveTransaction::rollback` (per-item recheck, non-clobbering restore) and the engine returns `Cancelled`, so the
   wrapper journals the op canceled rather than done. Pinned by
-  `move_interruption_tests.rs::a_rollback_clicked_as_the_last_item_lands_puts_the_move_back`. Pre-flight scan, dry-run,
+  `move_interruption_tests.rs::a_rollback_clicked_as_the_last_item_lands_puts_the_move_back`. Pre-flight scan,
   disk-space, and bulk-skip filtering stay OUTSIDE the driver, in `copy/mod.rs`.
 - **`move_op/` splits the local move by engine**: `preflight.rs` reads each source once (`../preflight.rs`, plus the
   self-landing probe and the lock) and `dispatch.rs` picks between the engines on `shares_filesystem` (`move_gathered`:
@@ -1025,24 +1025,24 @@ made such a link a clash with itself, and an Overwrite took it. `proven_id` is t
 batch (`routing::landings_on_a_source`, the leaf check). `file_sameness`, asked once per file on every copy, keeps
 following only. Pinned by `../local_clash_tests.rs` and `../validation_identity_tests.rs`.
 
-**A move counts one case less** (`validation_identity.rs::is_already_in_place`, its dry run included): a link meeting
-what it leads to, or the file or folder meeting a link to it, is two entries, so it's a clash like any other. A link
-then stays and is counted (§ "A link never replaces what it leads to"), and a file goes home over the link left in its
-place; "already there" said both had moved and did nothing. A copy still duplicates there. The dialog's pre-flight can't
-know which it is, so it lists no clash and the move asks when it gets there.
+**A move counts one case less** (`validation_identity.rs::is_already_in_place`): a link meeting what it leads to, or the
+file or folder meeting a link to it, is two entries, so it's a clash like any other. A link then stays and is counted (§
+"A link never replaces what it leads to"), and a file goes home over the link left in its place; "already there" said
+both had moved and did nothing. A copy still duplicates there. The dialog's pre-flight can't know which it is, so it
+lists no clash and the move asks when it gets there.
 
 **Only a PROVEN `Same` is a self-collision; `Unknown` is a name clash that asks** (a filesystem whose ids read as zero,
 some SMB servers; never macOS, Linux, or a Windows local disk). Every top-level site asks `lands_on_itself` (copy's
-duplicate, move's already-in-place through `is_already_in_place`, the dry run, free space,
-`routing::landings_on_a_source`), so the preview and the engine agree but for that one case. Then a replace the person
-picks refuses with `CantTellIfSameFile` before anything is written: copy's per-file guard (`copy/single_item.rs`, asked
-only of the name that was TAKEN, since a Keep-both landing is this copy's own placeholder), move's same-type overwrite
-(`move_op::refuse_if_cant_tell`, plus the cross-FS landing, which asks of the ORIGINAL source because the staged copy is
-a new node), and a move of a folder onto a folder of its name, refused up front since folders merge without a question
-and a self-merge walks a tree into itself. A folder and a file are never one node, so `file_sameness` answers that pair
-`Different` with no ids. ❌ Never a skip, which reported the person's Overwrite as done (#1291). Pinned by
-`copy/overwrite_identity_tests.rs` and `unknown_identity_tests.rs`, which run on every OS. (`rename/` answers a narrower
-question with `symlink_metadata` because it must treat a symlink as its own entry; the two are deliberately different.)
+duplicate, move's already-in-place through `is_already_in_place`, free space, `routing::landings_on_a_source`), so the
+preview and the engine agree but for that one case. Then a replace the person picks refuses with `CantTellIfSameFile`
+before anything is written: copy's per-file guard (`copy/single_item.rs`, asked only of the name that was TAKEN, since a
+Keep-both landing is this copy's own placeholder), move's same-type overwrite (`move_op::refuse_if_cant_tell`, plus the
+cross-FS landing, which asks of the ORIGINAL source because the staged copy is a new node), and a move of a folder onto
+a folder of its name, refused up front since folders merge without a question and a self-merge walks a tree into itself.
+A folder and a file are never one node, so `file_sameness` answers that pair `Different` with no ids. ❌ Never a skip,
+which reported the person's Overwrite as done (#1291). Pinned by `copy/overwrite_identity_tests.rs` and
+`unknown_identity_tests.rs`, which run on every OS. (`rename/` answers a narrower question with `symlink_metadata`
+because it must treat a symlink as its own entry; the two are deliberately different.)
 
 **The guard and the identity rule are one change, and a self-collision never reaches the conflict machinery.** An
 operation-level lexical verdict (`source.parent() == destination`) answers the wrong question at the wrong altitude: it
@@ -1109,11 +1109,6 @@ three backends and every test double for a question one place can answer. That o
 and `lands_on_itself`'s file ids, everything else to the cross-volume engine and `is_the_same_item`'s one volume, same
 parent, folded leaf. The filter is inert when the caller sends no `source_paths`, which is the pre-`sourceVolumeId`
 name-only shape.
-
-**A dry run answers it too**, per top-level source in `scan.rs::dry_run_scan_internal`: a self-colliding subtree lands
-under a name nobody holds, so nothing in it can clash and the walk carries a `lands_on_itself` flag that suppresses both
-conflict checks. Its files and bytes still count, the same way both engines count a self-colliding item in
-`files_processed`. No production frontend caller sets `dryRun` today; it's reachable over IPC and MCP.
 
 **Rollback needs nothing new, and is pinned anyway.** A duplicate is entirely the operation's own work: `created_files`
 / `created_dirs` hold only paths it created, so rolling back removes `photo (1).jpg` and can never reach the original.
@@ -1480,8 +1475,8 @@ only proves SOMETHING was journaled, not that the right paths were, so it wouldn
 pasting `/a/docs` (a self-collision) and `/b/docs` into `/a` lands both in `/a/docs (1)/`, merged. That's the same
 answer the engine already gives for `/a/docs` + `/b/docs` into `/c`, and `/a/docs` itself is untouched either way.
 
-Pinned by `self_collision_tests.rs` (both engines, plus the `Overwrite` and apply-to-all-latch data-safety cases), by
-`commands/file_system/volume_copy.rs`'s own tests for the pre-flight filter, and by `scan_tests.rs` for the dry run.
+Pinned by `self_collision_tests.rs` (both engines, plus the `Overwrite` and apply-to-all-latch data-safety cases) and by
+`commands/file_system/volume_copy.rs`'s own tests for the pre-flight filter.
 
 ### Local copies stage
 

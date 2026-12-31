@@ -24,7 +24,6 @@ use super::super::host::OperationErrorReport;
 use super::super::ledger::CopyTransaction;
 use super::super::not_sure::list_local;
 use super::super::scan::scan_sources;
-use super::super::scan_dry_run::handle_dry_run;
 use super::super::scan_source_tracker::{FileVerdict, SourceItemTracker, top_level_source_path};
 use super::super::state::{OperationIntent, WriteOperationState};
 use super::super::transfer_sides::transfer_stop_event;
@@ -88,22 +87,6 @@ pub(crate) fn copy_files_with_progress_inner(
     let mut dir_remap: HashMap<PathBuf, PathBuf> = HashMap::new();
     let before = BeforeFirstFile::new(events, operation_id, state);
 
-    // Handle dry-run mode
-    if handle_dry_run(
-        config.dry_run,
-        sources,
-        destination,
-        state,
-        events,
-        operation_id,
-        WriteOperationType::Copy,
-        state.progress_interval,
-        config.max_conflicts_to_show,
-    )
-    .map_err(|e| before.ended(e))?
-    {
-        return Ok(());
-    }
     crate::journal::record_local_ways(state.scope(), sources.iter().map(PathBuf::as_path), destination);
 
     // Phase 1: Scan (or reuse cached preview results)

@@ -19,9 +19,9 @@ use crate::operation_intent::OperationIntent;
 use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
 use crate::types::{
-    ConflictInfo, ConflictResolution, DryRunResult, ScanProgressEvent, TransferLeaves, WriteCancelledEvent,
-    WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationError,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    ConflictResolution, TransferLeaves, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
@@ -175,15 +175,6 @@ impl OperationEventSink for InterruptAfterFirstItem {
     }
     fn emit_conflict_resolved(&self, e: WriteConflictResolvedEvent) {
         self.inner.emit_conflict_resolved(e);
-    }
-    fn emit_scan_progress(&self, e: ScanProgressEvent) {
-        self.inner.emit_scan_progress(e);
-    }
-    fn emit_scan_conflict(&self, c: ConflictInfo) {
-        self.inner.emit_scan_conflict(c);
-    }
-    fn emit_dry_run_complete(&self, r: DryRunResult) {
-        self.inner.emit_dry_run_complete(r);
     }
     fn emit_settled(&self, e: WriteSettledEvent) {
         self.inner.emit_settled(e);

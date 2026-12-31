@@ -988,8 +988,8 @@ link never leads back up its own path"), the compress plan's walk (`archive_edit
 fulfillment (`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`). A walk over OS paths asks
 `dir_read::hidden_loops`, below: `dir_read::walk` and `walk_sizes` (Calculate size, the local volumes' copy scan, a copy
 into a zip, the Downloads watcher), and `cmdr-operations`' `scan_walker.rs` (the local copy, move, and delete scans and
-every local preview), `scan_dry_run.rs`, `locked_sources.rs`, and `carried_protected.rs`. A walk that changes what it
-finds through a `Volume` over a local path asks `crates/cmdr-operations/src/mounted_walk.rs`: the volume delete
+every local preview), `locked_sources.rs`, and `carried_protected.rs`. A walk that changes what it finds through a
+`Volume` over a local path asks `crates/cmdr-operations/src/mounted_walk.rs`: the volume delete
 (`delete/volume_loops.rs`), Change attributes, and Tag rename. Synchronize (`cmdr-sync`'s `walk.rs`) asks `entry_kind`
 of every folder of such a volume.
 

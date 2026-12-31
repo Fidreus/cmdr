@@ -77,9 +77,6 @@ impl OperationEventSink for CancelAfterFirstSink {
         self.inner.emit_conflict_resolved(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// Sink that photographs the live in-flight table at the one moment it is
@@ -147,9 +144,6 @@ impl OperationEventSink for SampleInFlightTableSink {
         self.inner.emit_conflict_resolved(e);
     }
     fn emit_source_item_done(&self, _e: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// Wraps an `InMemoryVolume` destination whose `rename` ALWAYS fails: models a

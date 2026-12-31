@@ -368,15 +368,6 @@ async fn volume_cancel_emits_write_settled_event() {
         fn emit_source_item_done(&self, e: super::super::types::WriteSourceItemDoneEvent) {
             self.inner_collector.emit_source_item_done(e);
         }
-        fn emit_scan_progress(&self, e: super::super::types::ScanProgressEvent) {
-            self.inner_collector.emit_scan_progress(e);
-        }
-        fn emit_scan_conflict(&self, c: super::super::types::ConflictInfo) {
-            self.inner_collector.emit_scan_conflict(c);
-        }
-        fn emit_dry_run_complete(&self, r: super::super::types::DryRunResult) {
-            self.inner_collector.emit_dry_run_complete(r);
-        }
         fn emit_settled(&self, e: WriteSettledEvent) {
             self.events.lock().unwrap().push("settled");
             self.inner_collector.emit_settled(e);

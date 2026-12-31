@@ -25,9 +25,9 @@ use super::conflict_slot::ArmedConflict;
 use super::event_sinks::OperationEventSink;
 use super::testing::{TestOperationLog, TestOperations, app_path_of, app_paths_of};
 use super::types::{
-    ConflictInfo, DryRunResult, ReadOnlySide, ScanProgressEvent, TransferLeaves, VolumeCopyConfig, WriteCancelledEvent,
-    WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationError,
-    WriteOperationStartResult, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    ReadOnlySide, TransferLeaves, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent,
+    WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationStartResult,
+    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
 const WAIT: Duration = Duration::from_secs(3);
@@ -122,9 +122,6 @@ impl OperationEventSink for TraceSink {
     fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {
         self.note("item-done");
     }
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     fn emit_settled(&self, _event: WriteSettledEvent) {
         self.note("settled");
     }

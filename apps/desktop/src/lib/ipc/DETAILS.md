@@ -104,8 +104,7 @@ name, or pin it with `#[tauri_specta(event_name = "…")]`. Two cases need the o
 
 - **`…Event` / `…Payload`-suffixed structs.** `WriteProgressEvent` kebab-cases to `write-progress-event`, not
   `write-progress`; `GitStateChangedPayload` to `git-state-changed-payload`. These names are referenced widely, so
-  pinning the wire name via `event_name` beats renaming the struct. Same for structs whose name doesn't kebab-case to
-  the wire name at all (`ConflictInfo` → `scan-conflict`, `DryRunResult` → `dry-run-complete`).
+  pinning the wire name via `event_name` beats renaming the struct.
 - **`const EVENT_NAME` wire strings** become the `event_name` override and the const is removed
   (`restricted-paths-changed`, `download-detected`, the drag-out pair).
 

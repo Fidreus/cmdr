@@ -15,9 +15,8 @@ use super::super::OperationEventSink;
 use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
 use super::super::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteProgressEvent,
-    WriteSettledEvent, WriteSourceItemDoneEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig,
+    WriteOperationError, WriteOperationPhase, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
 /// Takes write access off a folder the moment the delete starts removing, as someone else could: a
@@ -43,9 +42,6 @@ impl OperationEventSink for ClosesOnFirstRemoval {
     fn emit_conflict(&self, _event: crate::ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
     fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.heard.emit_settled(event);
     }

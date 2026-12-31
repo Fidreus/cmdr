@@ -7,11 +7,10 @@ use std::sync::Arc;
 
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{
-    ArmedConflict, ConflictInfo, DryRunResult, OperationEventSink, Operations, ScanPreviewCancelledEvent,
-    ScanPreviewCompleteEvent, ScanPreviewErrorEvent, ScanPreviewEventSink, ScanPreviewProgressEvent, ScanProgressEvent,
-    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent, WriteSourcesGoneEvent,
-    WriteUnopenableArchiveEvent,
+    ArmedConflict, OperationEventSink, Operations, ScanPreviewCancelledEvent, ScanPreviewCompleteEvent,
+    ScanPreviewErrorEvent, ScanPreviewEventSink, ScanPreviewProgressEvent, WriteCancelledEvent, WriteCompleteEvent,
+    WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent, WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
 };
 
 use super::wire::{self, emit};
@@ -76,15 +75,6 @@ impl OperationEventSink for DemoOperationSink {
     }
     fn emit_unopenable_archive(&self, event: WriteUnopenableArchiveEvent) {
         emit(&*self.sink, wire::WRITE_UNOPENABLE_ARCHIVE, &event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        emit(&*self.sink, wire::SCAN_PROGRESS, &event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        emit(&*self.sink, wire::SCAN_CONFLICT, &conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        emit(&*self.sink, wire::DRY_RUN_COMPLETE, &result);
     }
     fn emit_settled(&self, event: WriteSettledEvent) {
         emit(&*self.sink, wire::WRITE_SETTLED, &event);

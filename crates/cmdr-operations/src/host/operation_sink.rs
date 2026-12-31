@@ -2,9 +2,9 @@
 
 use super::super::conflict_slot::ArmedConflict;
 use super::super::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
-    WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent,
+    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourcesGoneEvent,
+    WriteUnopenableArchiveEvent,
 };
 
 /// Abstraction for emitting write operation events.
@@ -45,12 +45,6 @@ pub trait OperationEventSink: Send + Sync {
     /// it anyway (`unopenable_archive.rs`). Default no-op, and ❗ forwarded by a wrapping sink,
     /// like [`emit_sources_gone`](Self::emit_sources_gone).
     fn emit_unopenable_archive(&self, _event: WriteUnopenableArchiveEvent) {}
-    /// Per-iteration progress during dry-run scanning (separate from `write-progress`).
-    fn emit_scan_progress(&self, event: ScanProgressEvent);
-    /// One `ConflictInfo` per conflicting file during dry-run scanning.
-    fn emit_scan_conflict(&self, conflict: ConflictInfo);
-    /// Final dry-run result with conflict sample.
-    fn emit_dry_run_complete(&self, result: DryRunResult);
     /// Emitted exactly once per op, after the spawned task fully returns
     /// (success, error, cancel, or panic). `WriteSettledGuard` calls this from
     /// its `Drop`, so every op settles through the injected sink. See
@@ -113,18 +107,6 @@ pub(crate) trait SinkDecorator: Send + Sync {
     fn emit_unopenable_archive(&self, event: WriteUnopenableArchiveEvent) {
         self.inner().emit_unopenable_archive(event);
     }
-    /// [`OperationEventSink::emit_scan_progress`], forwarded unless overridden.
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.inner().emit_scan_progress(event);
-    }
-    /// [`OperationEventSink::emit_scan_conflict`], forwarded unless overridden.
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.inner().emit_scan_conflict(conflict);
-    }
-    /// [`OperationEventSink::emit_dry_run_complete`], forwarded unless overridden.
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.inner().emit_dry_run_complete(result);
-    }
     /// [`OperationEventSink::emit_settled`], forwarded unless overridden.
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.inner().emit_settled(event);
@@ -165,15 +147,6 @@ impl<T: SinkDecorator> OperationEventSink for T {
     }
     fn emit_unopenable_archive(&self, event: WriteUnopenableArchiveEvent) {
         SinkDecorator::emit_unopenable_archive(self, event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        SinkDecorator::emit_scan_progress(self, event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        SinkDecorator::emit_scan_conflict(self, conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        SinkDecorator::emit_dry_run_complete(self, result);
     }
     fn emit_settled(&self, event: WriteSettledEvent) {
         SinkDecorator::emit_settled(self, event);

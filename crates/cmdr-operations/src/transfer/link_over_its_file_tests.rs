@@ -18,7 +18,6 @@ use super::conflict_responder_test_support::ConflictResponderSink;
 use super::copy::copy_files_with_progress_inner;
 use super::move_op::move_files_with_progress_inner;
 use super::move_op::test_support::run_local_move_engine;
-use crate::event_sinks::CollectorEventSink;
 use crate::journal;
 use crate::named_leaf_undo_tests::UndoRig;
 use crate::state::WriteOperationState;
@@ -533,26 +532,6 @@ fn a_link_picked_for_a_move_onto_its_file_is_never_called_moved() {
     fs::write(&file, THE_ONLY_COPY).unwrap();
     symlink(&file, &link).unwrap();
     let into = file.parent().unwrap();
-
-    // The dry run finds the clash the move will ask about.
-    let operations = TestOperations::new();
-    let state = Arc::new(operations.new_operation_state(Duration::ZERO));
-    let events = CollectorEventSink::new();
-    let config = WriteOperationConfig {
-        dry_run: true,
-        ..WriteOperationConfig::default()
-    };
-    move_files_with_progress_inner(
-        &events,
-        &OperationId::from_wire("op-link"),
-        &state,
-        std::slice::from_ref(&link),
-        into,
-        &config,
-    )
-    .unwrap();
-    let found = events.dry_run.lock_ignore_poison();
-    assert_eq!(found.first().expect("a dry run answers").conflicts_total, 1);
 
     let (complete, state) = move_picked(&link, into);
     assert!(is_link(&link) && !is_link(&file));

@@ -48,7 +48,6 @@ fn test_default_config() {
     let config = WriteOperationConfig::default();
     assert_eq!(config.progress_interval_ms, 200);
     assert_eq!(config.conflict_resolution, ConflictResolution::Stop);
-    assert!(!config.dry_run);
 }
 
 #[test]
@@ -56,7 +55,6 @@ fn test_config_default_values_deserialization() {
     let json = r#"{}"#;
     let config: WriteOperationConfig = serde_json::from_str(json).unwrap();
     assert_eq!(config.progress_interval_ms, 200);
-    assert!(!config.dry_run);
 }
 
 #[test]
@@ -72,13 +70,6 @@ fn test_config_conflict_resolution_deserialization() {
     let json = r#"{"conflictResolution": "rename"}"#;
     let config: WriteOperationConfig = serde_json::from_str(json).unwrap();
     assert_eq!(config.conflict_resolution, ConflictResolution::Rename);
-}
-
-#[test]
-fn test_config_dry_run_deserialization() {
-    let json = r#"{"dryRun": true}"#;
-    let config: WriteOperationConfig = serde_json::from_str(json).unwrap();
-    assert!(config.dry_run);
 }
 
 // ============================================================================

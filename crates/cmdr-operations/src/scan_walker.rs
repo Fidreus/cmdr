@@ -1,12 +1,11 @@
 //! The shared local-FS directory walk every scan is built on.
 //!
 //! One walk, parameterized by a `WalkContext` of callbacks, so the copy
-//! scan, the delete scan, and the dry run all descend the same way: same
+//! scan and the delete scan descend the same way: same
 //! symlink stance, same cancel checkpoints, same authoritative-listing fast
 //! path. It knows nothing about copy, move, delete, or conflicts.
 //!
-//! `scan.rs` is what turns a walk into a `ScanResult`; `scan_dry_run.rs` turns
-//! one into a conflict preview.
+//! `scan.rs` is what turns a walk into a `ScanResult`.
 
 use crate::rt::Instant;
 use cmdr_fs::disk as fs;
@@ -147,7 +146,7 @@ pub(super) struct WalkContext<'a, E> {
     /// boundary the cancel check uses. The scan is the minutes-long part of a
     /// big transfer, so it is where Pause gets pressed; a walk that ran on
     /// regardless made the button a lie for exactly as long as it mattered.
-    /// A walk with no operation behind it (a dry run, a test) passes a no-op.
+    /// A walk with no operation behind it (a test) passes a no-op.
     /// See `super::scan_bridge::ScanPause`.
     pub(super) park_while_paused: &'a dyn Fn(),
     /// Optional per-regular-file hook `(path, size)`, fired once for each file

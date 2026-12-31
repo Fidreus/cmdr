@@ -11,11 +11,11 @@ use super::journal_tests::MoveLoop;
 use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::journal;
 use crate::testing::TestOperations;
-use crate::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
-};
 use crate::types::{ConflictResolution, DestinationEntry, SkipCause, StartAnswers, WriteOperationConfig};
+use crate::types::{
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteProgressEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
+};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::capture::{CapturingJournal, FinalizeInputs, OperationJournal, OwnRollback};
@@ -424,9 +424,6 @@ impl OperationEventSink for LockTheDestinationAfterTheSecondStaging {
     fn emit_settled(&self, _event: WriteSettledEvent) {}
     fn emit_conflict(&self, _event: crate::ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
 }
 
 /// Phase 3 can fail after an earlier source was retracted. The retraction stands: the journal

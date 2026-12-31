@@ -582,9 +582,6 @@ impl OperationEventSink for StopAt {
     fn emit_error(&self, _event: crate::types::WriteErrorEvent) {}
     fn emit_conflict(&self, _event: crate::ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: crate::types::WriteConflictResolvedEvent) {}
-    fn emit_scan_progress(&self, _event: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: crate::types::DryRunResult) {}
 }
 
 /// Names the drive can't tell apart (case, and the two Unicode forms of an accent), a link and a

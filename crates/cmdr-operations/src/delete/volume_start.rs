@@ -351,13 +351,12 @@ async fn run_volume_delete(
 
     let asked = Arc::clone(&volume);
     let deleted = match &config.packed_by {
-        // A compress's originals: only what it packed, while it's still that. A dry
-        // run removes nothing, so it scans like any other.
-        Some(packed_by) if !config.dry_run => {
+        // A compress's originals: only what it packed, while it's still that.
+        Some(packed_by) => {
             let packed_by = OperationId::from_wire(packed_by.as_str());
             delete_packed_originals(&volume, volume_id, events, op_id, state, &sources, &packed_by).await
         }
-        _ => {
+        None => {
             delete_volume_files_with_progress_probed(volume, volume_id, events, op_id, state, &sources, config, &probed)
                 .await
         }

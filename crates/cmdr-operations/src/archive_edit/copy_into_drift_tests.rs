@@ -19,8 +19,8 @@ use futures_util::FutureExt;
 
 use super::test_support::*;
 use crate::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteProgressEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
 /// Collects every event, and runs `edit` once, on the first progress tick.
@@ -62,15 +62,6 @@ impl OperationEventSink for EditOnFirstProgress {
     }
     fn emit_source_item_done(&self, event: WriteSourceItemDoneEvent) {
         self.inner.emit_source_item_done(event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.inner.emit_scan_progress(event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.inner.emit_scan_conflict(conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.inner.emit_dry_run_complete(result);
     }
     fn emit_settled(&self, event: WriteSettledEvent) {
         self.inner.emit_settled(event);

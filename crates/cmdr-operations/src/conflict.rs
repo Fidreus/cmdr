@@ -2,8 +2,7 @@
 //!
 //! The two-bucket `ApplyToAll` latch model, the Stop-mode oneshot wait, the
 //! conditional-variant reduction (`OverwriteSmaller` / `OverwriteOlder`), and
-//! the helpers that build conflict events / conflict info and sample conflicts
-//! for the dialog.
+//! the helpers that build conflict events for the dialog.
 //!
 //! Policy only. The ` (N)` name a Rename resolution lands on comes from
 //! `unique_name.rs`, which carries no conflict policy of its own.
@@ -24,7 +23,7 @@ use super::look_alike::is_look_alike_clash;
 use super::removal::replacing_locally;
 use super::state::WriteOperationState;
 use super::types::{
-    ConflictId, ConflictInfo, ConflictResolution, DestinationEntry, KnownSize, SkipCause, WriteConflictEvent,
+    ConflictId, ConflictResolution, DestinationEntry, KnownSize, SkipCause, WriteConflictEvent,
     WriteConflictResolvedEvent, WriteOperationConfig, WriteOperationError,
 };
 use super::unique_name::hold_unique_name;
@@ -944,101 +943,6 @@ fn build_conflict_event(
         compare_volumes: None,
         comparing: false,
     }
-}
-
-// ============================================================================
-// Conflict info helpers
-// ============================================================================
-
-/// Calculates destination path for a source file relative to source root.
-pub(super) fn calculate_dest_path(
-    path: &Path,
-    source_root: &Path,
-    dest_root: &Path,
-) -> Result<PathBuf, WriteOperationError> {
-    // If path is the source root itself, use the filename in dest_root
-    if path == source_root {
-        let file_name = path.file_name().ok_or_else(|| WriteOperationError::IoError {
-            path: crate::wire_paths::engine_text(path),
-            message: "Invalid source path".into(),
-        })?;
-        // allowed-std-join: the local dry run's native roots
-        return Ok(dest_root.join(file_name));
-    }
-
-    // Otherwise, strip the source root's parent and join with dest_root
-    let source_parent = source_root.parent().unwrap_or(source_root);
-    let relative = path
-        .strip_prefix(source_parent)
-        .map_err(|_| WriteOperationError::IoError {
-            path: crate::wire_paths::engine_text(path),
-            message: "Failed to calculate relative path".into(),
-        })?;
-
-    // allowed-std-join: the local dry run's native roots
-    Ok(dest_root.join(relative))
-}
-
-/// Creates ConflictInfo for a source/destination pair.
-pub(super) fn create_conflict_info(source: &Path, dest: &Path, source_metadata: &fs::Metadata) -> Option<ConflictInfo> {
-    // No conflict if dest doesn't exist
-    let dest_metadata = fs::symlink_metadata(dest).ok()?;
-
-    let source_modified = source_metadata
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs());
-
-    let dest_modified = dest_metadata
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs());
-
-    let destination_is_newer = match (source_modified, dest_modified) {
-        (Some(s), Some(d)) => d > s,
-        _ => false,
-    };
-
-    Some(ConflictInfo {
-        source_path: crate::wire_paths::engine_text(source),
-        destination_path: crate::wire_paths::engine_text(dest),
-        source_size: source_metadata.len(),
-        destination_size: dest_metadata.len(),
-        source_modified,
-        destination_modified: dest_modified,
-        destination_is_newer,
-        is_directory: source_metadata.is_dir(),
-    })
-}
-
-/// Samples conflicts if there are too many, using reservoir sampling.
-pub(super) fn sample_conflicts(conflicts: Vec<ConflictInfo>, max_count: usize) -> (Vec<ConflictInfo>, bool) {
-    if conflicts.len() <= max_count {
-        return (conflicts, false);
-    }
-
-    // Use reservoir sampling for uniform random selection
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-
-    let mut sampled: Vec<ConflictInfo> = conflicts.iter().take(max_count).cloned().collect();
-
-    for (i, conflict) in conflicts.iter().enumerate().skip(max_count) {
-        // Deterministic "random" based on path hash for reproducibility
-        let mut hasher = DefaultHasher::new();
-        conflict.source_path.hash(&mut hasher);
-        i.hash(&mut hasher);
-        let hash = hasher.finish();
-        let j = (hash as usize) % (i + 1);
-
-        if j < max_count {
-            sampled[j] = conflict.clone();
-        }
-    }
-
-    (sampled, true)
 }
 
 // The tests are split by topic into `#[path]` children so this module stays

@@ -330,10 +330,9 @@ impl Operations {
         // (`WriteOperationConfig::held_to_its_answers`).
         let config = config.held_to_its_answers();
         log::info!(
-            "copy_files_start: sources={}, destination={:?}, dry_run={}",
+            "copy_files_start: sources={}, destination={:?}",
             LogPrivate::path_list(&sources),
-            LogPrivate::dir_path(&destination),
-            config.dry_run
+            LogPrivate::dir_path(&destination)
         );
 
         let lanes = lanes.unwrap_or_else(|| local_lanes(&volume_ids));
@@ -423,10 +422,9 @@ impl Operations {
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let config = config.held_to_its_answers();
         log::info!(
-            "move_files_start: sources={}, destination={:?}, dry_run={}",
+            "move_files_start: sources={}, destination={:?}",
             LogPrivate::path_list(&sources),
-            LogPrivate::dir_path(&destination),
-            config.dry_run
+            LogPrivate::dir_path(&destination)
         );
         clock.lap("the start's log line");
 

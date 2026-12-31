@@ -1792,15 +1792,14 @@ polling the outermost one polls every level below it, one stack frame per level.
   walk's link policy, `cmdr_fs::volume::link_walk`) keep their depth on the heap too.
 - **The local engines' synchronous walks too**, though `PATH_MAX` bounds a local tree (a full-path walk meets
   `ENAMETOOLONG` near 511 one-letter levels on macOS): the scan (`scan_walker.rs::walk_dir_recursive`, its
-  cached-listing levels included), the dry run (`scan_dry_run.rs::dry_run_scan_recursive`; both names kept, many docs
-  cite them), the move's merge (`move_op/local_merge.rs::merge_move_directory`, whose levels re-lock innermost first on
-  a failure, as an unwinding recursion did), and the count of what appeared
+  cached-listing levels included), the move's merge (`move_op/local_merge.rs::merge_move_directory`, whose levels
+  re-lock innermost first on a failure, as an unwinding recursion did), and the count of what appeared
   (`move_op/source_sweep.rs::count_unscanned_entries`). **Why**: that bound didn't fit their threads. At 460 levels on a
-  2 MiB thread (the scan and dry run's `run_cancellable_scoped` thread, the merge's blocking-pool thread) the recursive
-  scan, dry run, and merge each overflowed in a debug build; only the count held (verified on macOS 27, debug
-  `local_deep_tree_tests.rs` and its two `move_op` siblings, 2026-11-27; release not measured). The count went to the
-  heap anyway, so no walk here recurses. So did the same-drive move's Locked-items scan of what merges
-  (`locked_sources.rs::LockedScan::note_merge`), in the same pre-order its list is asked in.
+  2 MiB thread (the scan's `run_cancellable_scoped` thread, the merge's blocking-pool thread) the recursive scan and
+  merge each overflowed in a debug build; only the count held (verified on macOS 27, debug `local_deep_tree_tests.rs`
+  and its two `move_op` siblings, 2026-11-27; release not measured). The count went to the heap anyway, so no walk here
+  recurses. So did the same-drive move's Locked-items scan of what merges (`locked_sources.rs::LockedScan::note_merge`),
+  in the same pre-order its list is asked in.
 - **A local walk holds ONE folder handle at a time**: each level's listing is drained into a `Vec` (paths only: a Unix
   `DirEntry` keeps its directory open) and closed before the walk goes deeper, ❌ never a `ReadDir` per level. A
   GUI-launched macOS app's soft `RLIMIT_NOFILE` is often 256, so a handle per level met "too many open files" (`EMFILE`)

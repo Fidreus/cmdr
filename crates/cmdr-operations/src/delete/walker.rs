@@ -13,8 +13,8 @@ use super::super::scan::scan_sources;
 use super::super::scan_source_tracker::{FileVerdict, SourceItemTracker};
 use super::super::state::WriteOperationState;
 use super::super::types::{
-    DryRunResult, SourceItemOutcome, WriteOperationConfig, WriteOperationError, WriteOperationPhase,
-    WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
+    SourceItemOutcome, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
+    WriteProgressEvent, WriteSourceItemDoneEvent,
 };
 
 use super::super::endings::ItemEnding;
@@ -150,23 +150,6 @@ pub(crate) fn delete_files_with_progress_inner(
     // removed, ❌ never a delete that reports itself done with the folder still there.
     if let Some(link) = scan_result.loops_left_out.first() {
         return Err(link_leads_back(link));
-    }
-
-    // Handle dry-run mode (delete has no conflicts)
-    if config.dry_run {
-        events.emit_dry_run_complete(DryRunResult {
-            operation_id: operation_id.to_string(),
-            operation_type: WriteOperationType::Delete,
-            files_total: scan_result.file_count,
-            // Delete frees the `du`-equivalent source footprint (a hardlinked
-            // inode survives until its last link is removed), so report
-            // `dedup_bytes`, not the write footprint.
-            bytes_total: scan_result.dedup_bytes,
-            conflicts_total: 0,
-            conflicts: Vec::new(),
-            conflicts_sampled: false,
-        });
-        return Ok(());
     }
 
     // What no path reaches stays, and every folder above it (`out_of_reach.rs`).

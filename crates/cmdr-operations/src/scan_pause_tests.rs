@@ -467,9 +467,6 @@ impl OperationEventSink for PauseOnFirstScanTick {
     fn emit_conflict(&self, _event: crate::ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: super::types::WriteConflictResolvedEvent) {}
     fn emit_source_item_done(&self, _event: super::types::WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _event: super::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: super::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: super::types::DryRunResult) {}
     fn emit_settled(&self, _event: super::types::WriteSettledEvent) {}
 }
 

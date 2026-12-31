@@ -13,7 +13,7 @@ use std::time::Duration;
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use crate::transfer::copy::copy_files_with_progress_inner;
-use crate::types::{SkipCause, WriteOperationConfig, WriteOperationType};
+use crate::types::{SkipCause, WriteOperationConfig};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{CarriedMetadata, StagedItem, StagedTimes, apply_staged};
 use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
@@ -152,28 +152,4 @@ fn a_copy_of_a_selected_link_back_up_takes_nothing_and_counts_it() {
         assert!(!dest.join("up").exists(), "{ids:?}");
         assert_eq!(events.complete.lock_ignore_poison()[0].files_skipped, 1, "{ids:?}");
     }
-}
-
-#[test]
-fn a_dry_run_counts_what_the_copy_takes() {
-    if skip_without_symlinks() {
-        return;
-    }
-    let dir = share("hidden-loop-dry");
-    let _hidden = hide_links_under(&dir, FolderIds::Kept);
-    let dest = TestDir::new("hidden-loop-dry-dest");
-    let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(0)));
-
-    let found = crate::scan_dry_run::dry_run_scan(
-        &[dir.join("album")],
-        &dest,
-        &state,
-        &CollectorEventSink::new(),
-        &OperationId::from_wire("op-hidden-loop-dry"),
-        WriteOperationType::Copy,
-        Duration::from_secs(3600),
-    )
-    .expect("the dry run finishes");
-
-    assert_eq!((found.file_count, found.total_bytes), (3, 8));
 }

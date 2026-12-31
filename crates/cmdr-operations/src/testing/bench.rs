@@ -28,10 +28,10 @@ use crate::state::WriteOperationState;
 use crate::transfer::copy::copy_files_with_progress_inner;
 use crate::transfer::volume::copy_volumes_with_progress;
 use crate::types::{
-    ConflictInfo, DryRunResult, ScanPreviewCancelledEvent, ScanPreviewCompleteEvent, ScanPreviewErrorEvent,
-    ScanPreviewProgressEvent, ScanPreviewPurpose, ScanProgressEvent, VolumeCopyConfig, WriteCancelledEvent,
-    WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationError,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    ScanPreviewCancelledEvent, ScanPreviewCompleteEvent, ScanPreviewErrorEvent, ScanPreviewProgressEvent,
+    ScanPreviewPurpose, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent,
 };
 use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use cmdr_operation_log::OperationLog;
@@ -52,9 +52,6 @@ impl OperationEventSink for DiscardEvents {
     fn emit_conflict(&self, _event: ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
     fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     fn emit_settled(&self, _event: WriteSettledEvent) {}
 }
 

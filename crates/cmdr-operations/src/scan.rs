@@ -1,9 +1,8 @@
 //! Turning a walk into a `ScanResult`: what a copy, move, or delete is about to
 //! act on, and how big it is.
 //!
-//! The walk itself is `scan_walker.rs`, the per-source bookkeeping over the
-//! result is `scan_source_tracker.rs`, and the write-nothing preview is
-//! `scan_dry_run.rs`. What stays here is the two entry points that produce
+//! The walk itself is `scan_walker.rs`, and the per-source bookkeeping over
+//! the result is `scan_source_tracker.rs`. What stays here is the two entry points that produce
 //! totals: `scan_sources` (local, over a list of top-level sources) and
 //! `scan_subtree_with_oracle` (one subtree, cache-fed where a watcher can
 //! vouch for it).

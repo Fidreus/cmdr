@@ -1003,64 +1003,6 @@ pub struct WriteConflictResolvedEvent {
     pub conflict_id: ConflictId,
 }
 
-/// Progress event during scanning phase (emitted in dry-run mode).
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub struct ScanProgressEvent {
-    pub operation_id: String,
-    pub operation_type: WriteOperationType,
-    pub files_found: usize,
-    pub bytes_found: u64,
-    pub conflicts_found: usize,
-    /// For activity indication.
-    pub current_path: Option<String>,
-}
-
-/// Detailed information about a single conflict.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub struct ConflictInfo {
-    pub source_path: String,
-    pub destination_path: String,
-    /// In bytes.
-    pub source_size: u64,
-    /// In bytes.
-    pub destination_size: u64,
-    /// Unix timestamp in seconds.
-    pub source_modified: Option<u64>,
-    /// Unix timestamp in seconds.
-    pub destination_modified: Option<u64>,
-    pub destination_is_newer: bool,
-    pub is_directory: bool,
-}
-
-/// Result of a dry-run operation.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub struct DryRunResult {
-    pub operation_id: String,
-    pub operation_type: WriteOperationType,
-    pub files_total: usize,
-    pub bytes_total: u64,
-    pub conflicts_total: usize,
-    /// Sampled subset (max 200 for large sets).
-    pub conflicts: Vec<ConflictInfo>,
-    /// True if `conflicts` is a sample (`conflicts_total > conflicts.len()`).
-    pub conflicts_sampled: bool,
-}
-
 // ============================================================================
 // Scan preview events
 // ============================================================================

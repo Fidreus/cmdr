@@ -81,15 +81,6 @@ impl OperationEventSink for Bridge {
     fn emit_source_item_done(&self, e: super::types::WriteSourceItemDoneEvent) {
         self.inner.emit_source_item_done(e);
     }
-    fn emit_scan_progress(&self, e: super::types::ScanProgressEvent) {
-        self.inner.emit_scan_progress(e);
-    }
-    fn emit_scan_conflict(&self, c: super::types::ConflictInfo) {
-        self.inner.emit_scan_conflict(c);
-    }
-    fn emit_dry_run_complete(&self, r: super::types::DryRunResult) {
-        self.inner.emit_dry_run_complete(r);
-    }
     fn emit_settled(&self, e: WriteSettledEvent) {
         self.probe(Moment::Settled, &e.operation_id);
         self.inner.emit_settled(e);

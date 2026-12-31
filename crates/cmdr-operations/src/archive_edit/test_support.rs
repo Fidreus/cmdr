@@ -22,9 +22,9 @@ pub(super) use super::super::event_sinks::CollectorEventSink;
 pub(super) use super::super::manager::OperationSummaryText;
 pub(super) use super::super::testing::{TestOperationLog, TestOperations};
 pub(super) use super::super::types::{
-    ConflictId, ConflictInfo, ConflictResolution, DryRunResult, ScanProgressEvent, WriteCancelledEvent,
-    WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationError, WriteOperationPhase,
-    WriteOperationType, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    ConflictId, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 pub(super) use cmdr_archive::mutator::Changeset;
 pub(super) use cmdr_fs::ignore_poison::IgnorePoison;
@@ -119,18 +119,6 @@ impl OperationEventSink for PhaseGateSink {
 
     fn emit_source_item_done(&self, event: WriteSourceItemDoneEvent) {
         self.inner.emit_source_item_done(event);
-    }
-
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.inner.emit_scan_progress(event);
-    }
-
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.inner.emit_scan_conflict(conflict);
-    }
-
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.inner.emit_dry_run_complete(result);
     }
 
     fn emit_settled(&self, event: WriteSettledEvent) {

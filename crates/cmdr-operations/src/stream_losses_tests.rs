@@ -208,9 +208,6 @@ fn a_cancel_counts_the_originals_that_stay_for_their_streams() {
         fn emit_error(&self, _event: WriteErrorEvent) {}
         fn emit_conflict(&self, _event: crate::ArmedConflict) {}
         fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
-        fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-        fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-        fn emit_dry_run_complete(&self, _result: DryRunResult) {}
     }
 
     let dir = TestDir::new("stream_losses_cancel");

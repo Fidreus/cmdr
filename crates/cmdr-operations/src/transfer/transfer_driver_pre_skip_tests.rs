@@ -110,7 +110,7 @@ fn build_pre_skip_set_never_bulk_skips_a_merging_directory() {
     );
 }
 
-/// ❗ Today's wrong behavior (#1236): the conflict list a dry run hands the
+/// ❗ Today's wrong behavior (#1236): the conflict list the pre-flight check hands the
 /// frontend spells a non-UTF-8 name lossily (`caf\u{FFFD}.txt`), and the
 /// frontend sends that name back as a pre-known conflict. The non-UTF-8 source
 /// itself never matches it (its name has no `str` spelling), while a UTF-8

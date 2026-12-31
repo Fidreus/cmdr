@@ -694,9 +694,6 @@ impl OperationEventSink for AnsweringAtOnce {
         self.inner.emit_error(e);
     }
     fn emit_source_item_done(&self, _e: crate::types::WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _e: crate::types::ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _c: crate::types::ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _r: crate::types::DryRunResult) {}
 }
 
 /// Copies `/…/a.txt` between two volumes registered as `src` and `dst` through the

@@ -1358,9 +1358,6 @@ pub fn builder() -> Builder<tauri::Wry> {
             wire::WriteSourcesGone,
             wire::WriteLockedSources,
             wire::WriteUnopenableArchive,
-            wire::ScanProgress,
-            wire::ScanConflict,
-            wire::DryRunComplete,
             wire::WriteSettled,
             // An instant mutation (new folder, new file, rename) that outlived its
             // reply deadline (crates/cmdr-operations/src/mutation_reply.rs).

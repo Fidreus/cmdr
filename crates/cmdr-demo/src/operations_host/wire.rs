@@ -29,12 +29,6 @@ pub(crate) const WRITE_SOURCES_GONE: &str = "write-sources-gone";
 pub(crate) const WRITE_LOCKED_SOURCES: &str = "write-locked-sources";
 /// `WriteUnopenableArchiveEvent`.
 pub(crate) const WRITE_UNOPENABLE_ARCHIVE: &str = "write-unopenable-archive";
-/// `ScanProgressEvent`.
-pub(crate) const SCAN_PROGRESS: &str = "scan-progress";
-/// `ConflictInfo`.
-pub(crate) const SCAN_CONFLICT: &str = "scan-conflict";
-/// `DryRunResult`.
-pub(crate) const DRY_RUN_COMPLETE: &str = "dry-run-complete";
 /// `WriteSettledEvent`.
 pub(crate) const WRITE_SETTLED: &str = "write-settled";
 /// `MutationSettled`.

@@ -22,9 +22,8 @@ use cmdr_operation_log::writer::OpenOperation;
 use cmdr_operations::host::OperationEventSink;
 use cmdr_operations::testing::{QueuedOperationFixture, TestOperationLog};
 use cmdr_operations::{
-    ArmedConflict, ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent,
-    WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationType, WriteProgressEvent, WriteSettledEvent,
-    WriteSourceItemDoneEvent,
+    ArmedConflict, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
+    WriteOperationType, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 use serde_json::{Value, json};
 use tokio::sync::watch;
@@ -502,9 +501,6 @@ impl OperationEventSink for HoldsTheEnd {
     fn emit_conflict(&self, _: ArmedConflict) {}
     fn emit_conflict_resolved(&self, _: WriteConflictResolvedEvent) {}
     fn emit_source_item_done(&self, _: WriteSourceItemDoneEvent) {}
-    fn emit_scan_progress(&self, _: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _: DryRunResult) {}
     fn emit_settled(&self, _: WriteSettledEvent) {}
 }
 

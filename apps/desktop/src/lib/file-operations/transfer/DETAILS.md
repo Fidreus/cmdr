@@ -279,7 +279,7 @@ destinations".
 
 ## How transfer flows
 
-1. **TransferDialog** (destination picker + dry-run scan)
+1. **TransferDialog** (destination picker + conflict check)
    - Pre-fills destination from the opposite pane, volume-relative via `toVolumeRelativePath`. That derivation is
      load-bearing rather than cosmetic: a prefill that comes out RELATIVE fails the absolute-path check below, and
      `handleConfirm` then refuses to dispatch, so the Copy button does nothing and says nothing. Why a remote volume's
@@ -297,7 +297,7 @@ destinations".
      never caught a folder copied into itself on a drive under `/Volumes`, and refused cross-volume copies whose paths
      merely repeated. It doesn't fold case (it can't know the volume's case rule); the backend's canonicalizing guard
      catches that. The skip-confirmation path calls the same validator.
-   - Optional dry-run scan to detect conflicts upfront. Shows sampled conflicts (max 200) with streaming progress.
+   - Looks for conflicts upfront (`scanVolumeForConflicts`) and shows how many there are.
    - User makes conflict decisions before operation starts, inside a `warning`-toned `SectionCard`: the count and the
      question it raises ("3 files already exist. What do you want to do with them?") in normal text color, over five
      radios laid out `columns={3}` so they fill the card's width as 3 + 2 rather than wrapping wherever the labels
@@ -400,11 +400,11 @@ destinations".
      known (`../scan-progress.ts`: the index's `expectedFilesTotal`, else the pane's file count for a selection with no
      folders), per umbrella #1946's rule: always a count and a rate, a bar and ETA never against a guess. It stays `sm`,
      under the tallies and the spinner, because an earlier full-size bar here read as "already deleting".
-   - Conflict resolution inline (if using `Stop` mode instead of dry-run). The per-file dialog has a 2-column grid: left
-     column is the single-file action (`Skip` / `Rename` / `Overwrite`), right column is the apply-to-all variant
-     (`Skip all` / `Rename all` / `Overwrite all`). A 4th row holds the two conditional bulk actions
-     (`Overwrite all smaller` / `Overwrite all older`), which are always apply-to-all by design (no single-file variant;
-     the bulk semantic is the point).
+   - Conflict resolution inline (in `Stop` mode). The per-file dialog has a 2-column grid: left column is the
+     single-file action (`Skip` / `Rename` / `Overwrite`), right column is the apply-to-all variant (`Skip all` /
+     `Rename all` / `Overwrite all`). A 4th row holds the two conditional bulk actions (`Overwrite all smaller` /
+     `Overwrite all older`), which are always apply-to-all by design (no single-file variant; the bulk semantic is the
+     point).
    - Cancel button → rollback transaction (user chooses keep/rollback).
    - **Rollback is BLOCKED wherever the backend can't reverse, or can't reverse any more.** Both affordances (the
      conflict-section footer and the main footer) render the button `aria-disabled` with a tooltip that says why, and
@@ -997,7 +997,7 @@ Frontend handles this by:
 
 - Skipping progress dialog if operation completes before render
 - Showing brief success toast instead
-- Still doing conflict scan upfront in dry-run mode (just `exists()` checks, ~100 ms for 10k files)
+- Still looking for conflicts upfront (only `exists()` checks, ~100 ms for 10k files)
 
 ### A move that renames skips the deep scan preview
 
@@ -1581,8 +1581,6 @@ remove it, so Retry is for once somebody did.
   props, exactly like a perfectly reversible transfer. So both this dialog's footers read `rollbackSupport` off the
   registry snapshot, the same verdict the queue window reads. The props-only same-volume-move rule stands beside it for
   the frames before the first snapshot lands. See `crates/cmdr-operations/DETAILS.md` § "Rollback availability".
-- **Dry-run conflict sampling.** If >200 conflicts, `DryRunResult.conflicts` contains a random sample. Check
-  `conflictsSampled: true` and `conflictsTotal` for the exact count.
 - **Progress dialog edge case.** Same-FS move completes so fast that the complete event may fire before the dialog
   mounts. Handle by checking operation status on mount and showing toast if already done.
 - **Source pane refresh.** Move operations must refresh **both** panes post-completion (source files disappeared). Copy

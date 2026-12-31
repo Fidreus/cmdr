@@ -12,11 +12,8 @@ use cmdr_fs::log_private::LogPrivate;
 use super::preflight::MoveSource;
 use super::{cross_fs, same_fs};
 use crate::event_sinks::OperationEventSink;
-use crate::scan_dry_run::handle_dry_run;
 use crate::state::WriteOperationState;
-use crate::types::{
-    SourceItemOutcome, WriteOperationConfig, WriteOperationError, WriteOperationType, WriteSourceItemDoneEvent,
-};
+use crate::types::{SourceItemOutcome, WriteOperationConfig, WriteOperationError, WriteSourceItemDoneEvent};
 use crate::validation::{refuse_merging_what_might_be_itself, shares_filesystem};
 
 /// A local move over `sources`, read here: the engine entry point tests drive. The
@@ -54,22 +51,6 @@ pub(crate) fn move_gathered(
     destination: &Path,
     config: &WriteOperationConfig,
 ) -> Result<(), WriteOperationError> {
-    if config.dry_run {
-        let sources: Vec<PathBuf> = gathered.into_iter().map(|source| source.entry.path).collect();
-        handle_dry_run(
-            true,
-            &sources,
-            destination,
-            state,
-            events,
-            operation_id,
-            WriteOperationType::Move,
-            state.progress_interval,
-            config.max_conflicts_to_show,
-        )?;
-        return Ok(());
-    }
-
     // None of them may be replaced by another, one that's already in place included
     // (`picked_items.rs`).
     state

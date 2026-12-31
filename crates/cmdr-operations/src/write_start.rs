@@ -48,10 +48,9 @@ impl Operations {
         let expected_sources = root.bound(expected_sources);
 
         log::info!(
-            "delete_files_start: sources={}, volume={}, dry_run={}",
+            "delete_files_start: sources={}, volume={}",
             LogPrivate::path_list(&typed_sources),
-            volume_id_str,
-            config.dry_run
+            volume_id_str
         );
 
         // Never the person's own home folder, nor a folder holding it (`home_folder.rs`).

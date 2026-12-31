@@ -3,7 +3,7 @@
 //!
 //! A local walk reads full paths, so macOS's 1,024-byte `PATH_MAX` stops it near
 //! 511 one-letter levels with `ENAMETOOLONG` (an error, never an overflow). The
-//! scan and the dry run run on `run_cancellable_scoped`'s `std::thread`, the
+//! scan runs on `run_cancellable_scoped`'s `std::thread`, the
 //! move's merge on tokio's blocking pool, 2 MiB each. A walk that recursed per
 //! level overflowed that short of this depth in a debug build, so each keeps its
 //! depth on the heap, and one that starts nesting again aborts this test binary
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::event_sinks::{CollectorEventSink, OperationEventSink};
+use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use crate::types::WriteOperationType;
 
@@ -104,90 +104,4 @@ fn the_local_scan_walks_the_deepest_tree_macos_can_name_on_its_threads_stack() {
     let scanned = scanned.expect("the scan finishes");
     assert_eq!(scanned.files.len(), 1);
     assert_eq!(scanned.dirs.len(), DEPTH + 1, "every level, `deep` included");
-}
-
-/// The conflict dry run (`scan_dry_run.rs::dry_run_scan_recursive`), against a
-/// destination holding the same tree, so every level is walked on both sides.
-#[test]
-fn the_local_dry_run_walks_the_deepest_tree_macos_can_name_on_its_threads_stack() {
-    let source = tempfile::tempdir().unwrap();
-    let dest = tempfile::tempdir().unwrap();
-    let top = deep_tree(source.path());
-    deep_tree(dest.path());
-    let dest_dir = dest.path().to_path_buf();
-
-    let dry_run = on_a_thread(WALK_STACK, move || {
-        let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
-        crate::scan_dry_run::dry_run_scan(
-            &[top],
-            &dest_dir,
-            &state,
-            &CollectorEventSink::new(),
-            &OperationId::from_wire("op-deep-dry-run"),
-            WriteOperationType::Copy,
-            Duration::from_secs(3600),
-        )
-    });
-
-    assert!(dry_run.is_ok(), "the dry run finishes");
-}
-
-/// Stops its operation at the first scan conflict, which the dry run reports
-/// as it reaches a folder, before going below it.
-struct StopAtFirstConflict {
-    inner: CollectorEventSink,
-    state: Arc<crate::state::WriteOperationState>,
-}
-
-impl crate::event_sinks::SinkDecorator for StopAtFirstConflict {
-    fn inner(&self) -> &dyn OperationEventSink {
-        &self.inner
-    }
-
-    fn emit_scan_conflict(&self, conflict: crate::types::ConflictInfo) {
-        self.inner.emit_scan_conflict(conflict);
-        self.state.intent().set_for_test(crate::state::OperationIntent::Stopped);
-    }
-}
-
-/// A cancel halfway down the spine ends the dry run there: the destination
-/// holds a FILE where level 230's folder would land (a type conflict, reported
-/// before the walk goes below it), and the stop that report triggers is the
-/// next level's answer.
-#[test]
-fn a_cancel_halfway_down_the_deepest_tree_ends_the_dry_run_there() {
-    const HALFWAY: usize = DEPTH / 2;
-    let source = tempfile::tempdir().unwrap();
-    let dest = tempfile::tempdir().unwrap();
-    let top = deep_tree(source.path());
-    let above = dest.path().join("deep").join("d/".repeat(HALFWAY - 1));
-    std::fs::create_dir_all(&above).unwrap();
-    std::fs::write(above.join("d"), b"a file where a folder lands").unwrap();
-    let dest_dir = dest.path().to_path_buf();
-
-    let (dry_run, conflicts) = on_a_thread(WALK_STACK, move || {
-        let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
-        let sink = StopAtFirstConflict {
-            inner: CollectorEventSink::new(),
-            state: Arc::clone(&state),
-        };
-        let dry_run = crate::scan_dry_run::dry_run_scan(
-            &[top],
-            &dest_dir,
-            &state,
-            &sink,
-            &OperationId::from_wire("op-deep-dry-run-cancel"),
-            WriteOperationType::Copy,
-            Duration::from_secs(3600),
-        );
-        let conflicts = sink.inner.scan_conflicts.lock().unwrap().len();
-        (dry_run, conflicts)
-    });
-
-    assert!(
-        matches!(dry_run, Err(crate::types::WriteOperationError::Cancelled { .. })),
-        "{:?}",
-        dry_run.err()
-    );
-    assert_eq!(conflicts, 1, "the halfway folder's, the one conflict");
 }

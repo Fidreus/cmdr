@@ -22,10 +22,9 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_main_db::proposals::{mark_group_completed, record_op_outcome};
 use cmdr_main_db::types::OpStatus;
 use cmdr_operations::{
-    ArmedConflict, ConflictInfo, DryRunResult, OperationEventSink, ScanProgressEvent, SourceItemOutcome,
-    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourcesGoneEvent,
-    WriteUnopenableArchiveEvent,
+    ArmedConflict, OperationEventSink, SourceItemOutcome, WriteCancelledEvent, WriteCompleteEvent,
+    WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent, WriteSourcesGoneEvent, WriteUnopenableArchiveEvent,
 };
 
 /// Wraps the sink an approved group executes through, recording each source outcome and the
@@ -183,15 +182,6 @@ impl OperationEventSink for ProposalReportingSink {
     }
     fn emit_unopenable_archive(&self, event: WriteUnopenableArchiveEvent) {
         self.inner.emit_unopenable_archive(event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.inner.emit_scan_progress(event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.inner.emit_scan_conflict(conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.inner.emit_dry_run_complete(result);
     }
     fn note_source_landed_clean(&self, source: &AppPath) {
         self.inner.note_source_landed_clean(source);

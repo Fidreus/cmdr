@@ -14,8 +14,8 @@ use crate::event_sinks::OperationEventSink;
 use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
 use crate::types::{
-    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
-    WriteErrorEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteProgressEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
@@ -44,9 +44,6 @@ impl OperationEventSink for PauseAfterTheFirstItem {
     fn emit_conflict(&self, _event: crate::ArmedConflict) {}
     fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
     fn emit_settled(&self, _event: WriteSettledEvent) {}
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
 }
 
 #[test]
