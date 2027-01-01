@@ -279,14 +279,18 @@ David wants the fastest reliable type checker for every lane. The end state is t
 whether a blocker below has lifted and moves the next lane over, with a parity diff against TS 6 first (identical
 diagnostics on a clean tree and on seeded errors), as the svelte-check switch did.
 
-Where it stands (verified 2026-12-30, against the tools' releases and issue trackers). TS 7.1.2 (npm `latest`) and tsrs
-7.1.0 are still the newest stable releases. No lane moved this pass, but typed ESLint's blocker is lifting:
-typescript-eslint 8.78.0 (2026-12-28, too young for the three-day window) supports TS 7.1 formally, and its
-native-backend tracker (#10940) closed on 2026-12-24.
+Where it stands (verified 2027-01-01, against the tools' releases and issue trackers). TS 7.1.2 (npm `latest`) is still
+the newest stable release; tsrs 7.1.2 is hours old, so the lanes stay on 7.1.0. No lane moved this pass: typed ESLint's
+native backends were tried on typescript-eslint 8.79.0 and have neither parity nor speed yet.
 
-- **Next step, once typescript-eslint 8.79 or later is three days old**: try its native backend (`tsgo`, then `tsrs`) in
-  `api-server-eslint` first, the lane with no `.svelte` or `.astro` file, with a parity diff. The api-server has `tsrs`
-  installed already. Expect new findings with the bump itself: 8.78 adds six rules and widens four.
+- **Next step, once typescript-eslint or tsrs has a newer release than 8.79.0 / 7.1.0**: repeat the `api-server-eslint`
+  trial below. Move the lane when the findings match and it's faster than TS 6.
+- **Typed ESLint on a native backend, tried in `api-server-eslint` (2027-01-01)**:
+  `projectService: { EXPERIMENTAL_backend: 'tsrs' }` in that app's `eslint.config.js`, over all 178 files plus one
+  seeded file. Both backends report all 25 seeded findings that TS 6 does, and six false ones: `no-unsafe-argument` on
+  every `readCappedBody(c.req.raw.body, …)`, whose `body` they type as `ReadableStream<any>`. Median of three, warm: TS
+  6 4.83 s / 1,260 MB; tsrs 7.1.0 7.66 s / 1,005 MB; TS 7.1.2 (`tsgo`, which needs the `@typescript/native` alias
+  installed) 8.42 s / 1,013 MB.
 
 - **Benchmarks (2026-12-21)**: `--noEmit -p tsconfig.json` per app on David's laptop, warm cache, one discarded warm-up
   then three runs, median wall time and peak RSS (`/usr/bin/time -l`). TS 6.0.3 is the repo's `typescript`; TS 7.1.2 and
@@ -335,24 +339,24 @@ native-backend tracker (#10940) closed on 2026-12-24.
   | `eslint-typecheck-svelte` | 104.56 s / 4,718 MB          | 104.54 s / 4,604 MB |
 
 - **`typescript` itself stays on 6** (the `renovate.json` typescript-major rule): typescript-eslint (`<6.1.0`, even in
-  8.79.0) and `@astrojs/check` 0.9.12 (`^5 || ^6`) still cap their peer ranges below 7 (2026-12-30), so TS 7.1 being
+  8.79.0) and `@astrojs/check` 0.9.12 (`^5 || ^6`) still cap their peer ranges below 7 (2027-01-01), so TS 7.1 being
   stable lifts nothing here. svelte-check 4.8.2 and SvelteKit 3.7.0 accept `^7.1.0`.
 - **Typed linting of desktop's `.ts` files is on oxlint** (tsgolint 7.1, 2026-12-22): `eslint-typecheck-ts` runs the 42
   type-aware rules in oxlint and the rest in ESLint, ~119 s → 40–51 s. Parity, the pinned backend, and the guard test:
   `scripts/check/checks/DETAILS.md` § "oxlint runs the type-aware rules on `.ts` files". Each pass:
   - Try the `tsrs` backend again (drop `OXLINT_TSGOLINT_PATH` from `lint:types` and run the lane): when its
     `no-unnecessary-condition` miss is fixed the lane stays green, and `oxlint-tsgolint` can go. Still missed on
-    2026-12-29 (oxlint 1.99.0, tsrs 7.1.0).
+    2027-01-01 (oxlint 1.100.0, tsrs 7.1.0), by `scripts/i18n-check-coverage.ts` alone: `type-aware-rules.test.js` is
+    green on tsrs, so run the lane, too.
   - The rest of the lane is ESLint typing `src/` for four custom rules; passing one prebuilt program (the parser's
     deprecated `programs` option) measured ~6 s faster.
 - **Typed ESLint still runs on `.svelte` files** (`eslint-typecheck-svelte`, 79–112 s) and in the website, api-server,
-  and dashboard lanes. oxlint's type-aware mode is blocked on `.svelte` support (tsgolint#322 still open, 2026-12-29).
-  typescript-eslint's own native backends (`projectService.EXPERIMENTAL_backend`: `tsgo` since 8.73.0, `tsrs` since
-  8.76.0) don't help: `tsrs` didn't finish the desktop's TS pass within a 75 s cap and gave a parse error on every
-  `.svelte` file (2026-12-22), and `tsgo` is 1.5–1.7x slower than TS 6 in its own benchmark (typescript-eslint#12803).
-  Both numbers predate 8.78's reworked backends.
+  and dashboard lanes. oxlint's type-aware mode is blocked on `.svelte` support (tsgolint#322 still open, 2027-01-01).
+  typescript-eslint's own native backends don't help on `.svelte` either: `tsrs` didn't finish the desktop's TS pass
+  within a 75 s cap and gave a parse error on every `.svelte` file (2026-12-22, before 8.78 reworked the backends). The
+  api-server trial above is the cheap way to see whether that changed.
 - **`website-typecheck`** (`astro check`, 7–11 s): no TS 7 mode. `@astrojs/check` 0.9.12 (still `latest`) peers on
-  `typescript ^5 || ^6` and has no `tsgo` flag (2026-12-30).
+  `typescript ^5 || ^6` and has no `tsgo` flag (2027-01-01).
 - **`pnpm typecheck` in each app** (what humans run): the api-server's runs tsrs; desktop's and the dashboard's run
   svelte-check without `--tsgo`, so TS 6 (the backstop's mode); can follow the check lanes once they've settled.
 - **tsrs**: measured 1.15 s on the desktop's plain TS program vs 2.9 s for TS 7.0 and 38.8 s for TS 6.0 (`tsc --noEmit`,
