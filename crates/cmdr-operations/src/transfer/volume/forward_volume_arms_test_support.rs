@@ -1,4 +1,4 @@
-//! One arm per `Volume` method, with its signature: what [`forward_volume_methods!`]
+//! One arm per `Volume` method, with its signature: what [`forward_volume_methods!`](crate::forward_volume_methods)
 //! (`forward_volume_test_support.rs`) forwards a method by. ❌ Never called from
 //! anywhere else.
 

@@ -1,4 +1,4 @@
-//! [`forward_volume_methods!`]: the forwarding every `Volume` double builds on, so a
+//! [`forward_volume_methods!`](crate::forward_volume_methods): the forwarding every `Volume` double builds on, so a
 //! double spends its lines on what it changes and forwards the rest.
 //!
 //! `forward_volume_arm!` (`forward_volume_arms_test_support.rs`) has an arm for every

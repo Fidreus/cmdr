@@ -8,7 +8,7 @@
 //!
 //! Two pieces:
 //!
-//! - [`forward_volume_methods!`] (`forward_volume_test_support.rs`), the
+//! - [`forward_volume_methods!`](crate::forward_volume_methods) (`forward_volume_test_support.rs`), the
 //!   boilerplate remover. A `Volume` double names the methods it forwards and
 //!   hand-writes only what it lies about, so the lie is the whole diff.
 //! - [`FaultyVolume`], the general double: wrap any volume, arm a fault on an
