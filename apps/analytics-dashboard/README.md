@@ -29,11 +29,11 @@ suite, and the production build, in the right order. Locally the lint steps auto
 
 ## Deployment
 
-Auto-deploys to Cloudflare Workers (`wrangler deploy`, config in `wrangler.jsonc`) on push to `main` when files in
+Auto-deploys to Cloudflare Workers (`cf deploy`, config in `cloudflare.config.ts`) on push to `main` when files in
 `apps/analytics-dashboard/` change. The workflow lives at `.github/workflows/deploy-dashboard.yml`.
 
-Secrets are Worker secrets (via `wrangler secret put`); non-secret config lives in `wrangler.jsonc`'s `vars`. See "Auth"
-below for how requests are authenticated.
+Secrets are Worker secrets (via `cf workers secrets update`); non-secret config lives in `cloudflare.config.ts`. See
+"Auth" below for how requests are authenticated.
 
 ## Architecture
 

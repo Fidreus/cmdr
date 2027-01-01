@@ -5,7 +5,7 @@ import { verifyAccessJwt } from './lib/server/access-jwt.js'
  * Authenticates every server-handled request against Cloudflare Access.
  *
  * Cloudflare Access protects the custom hostname. The Worker has no other hostname today
- * (`workers_dev` and `preview_urls` are off in `wrangler.jsonc`), but one config slip would add an
+ * (`workersDev` and `previewUrls` are off in `cloudflare.config.ts`), but one config slip would add an
  * alias that never passes through Access. This gate runs inside the app, so it covers every
  * hostname and every route: pages, form actions, and the `/api/report` endpoint alike. See
  * `lib/server/access-jwt.ts`.
@@ -17,7 +17,7 @@ import { verifyAccessJwt } from './lib/server/access-jwt.js'
  *
  * `import.meta.env.DEV` is inlined at build time, so the deployed bundle contains no bypass branch
  * at all. `pnpm dev:dashboard` (`vite dev`) skips the gate; anything built enforces it, including
- * `wrangler dev`.
+ * `vite preview`.
  */
 export const handle: Handle = async ({ event, resolve }) => {
   if (!import.meta.env.DEV) {

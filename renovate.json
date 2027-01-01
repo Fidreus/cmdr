@@ -90,7 +90,7 @@
       "groupName": "website non-major updates"
     },
     {
-      "description": "Worker + dashboard deps: both are Cloudflare-targeted and share wrangler.",
+      "description": "Worker + dashboard deps: both are Cloudflare-targeted, and the dashboard's adapter and `cf` move together.",
       "matchFileNames": ["apps/api-server/**", "apps/analytics-dashboard/**"],
       "matchUpdateTypes": ["patch", "minor", "pin", "digest"],
       "groupName": "cloudflare apps non-major updates"

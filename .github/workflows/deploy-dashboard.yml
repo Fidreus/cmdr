@@ -38,11 +38,12 @@ jobs:
         run: pnpm build
         working-directory: ./apps/analytics-dashboard
 
-      # The build points `.wrangler/deploy/config.json` at the adapter's generated
-      # `.svelte-kit/cloudflare/worker/wrangler.json` (from `wrangler.jsonc`), so this ships the build.
+      # The build writes the Worker, its assets, and the config resolved from `cloudflare.config.ts` to
+      # `.cloudflare/output/v1/`; `--prebuilt` ships exactly that, without building again.
       - name: Deploy to Cloudflare Workers
-        run: pnpm exec wrangler deploy
+        run: pnpm exec cf deploy --prebuilt
         working-directory: ./apps/analytics-dashboard
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: 'false'

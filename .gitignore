@@ -90,6 +90,9 @@ docs/specs/file-viewer-selection-progress.md
 # Wrangler local state (local D1/KV/R2 for `wrangler dev --local`), regenerable
 .wrangler/
 
+# Cloudflare build output, generated types, and local state (`vite build`, `vite dev`, `cf`), regenerable
+.cloudflare/
+
 # cargo-mutants output (tooling artifacts, never commit)
 mutants.out/
 mutants.out.old/

@@ -284,7 +284,7 @@ runtime values live in the `#lib/*.ts` modules outside `server/` (`#lib/funnel.t
 - `StackedBarChart.svelte`: discrete per-day stacked bars (plain elements, not uPlot) with an exact-numbers hover/focus
   tooltip; used for the Download section's by-source new-installs chart. The rollout chart is a `DailyChart` stack.
 - `vite.config.ts` (the SvelteKit plugin and its adapter-cloudflare config), `vitest.config.ts`.
-- `wrangler.jsonc`: the Worker (name, custom domain, `workers_dev`/`preview_urls` off, non-secret `vars`).
+- `cloudflare.config.ts`: the Worker (name, custom domain, `workersDev`/`previewUrls` off, non-secret vars).
 - `src/env.ts`: every env var the dashboard reads, declared with `defineEnvVars` (§ Deployment and env vars).
 
 ## Data sources
@@ -513,17 +513,31 @@ Paddle, PostHog) show "Couldn't load" and don't block the worker-backed charts.
 
 ## Deployment and env vars
 
-A Worker with static assets, `cmdr-analytics-dashboard`, configured in `wrangler.jsonc`. Auto-deploys on push to `main`
-when `apps/analytics-dashboard/` changes (`.github/workflows/deploy-dashboard.yml`: checkout, install, `pnpm build`,
-`wrangler deploy`). The build writes the real deploy config to `.svelte-kit/cloudflare/worker/wrangler.json` (the
-adapter fills in `main` and `assets.directory`) and points `.wrangler/deploy/config.json` at it, so `wrangler deploy`
-from the app dir ships the build; never deploy without building first.
+A Worker with static assets, `cmdr-analytics-dashboard`, configured in `cloudflare.config.ts`. Auto-deploys on push to
+`main` when `apps/analytics-dashboard/` changes (`.github/workflows/deploy-dashboard.yml`: checkout, install,
+`pnpm build`, `cf deploy --prebuilt`). The build writes the Worker, its assets, and the resolved config to
+`.cloudflare/output/v1/`, and `cf deploy --prebuilt` from the app dir ships exactly that; never deploy without building
+first. `cf deploy --prebuilt --dry-run` checks a build and lists its bindings, with no credentials and no upload.
 
-- **Custom domain**: `analdash.getcmdr.com` is a Workers custom domain declared in `wrangler.jsonc` `routes`, so
-  wrangler owns its DNS record; the infra repo's tofu deliberately has no record for it. The Access app binds to the
+- **Why `cf`, Cloudflare's CLI**: adapter 10 builds on `@cloudflare/vite-plugin` 2, which reads only
+  `cloudflare.config.ts`, and plain `wrangler deploy` can't ship its output. `cf init` and `cf migrate` answer "cf does
+  not support SvelteKit projects yet" (`cf` 1.4.0, 2027-01-01, cloudflare/cf#1000): that's their setup wizard only, and
+  deploying the adapter's output is what SvelteKit's docs prescribe.
+- **Gotcha: `cf deploy` stops in CI when the Worker's last change came from the raw API, or from a Cloudflare dashboard
+  edit that differs from the config** (Wrangler only warned). The live Worker keeps running. So change secrets with the
+  command below, never through the API or the web UI. If a deploy is blocked, check that nothing on the Worker needs
+  keeping, then run `pnpm exec cf deploy --prebuilt --force` once from a fresh build. Not yet tried on the live Worker:
+  after the first secret change with that command, check that
+  `GET /accounts/<id>/workers/services/cmdr-analytics-dashboard` doesn't report `last_deployed_from: api`.
+- **Secrets survive every deploy**: `cf` uploads with `keep_bindings` for them, as Wrangler does. They aren't declared
+  in the config on purpose: a declared one that's missing would stop the deploy, and the app renders without any of
+  them.
+
+- **Custom domain**: `analdash.getcmdr.com` is a Workers custom domain declared in `cloudflare.config.ts` `domains`, so
+  the deploy owns its DNS record; the infra repo's tofu deliberately has no record for it. The Access app binds to the
   hostname (infra `cloudflare/access-apps.tf`), so it needed no change in the move off Pages.
-- **No other hostname**: `workers_dev` and `preview_urls` are `false`. Either would serve the Worker outside Access
-  (only the in-app gate would stand).
+- **No other hostname**: `workersDev` and `previewUrls` are `false`. Either would serve the Worker outside Access (only
+  the in-app gate would stand).
 - **Manual setup (not in code)**: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in GitHub repo secrets (the token
   needs Workers Scripts and Workers Routes edit), the secrets below on the Worker, and the Access app.
 
@@ -539,19 +553,20 @@ curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
 Every variable is declared once, in `src/env.ts` (`defineEnvVars`), and read through `$app/env/private`, which only
 server code can import. `src/lib/server/env.ts`'s `dashboardEnv()` assembles them into the `DashboardEnv` the sources
 take; the composers in `fetch-all.ts` take that env as a parameter, so tests pass one by hand. SvelteKit fills the
-values when the app starts: from the Worker's `env` (secrets plus `wrangler.jsonc` `vars`) on Cloudflare, from `.env`
-plus those `vars` under `vite dev`. A missing required var becomes `''` and an empty optional one `undefined`, so a
+values when the app starts: from the Worker's `env` (secrets plus the config's `bindings.text` vars) on Cloudflare, from
+`.env` plus those vars under `vite dev`. A missing required var becomes `''` and an empty optional one `undefined`, so a
 dashboard missing one key still renders every other source. Copy `.env.example` to `.env` and escape a literal `$` as
 `\$`.
 
-Non-secret config is `vars` in `wrangler.jsonc` (all of it public already):
+Non-secret config is the `bindings.text` entries in `cloudflare.config.ts` (all of it public already):
 
 - `UMAMI_API_URL`: `https://anal.veszelovszki.com`. `UMAMI_USERNAME`: `admin`.
 - `UMAMI_WEBSITE_ID`: getcmdr.com. `UMAMI_BLOG_WEBSITE_ID`: veszelovszki.com. `UMAMI_PRVW_WEBSITE_ID`: getprvw.com.
 - `POSTHOG_PROJECT_ID`: `136072`. `POSTHOG_API_URL`: `https://eu.posthog.com` (must be EU).
 
-Secrets are Worker secrets (`pnpm exec wrangler secret put NAME` from the app dir, value on stdin), never in code. Sops
-is the source of truth for each; the Worker holds copies, so a rotation updates both:
+Secrets are Worker secrets, never in code. Set one from the app dir with the value on stdin:
+`… | pnpm exec cf workers secrets update NAME --worker cmdr-analytics-dashboard --type secret_text`. Sops is the source
+of truth for each; the Worker holds copies, so a rotation updates both:
 
 - `UMAMI_PASSWORD`: `secret UMAMI_PASSWORD` (rotation recipe: the maintainer's Umami tooling note).
 - `PADDLE_API_KEY_LIVE`: `secret PADDLE_LIVE_API_KEY` (live, not sandbox).
@@ -562,7 +577,8 @@ is the source of truth for each; the Worker holds copies, so a rotation updates 
 
 ### Runbook: the move from Pages to a Worker (2026-12-02)
 
-Kept as the recipe for recreating the Worker or moving a hostname onto one. All six steps are done.
+Kept as the recipe for recreating the Worker or moving a hostname onto one. All six steps are done. It ran on adapter 9
+and Wrangler, so read its `wrangler.jsonc` fields as their `cloudflare.config.ts` counterparts.
 
 1. Adapter 9 plus `wrangler.jsonc`, workflow on `wrangler deploy` (this commit range).
 2. Read the Pages project's env names, read-only: `GET /accounts/<id>/pages/projects/cmdr-analytics-dashboard`,
@@ -837,8 +853,8 @@ Two layers, and both are load-bearing.
 **Why the second layer.** Access binds to a _hostname_, not to a Worker. Any other hostname of the Worker (a
 `*.workers.dev` subdomain or a preview URL) serves the identical code and never passes through Access, so an Access-only
 setup leaves every page, form action, and `/api/report` open to anyone who finds the alias. Both are off in
-`wrangler.jsonc` today; on Pages, the always-on `pages.dev` alias was exactly that hole. Edge config can't be the only
-gate; an in-app check covers all hostnames and all routes at once.
+`cloudflare.config.ts` today; on Pages, the always-on `pages.dev` alias was exactly that hole. Edge config can't be the
+only gate; an in-app check covers all hostnames and all routes at once.
 
 **How the verification works.** Read the token from the `cf-access-jwt-assertion` header, or the `CF_Authorization`
 cookie on browser navigations. Pin `alg` to RS256 _before_ touching the signature (this is what defeats `alg: none` and
@@ -874,7 +890,7 @@ benefit.
 **Local dev.** The gate is skipped under `import.meta.env.DEV`, which Vite inlines at build time, so the deployed bundle
 contains no bypass branch at all (verifiable: the compiled `handle` in
 `.svelte-kit/output/server/entries/hooks.server.js` has a bare block where the condition was). `pnpm dev:dashboard`
-works with no token. `wrangler dev` serves a built bundle, so it enforces the gate and needs a real Access token.
+works with no token. `vite preview` serves the built bundle, so it enforces the gate and needs a real Access token.
 
 **No hand-rolled crypto beyond this.** Verification is ~60 lines of WebCrypto against a pinned algorithm, which is what
 Cloudflare's own guidance describes. `src/lib/server/access-jwt.test.ts` covers the attack cases directly: `alg: none`,

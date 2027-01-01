@@ -34,7 +34,7 @@ const noTypecheck = process.env.ESLINT_NO_TYPECHECK === '1'
 
 export default tseslint.config(
   {
-    ignores: ['.svelte-kit', 'build', '.wrangler', 'node_modules'],
+    ignores: ['.svelte-kit', 'build', '.cloudflare', '.wrangler', 'node_modules'],
   },
   js.configs.recommended,
   prettierConfig,

@@ -1,6 +1,6 @@
 # Analytics dashboard
 
-Private SvelteKit dashboard of Cmdr business metrics, a Cloudflare Worker with static assets (`wrangler.jsonc`) on
+Private SvelteKit dashboard of Cmdr business metrics, a Cloudflare Worker with static assets (`cloudflare.config.ts`) on
 `analdash.getcmdr.com`, behind Cloudflare Access plus an in-app JWT gate (`src/hooks.server.ts`).
 
 ## Module map
@@ -14,7 +14,7 @@ Private SvelteKit dashboard of Cmdr business metrics, a Cloudflare Worker with s
 ## Must-knows
 
 - **Auth is the app's job too.** Any non-custom-domain hostname would bypass Access, so `hooks.server.ts` verifies the
-  Access JWT on every request and fails closed. ❌ Never turn on `workers_dev` or `preview_urls`. ❌ Never gate on the
+  Access JWT on every request and fails closed. ❌ Never turn on `workersDev` or `previewUrls`. ❌ Never gate on the
   spoofable `cf-access-authenticated-user-email` header. `DETAILS.md` § Auth.
 - **Write `{#if source.ok}` with the error in `{:else}`**, never the inverse: ESLint loses the narrowing.
 - **❌ No runtime `#lib/server/*` import in browser code** (type-only is fine). `svelte-check` misses it; `pnpm build`

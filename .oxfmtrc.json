@@ -23,6 +23,7 @@
     "**/build/",
     "**/build-demo/",
     "**/.svelte-kit/",
+    "**/.cloudflare/",
     "**/.astro/",
     "**/src-tauri/",
     "pnpm-lock.yaml",

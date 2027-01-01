@@ -10,8 +10,8 @@ troubleshooting, see the [API server README](../../apps/api-server/README.md#dep
 
 - `cmdr-license-server`: `api.getcmdr.com` (`license.getcmdr.com` is a legacy alias), config
   `apps/api-server/wrangler.toml`.
-- `cmdr-analytics-dashboard`: `analdash.getcmdr.com` (custom domain owned by wrangler, behind CF Access; no
-  `workers.dev` alias), config `apps/analytics-dashboard/wrangler.jsonc`.
+- `cmdr-analytics-dashboard`: `analdash.getcmdr.com` (custom domain owned by its deploy, behind CF Access; no
+  `workers.dev` alias), config `apps/analytics-dashboard/cloudflare.config.ts`.
 
 ## AI bots are deliberately allowed
 
