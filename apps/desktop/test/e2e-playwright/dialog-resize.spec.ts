@@ -477,12 +477,14 @@ test.describe('Dialog footer', () => {
 
         const swapped = await swapInLongest(page, dialogId, longestTranslationsByEnglish())
         expect(swapped, 'no footer label had a longer translation').toBeGreaterThan(0)
-        // The floor follows the row through a `ResizeObserver`, a frame or so behind the swap.
+        // The floor follows the row through a `ResizeObserver`, a frame or so behind the swap. Until
+        // it does, the buttons wrap, so wait for the one row, not only for a right edge that fits.
         await expect
           .poll(
             async () => {
               const box = await measureFooter(page, dialogId)
-              return box.rightmost <= box.footerContentRight + TOLERANCE_PX
+              const oneRow = Math.max(...box.middles) - Math.min(...box.middles) <= 1
+              return oneRow && box.rightmost <= box.footerContentRight + TOLERANCE_PX
             },
             { timeout: waitBudget(2000) },
           )
