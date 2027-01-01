@@ -1,7 +1,7 @@
-# memmap2 0.9.11, patched
+# memmap2 0.9.12, patched
 
-The crates.io release of `memmap2` 0.9.11 (checksum `d1219ed1…798c0`, as `Cargo.lock` pinned it; upstream
-`RazrFalcon/memmap2-rs` at `7d76ad31`), swapped in through the root `Cargo.toml`'s `[patch.crates-io]`. It reaches the
+The crates.io release of `memmap2` 0.9.12 (`.crate` checksum `6b0ca115…ac157`; upstream
+`RazrFalcon/memmap2-rs` at `4692b056`), swapped in through the root `Cargo.toml`'s `[patch.crates-io]`. It reaches the
 app through `gix`, whose crates are the only ones in the tree that map files with it (`Cargo.lock`, 2026-12-23), and
 `cmdr-fs` depends on it for the hook below. Everything here is the published package byte for byte, apart from the
 change below and what's left out:
@@ -14,7 +14,7 @@ change below and what's left out:
 
 `src/windows.rs` and one `pub use` in `src/lib.rs`, marked `CMDR-PATCH`. `set_read_only_view_source` takes a pair of
 functions, and from then on `map` and `map_copy_read_only` of a whole file ask them for the view and its unmapping. When
-nothing was set, or the source answers `None`, the map is made as 0.9.11 makes it. Writable, executable, anonymous, and
+nothing was set, or the source answers `None`, the map is made as 0.9.12 makes it. Writable, executable, anonymous, and
 offset maps never ask. Unix and the other targets compile the release's code.
 
 Why: a read of a mapped file whose drive was pulled raises `EXCEPTION_IN_PAGE_ERROR` on Windows, and recovering from it
@@ -29,15 +29,15 @@ there, and it keeps no duplicate of the file handle, which `memmap2` only uses t
 ## Dropping it
 
 When upstream offers a way to supply the view, or `gix` a way to supply the map. Not proposed upstream yet. A new
-version re-applies the marked places; `desktop-rust-vendor-patch-applied` fails when a bump past 0.9.11 makes cargo
+version re-applies the marked places; `desktop-rust-vendor-patch-applied` fails when a bump past 0.9.12 makes cargo
 resolve crates.io again, and `cmdr-fs` stops compiling for Windows then, since the hook is gone.
 
 ## How a security fix upstream reaches us
 
 `osv-scanner` reads `Cargo.lock` by name and version, so its daily run (`.github/workflows/advisories.yml`) names this
-copy when an advisory covers 0.9.11. ❗ `cargo-deny` doesn't: it skips every crate without a registry source, and passed
+copy when an advisory covers 0.9.12. ❗ `cargo-deny` doesn't: it skips every crate without a registry source, and passed
 over an advisory planted against this one (0.22.3, 2026-12-23). Renovate ignores `vendor/` too. The weekly dependency
-pass looks at each vendored crate by hand. 0.9.12 (2026-10-21) fixes no vulnerability.
+pass looks at each vendored crate by hand.
 
 ## Packaging: capped lints
 

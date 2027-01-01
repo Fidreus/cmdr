@@ -157,7 +157,7 @@ exacl = "0.13"
 [target.'cfg(windows)'.dependencies]
 # The crate `gix` maps a repo's files with, from `vendor/memmap2`: `mapped_file_faults` gives it
 # views it can recover when their drive goes away. Nothing here maps a file through it.
-memmap2 = "0.9.11"
+memmap2 = "0.9.12"
 # The Win32 flags the Windows arms pass to `std`'s `OpenOptionsExt`
 # (`metadata/platform/windows.rs`), and the owner-only security descriptor
 # `private_file/platform/windows.rs` creates files with and reads back (the `Security`

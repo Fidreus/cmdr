@@ -2417,7 +2417,7 @@
     },
     {
       "name": "memmap2",
-      "version": "0.9.11",
+      "version": "0.9.12",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/RazrFalcon/memmap2-rs"
     },
