@@ -13,7 +13,7 @@ import (
 // kaniVersion is the Kani this lane installs when the one on PATH differs.
 // Pinned like every other tool install (`checks/CLAUDE.md`); Kani brings its own
 // nightly and CBMC, so this one pin moves all three.
-const kaniVersion = "0.68.0"
+const kaniVersion = "0.69.0"
 
 // kaniProofAttribute marks a harness; the `fn` after it is the proof.
 const kaniProofAttribute = "#[kani::proof]"
