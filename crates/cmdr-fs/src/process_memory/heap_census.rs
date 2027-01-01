@@ -36,6 +36,9 @@
 //! another thread is recycling can't fault; it only reads a stale count. The visitor
 //! allocates nothing (it runs inside the allocator's own walk), and it stops after
 //! [`MAX_PAGES`], reporting `complete: false`.
+//!
+//! ❌ Not on mimalloc 3.7: its walk also collects each page's freed blocks, on pages other
+//! threads are using, so this would corrupt a live heap. `renovate.json` holds the major.
 
 use std::ffi::c_void;
 
