@@ -622,7 +622,7 @@ fn costed_eta(
     let per_byte = costs.secs_per_byte();
     let work_left = per_file * remaining_files as f64 + per_byte * remaining_bytes as f64;
     let work_per_second = per_file * files_rate.max(0.0) + per_byte * bytes_rate.max(0.0);
-    (work_left > 0.0 && work_per_second > 0.0).then(|| work_left / work_per_second)
+    (work_left > 0.0 && work_per_second > 0.0).then_some(work_left / work_per_second)
 }
 
 /// The remaining work split by axis at the learned costs, in seconds of work:

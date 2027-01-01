@@ -425,7 +425,7 @@ mod tests {
         use std::task::Context;
         let vol = make_test_volume();
         let mount = cmdr_fs::app_path!("/Volumes/TestShare");
-        let mut fut = Box::pin(cleanup_test_prefix(&vol, mount, "etc/passwd"));
+        let mut fut = std::pin::pin!(cleanup_test_prefix(&vol, mount, "etc/passwd"));
         let waker = futures_util::task::noop_waker();
         let mut cx = Context::from_waker(&waker);
         let _ = fut.as_mut().poll(&mut cx); // panics in the assert
