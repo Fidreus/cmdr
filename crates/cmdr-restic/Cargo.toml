@@ -27,7 +27,7 @@ cmdr-fs = { path = "../cmdr-fs" }
 # stays: no CLI parsing, no WebDAV server. ❌ Never add `rustic_backend`: it brings
 # rustic's own storage drivers (OpenDAL, SFTP, rest-server) when this crate reads
 # the repo through Cmdr's own volumes instead.
-rustic_core = { version = "0.14.0", default-features = false }
+rustic_core = { version = "0.15.0", default-features = false }
 # The byte buffer type rustic's backend traits exchange. Already in the graph.
 bytes = "1"
 # The runtime `Handle` the storage adapter `block_on`s the parent's async reads

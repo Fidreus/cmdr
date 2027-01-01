@@ -124,7 +124,8 @@ pub(crate) fn snapshot_list(mut raw: Vec<RawSnapshot>, tz: &TimeZone) -> Snapsho
             Snapshot {
                 folder_name: format!("{stamp} ({short_id})"),
                 id: hex.clone(),
-                time: SystemTime::from(s.time),
+                // Windows' clock starts in 1601, so a repo can claim a time it can't hold.
+                time: SystemTime::try_from(s.time).unwrap_or(SystemTime::UNIX_EPOCH),
                 tree: s.tree,
                 size: s.size,
                 meta: s.meta,

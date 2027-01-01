@@ -286,10 +286,10 @@ fn string_list(items: &[&str]) -> StringList {
     list
 }
 
-fn zoned(time: SystemTime) -> rustic_core::jiff::Zoned {
+fn zoned(time: SystemTime) -> rustic_core::jiff::ZonedDateTime {
     Timestamp::try_from(time)
         .expect("a fixture time is in jiff's range")
-        .to_zoned(TimeZone::UTC)
+        .to_zoned_datetime(TimeZone::UTC)
 }
 
 fn layout_names(dir: &str, id: &Id) -> Vec<String> {

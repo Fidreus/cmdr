@@ -59,12 +59,6 @@
     },
     {
       "name": "aead",
-      "version": "0.5.2",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/RustCrypto/traits"
-    },
-    {
-      "name": "aead",
       "version": "0.6.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/RustCrypto/traits"
@@ -89,7 +83,7 @@
     },
     {
       "name": "aes256ctr_poly1305aes",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/rustic-rs/aes256ctr_poly1305aes"
     },
@@ -125,7 +119,7 @@
     },
     {
       "name": "ammonia",
-      "version": "4.2.7",
+      "version": "4.2.9",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-ammonia/ammonia"
     },
@@ -359,7 +353,7 @@
     },
     {
       "name": "bitflags",
-      "version": "2.13.2",
+      "version": "2.13.3",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/bitflags/bitflags"
     },
@@ -856,12 +850,6 @@
       "url": "https://github.com/RustCrypto/block-modes"
     },
     {
-      "name": "ctr",
-      "version": "0.9.2",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/RustCrypto/block-modes"
-    },
-    {
       "name": "ctutils",
       "version": "0.4.8",
       "license": "Apache-2.0 OR MIT",
@@ -965,7 +953,7 @@
     },
     {
       "name": "data-encoding",
-      "version": "2.11.1",
+      "version": "2.12.0",
       "license": "MIT",
       "url": "https://github.com/ia0/data-encoding"
     },
@@ -1307,7 +1295,7 @@
     },
     {
       "name": "flate2",
-      "version": "1.1.11",
+      "version": "1.2.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-lang/flate2-rs"
     },
@@ -2135,7 +2123,7 @@
     },
     {
       "name": "itertools",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-itertools/itertools"
     },
@@ -2147,43 +2135,19 @@
     },
     {
       "name": "jiff",
-      "version": "0.2.46",
-      "license": "Unlicense OR MIT",
-      "url": "https://github.com/BurntSushi/jiff"
-    },
-    {
-      "name": "jiff",
       "version": "1.1.1",
       "license": "Unlicense OR MIT",
       "url": "https://github.com/BurntSushi/jiff"
     },
     {
       "name": "jiff-core",
-      "version": "0.1.8",
-      "license": "Unlicense OR MIT",
-      "url": "https://github.com/BurntSushi/jiff"
-    },
-    {
-      "name": "jiff-core",
       "version": "1.1.1",
-      "license": "Unlicense OR MIT",
-      "url": "https://github.com/BurntSushi/jiff"
-    },
-    {
-      "name": "jiff-tzdb",
-      "version": "0.1.7",
       "license": "Unlicense OR MIT",
       "url": "https://github.com/BurntSushi/jiff"
     },
     {
       "name": "jiff-tzdb",
       "version": "1.0.0",
-      "license": "Unlicense OR MIT",
-      "url": "https://github.com/BurntSushi/jiff"
-    },
-    {
-      "name": "jiff-tzdb-platform",
-      "version": "0.1.3",
       "license": "Unlicense OR MIT",
       "url": "https://github.com/BurntSushi/jiff"
     },
@@ -2878,12 +2842,6 @@
       "url": "https://github.com/matklad/once_cell"
     },
     {
-      "name": "opaque-debug",
-      "version": "0.3.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/RustCrypto/utils"
-    },
-    {
       "name": "open",
       "version": "5.3.6",
       "license": "MIT",
@@ -3155,12 +3113,6 @@
     },
     {
       "name": "poly1305",
-      "version": "0.8.0",
-      "license": "Apache-2.0 OR MIT",
-      "url": "https://github.com/RustCrypto/universal-hashes"
-    },
-    {
-      "name": "poly1305",
       "version": "0.9.1",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/RustCrypto/universal-hashes"
@@ -3317,7 +3269,7 @@
     },
     {
       "name": "quick_cache",
-      "version": "0.7.0",
+      "version": "1.0.0",
       "license": "MIT",
       "url": "https://github.com/arthurprs/quick-cache"
     },
@@ -3449,7 +3401,7 @@
     },
     {
       "name": "rmcp",
-      "version": "3.17.0",
+      "version": "3.17.1",
       "license": "Apache-2.0",
       "url": "https://github.com/modelcontextprotocol/rust-sdk/"
     },
@@ -3515,7 +3467,7 @@
     },
     {
       "name": "rustic_core",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/rustic-rs/rustic_core"
     },
@@ -4265,7 +4217,7 @@
     },
     {
       "name": "thiserror",
-      "version": "2.0.24",
+      "version": "2.0.27",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/thiserror"
     },
@@ -4277,7 +4229,7 @@
     },
     {
       "name": "thiserror-impl",
-      "version": "2.0.24",
+      "version": "2.0.27",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/thiserror"
     },
@@ -4325,7 +4277,7 @@
     },
     {
       "name": "tokio",
-      "version": "1.55.0",
+      "version": "1.55.1",
       "license": "MIT",
       "url": "https://github.com/tokio-rs/tokio"
     },
@@ -4568,12 +4520,6 @@
       "version": "0.2.6",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/unicode-rs/unicode-xid"
-    },
-    {
-      "name": "universal-hash",
-      "version": "0.5.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/RustCrypto/traits"
     },
     {
       "name": "universal-hash",
