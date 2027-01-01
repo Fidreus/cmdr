@@ -24,7 +24,7 @@
   "dependencies": {
     "@noble/ed25519": "^3.3.0",
     "aws4fetch": "^1.0.20",
-    "hono": "^4.13.28"
+    "hono": "^5.0.6"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
