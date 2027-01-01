@@ -509,7 +509,7 @@
                 <div
                     role="group"
                     data-menu-section={section.id}
-                    aria-label={section.disclosure?.label ?? section.heading ?? undefined}
+                    aria-label={section.disclosure?.label ?? section.heading}
                 >
                     {#if section.disclosure}
                         {@const disclosure = section.disclosure}

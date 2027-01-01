@@ -59,6 +59,9 @@ export default tseslint.config(
       // The base rule false-positives on function-type params when run on a TS AST.
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': unusedVarsRule,
+      // Off everywhere we lint: `apps/desktop/eslint-plugins/type-aware-rules.js` says why.
+      '@typescript-eslint/no-unsafe-never': 'off',
+      '@typescript-eslint/no-unnecessary-type-annotations': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'error',
       '@typescript-eslint/no-unsafe-call': 'error',
       '@typescript-eslint/no-unsafe-member-access': 'error',

@@ -25,6 +25,12 @@ const switchedOff = new Set([
   // check yet cost 62% of the Svelte pass's rule time (~19 s, the pass −17%).
   // `docs/notes/local-check-lanes-2026-11-05.md`.
   `${ESLINT_PREFIX}no-unsafe-enum-assignment`,
+  // It reports `const unhandled: never = x; return unhandled`, which is how our switches prove they
+  // handle every case, and a test's `as never` stand-ins. All its findings here were one of the two.
+  `${ESLINT_PREFIX}no-unsafe-never`,
+  // It reports any annotation that repeats the inferred type, even on an exported constant, where
+  // the annotation is the contract that a later edit gets checked against.
+  `${ESLINT_PREFIX}no-unnecessary-type-annotations`,
 ])
 
 const presetRules = Object.assign({}, ...tseslint.configs.strictTypeChecked.map((config) => config.rules ?? {}))
@@ -47,8 +53,9 @@ export const typeAwareRules = Object.fromEntries(
  * builds a program for). `type-aware-rules.test.js` goes red once oxlint has one: take it off here then.
  */
 const missingFromOxlint = new Set([
-  // New in typescript-eslint 8.77.0; oxlint 1.99.0 lacks it (2026-12-29).
+  // New in typescript-eslint 8.77.0 and 8.78.0; oxlint 1.100.0 lacks them (2027-01-01).
   `${ESLINT_PREFIX}no-unused-destructure-type-properties`,
+  `${ESLINT_PREFIX}restrict-comparison-operands`,
 ])
 
 const pickRules = (keep) => Object.fromEntries(Object.entries(typeAwareRules).filter(([id]) => keep(id)))

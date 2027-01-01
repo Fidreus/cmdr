@@ -107,6 +107,9 @@ export default tseslint.config(
       // `ignoreRestSiblings`: tests destructure a field out of a fixture just to omit it from
       // `...rest`, and never read the extracted binding itself.
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      // Off everywhere we lint: `apps/desktop/eslint-plugins/type-aware-rules.js` says why.
+      '@typescript-eslint/no-unsafe-never': 'off',
+      '@typescript-eslint/no-unnecessary-type-annotations': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'error',
       '@typescript-eslint/no-unsafe-call': 'error',
       '@typescript-eslint/no-unsafe-member-access': 'error',

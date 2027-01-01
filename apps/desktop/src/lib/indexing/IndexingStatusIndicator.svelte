@@ -114,7 +114,7 @@
         tabindex="0"
         role="img"
         aria-label={tString('indexing.status.ariaLabel')}
-        use:tooltip={{ contentEl: tooltipContent ?? undefined, onOpenChange: (open: boolean) => (tooltipOpen = open) }}
+        use:tooltip={{ contentEl: tooltipContent, onOpenChange: (open: boolean) => (tooltipOpen = open) }}
     >
         <Icon name="hourglass" size={14} />
     </span>

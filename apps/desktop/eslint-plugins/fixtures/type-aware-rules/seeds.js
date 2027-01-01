@@ -146,6 +146,7 @@ export async function g() { // !
   return 2
 }
 export const h = async () => Promise.resolve(1)`,
+  'restrict-comparison-operands': `export const f = (a: { x: number }, b: { x: number }) => a < b // !`,
   'restrict-plus-operands': `export const f = (a: string, b: number) => a + b // !
 export const g = (a: string, b: boolean) => a + b // !`,
   'restrict-template-expressions': `export const f = (n: number, b: boolean, u: string | undefined, o: { a: 1 }) => [

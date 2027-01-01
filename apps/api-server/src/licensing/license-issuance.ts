@@ -299,7 +299,7 @@ export async function loadPaddleLicenseFacts(db: D1Database, transactionId: stri
   if (!row) return { revoked: false, organizationName: null, updatesUntil: undefined }
   return {
     revoked: Boolean(row.revoked_at),
-    organizationName: row.organization_name ?? null,
+    organizationName: row.organization_name,
     updatesUntil: resolveUpdatesUntil(row.updates_until, row.issued_at, row.expires_at),
   }
 }

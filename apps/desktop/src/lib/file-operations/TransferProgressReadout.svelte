@@ -100,7 +100,8 @@
         stall = null,
         waitLine = null,
         outgrewTotals = false,
-        sizeEstimate = null,
+        // `undefined` from an event that predates the field reads as none.
+        sizeEstimate: estimate = null,
         countKind = 'files',
         finished = false,
         density = 'comfortable',
@@ -144,8 +145,6 @@
      *  fires; it's here so a surface that forgets one can't invent a percentage. */
     const hasCountFraction = $derived(filesTotal > 0)
 
-    /** `undefined` from an event that predates the field reads as none. */
-    const estimate = $derived(sizeEstimate ?? null)
     /** Still an estimate: the line under the bar says so, and the total wears `~`. */
     const estimating = $derived(estimate !== null && !estimate.exact)
     /** What the size cell shows: the bytes written, against what the whole
