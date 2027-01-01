@@ -202,8 +202,8 @@ uuid = { version = "1.29.3", features = ["js"] }
 # behind `std`-shaped `Instant` / `SystemTime` (`std`'s panic on
 # `wasm32-unknown-unknown`), `spawn_local` for tasks, and `setTimeout` for sleeps.
 web-time = "1.1.0"
-wasm-bindgen = "0.2.130"
-wasm-bindgen-futures = "0.4.80"
+wasm-bindgen = "0.2.131"
+wasm-bindgen-futures = "0.4.81"
 # The SQLite rusqlite links in the browser. From 0.6 it ships no host by default:
 # `wasm-bindgen` supplies the clock, sleep, and entropy imports `sqlite3.c` calls
 # (`rust_sqlite_wasm_host_*`); without it the `.wasm` fails to link. Same version
