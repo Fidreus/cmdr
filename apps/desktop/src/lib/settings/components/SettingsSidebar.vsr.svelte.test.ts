@@ -76,7 +76,7 @@ describe('SettingsSidebar speech', () => {
     await untilFocusNamesARow()
     await pressAndHear(
       'ArrowDown',
-      'combobox, Search settings…, has popup listbox, expanded, active descendant Zoom and density, autocomplete in list, 1 control',
+      'combobox, Search settings…, expanded, has popup listbox, active descendant Zoom and density, autocomplete in list, 1 control',
     )
   })
 

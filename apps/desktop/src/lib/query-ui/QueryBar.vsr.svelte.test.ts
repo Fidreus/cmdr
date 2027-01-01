@@ -101,7 +101,7 @@ describe('QueryBar speech', () => {
     await untilFocusNamesARow()
     await pressAndHear(
       'ArrowDown',
-      'combobox, Filename search pattern, *.jpg, has popup listbox, expanded, active descendant b.jpg, autocomplete in list, 1 control',
+      'combobox, Filename search pattern, *.jpg, expanded, has popup listbox, active descendant b.jpg, autocomplete in list, 1 control',
     )
     expect(document.activeElement).toBe(input)
   })

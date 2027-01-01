@@ -1,10 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "treatConfigHintsAsErrors": true,
-  "ignoreBinaries": ["rustc", "oxfmt", "magick", "chflags", "ffmpeg", "swiftc", "xattr", "perl"],
+  "ignoreBinaries": ["rustc", "oxfmt", "magick", "ffmpeg", "swiftc"],
   "ignore": ["src/lib/ipc/bindings.ts"],
   "ignoreUnresolved": ["~icons/.+"],
-  "ignoreDependencies": ["@testing-library/svelte", "cldr-core", "@sveltejs/ts-content-mapper"],
+  "ignoreDependencies": ["@testing-library/svelte", "@sveltejs/ts-content-mapper"],
   "ignoreExportsUsedInFile": true,
   "project": ["src/**/*.{ts,svelte}", "scripts/vite-*.ts", "eslint-plugins/*.js"],
   "svelte": {
