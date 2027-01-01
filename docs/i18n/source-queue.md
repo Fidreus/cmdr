@@ -721,3 +721,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   pile isn't on that machine, so wording rests on the termbase and shipped neighbors. `term-consistency` and `termbase`
   sweep the whole locale, so older drift keeps every language red and hides a batch's own finding; scope them to
   `--keys-file` as `stale` is. The values file was written by a script, for 13 `values.json` files at once. (all)
+- Search by words batch (#2674, cloud container): "its folders" in `search.placeholder.filename` can be read as the
+  name's folders, so most languages say "parent folders" or "the folders it's in". A placeholder that has to fit a field
+  wants a character budget in its description. The `mechanics` rule against a space before `?` catches a wildcard that
+  ends a value, so pt put both in parentheses and vi swapped them; exempt a literal wildcard there. (all, pt, vi)
