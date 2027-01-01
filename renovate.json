@@ -249,8 +249,8 @@
       "enabled": false
     },
     {
-      "description": "The CVE overrides in `pnpm-workspace.yaml` are each scoped to one major (`js-yaml@3: ^3.15.2`) so every parent keeps its own line; a major bump of a value (`^4`) would drag the old-major parents onto an API they don't speak, which is what the scoping exists to prevent. Patches and minors to them still flow. Drop an override by hand once `pnpm why` shows its parents past the fix (the file's own comment).",
-      "matchFileNames": ["pnpm-workspace.yaml"],
+      "description": "The CVE overrides in every `pnpm-workspace.yaml` (the root's and `tools/demo-video/`'s) are each scoped to one major (`js-yaml@3: ^3.15.2`) so every parent keeps its own line; a major bump of a value (`^4`) would drag the old-major parents onto an API they don't speak, which is what the scoping exists to prevent. Patches and minors to them still flow. Drop an override by hand once `pnpm why` shows its parents past the fix (the file's own comment). The demo-video one was missed until 2027-01-01: three majors merged by themselves there, since no check covers `tools/`, and `cross-spawn` 8 broke `execa` 5 under Remotion.",
+      "matchFileNames": ["**/pnpm-workspace.yaml"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     },
