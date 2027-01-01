@@ -24433,7 +24433,7 @@ export type PathWriteUndo =
   // The engine can't tell before it starts.
   | 'unknown'
 
-export type PatternType = 'glob' | 'regex'
+export type PatternType = 'glob' | 'regex' | 'words'
 
 /**
  *  What a whole `pause_all` / `resume_all` sweep did: one count per
